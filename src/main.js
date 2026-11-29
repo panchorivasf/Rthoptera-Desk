@@ -953,6 +953,11 @@
         ["gps_accuracy_m", "GPS accuracy (m)", "gps_accuracy_m"],
         ["elevation_source", "Elevation source", "elevation_source"],
         ["recorder_file", "Recorder file", "recorder_file"],
+        // the sound file's format, from its WAV header (Desk reads it when the file is
+        // loaded; File Explorer exports also carry it in field_record)
+        ["bit_depth", "Bit depth", "sound_bit_depth"],
+        ["sample_format", "Sample format", "sound_sample_format"],
+        ["channels", "Channels", "sound_channels"],
         ["field_record", "Field record", null],
         ["field_notes", "Field notes", "notes"],
       ];
@@ -1796,6 +1801,10 @@
         const entry = addAudioToLibrary(displayName, folder, mono, decoded.sampleRate);
         try {
           entry.recTime = fiTimeInfo(info && info.ab, info && info.mtimeMs, len / decoded.sampleRate, displayName);
+        } catch (e) {}
+        // bit depth, sample format and channels, from the file's own header
+        try {
+          entry.fieldMeta = { ...(entry.fieldMeta || {}), ...wavFormatMeta(info && info.ab) };
         } catch (e) {}
         log(
           'Decoded "' + displayName + '": ' +
@@ -4979,23 +4988,50 @@
         }
       }
 
-      function readWavSampleRate(ab) {
+      // The WAV's fmt chunk: { format: 1 PCM / 3 float, channels, sampleRate, bits },
+      // or null. Walks the chunks, since broadcast WAVs (MixPre, ZOOM) put a bext
+      // chunk before fmt. ab may be only the start of the file.
+      function readWavFormat(ab) {
+        if (!ab || ab.byteLength < 12) return null;
         const v = new DataView(ab);
-        const riff = String.fromCharCode(
-          v.getUint8(0),
-          v.getUint8(1),
-          v.getUint8(2),
-          v.getUint8(3),
-        );
-        if (riff !== "RIFF") return 0;
-        const wave = String.fromCharCode(
-          v.getUint8(8),
-          v.getUint8(9),
-          v.getUint8(10),
-          v.getUint8(11),
-        );
-        if (wave !== "WAVE") return 0;
-        return v.getUint32(24, true);
+        const id = (o) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+        const riff = id(0);
+        if ((riff !== "RIFF" && riff !== "RF64") || id(8) !== "WAVE") return null;
+        let pos = 12;
+        while (pos + 8 <= ab.byteLength) {
+          const size = v.getUint32(pos + 4, true);
+          if (id(pos) === "fmt ") {
+            if (size < 16 || pos + 24 > ab.byteLength) return null;
+            let format = v.getUint16(pos + 8, true);
+            // WAVE_FORMAT_EXTENSIBLE: the real format code starts the sub-format GUID
+            if (format === 0xfffe && size >= 26 && pos + 34 <= ab.byteLength) format = v.getUint16(pos + 32, true);
+            return {
+              format,
+              channels: v.getUint16(pos + 10, true),
+              sampleRate: v.getUint32(pos + 12, true),
+              bits: v.getUint16(pos + 22, true),
+            };
+          }
+          if (id(pos) === "data") return null; // fmt always comes before the audio
+          pos += 8 + size + (size & 1);
+        }
+        return null;
+      }
+      function readWavSampleRate(ab) {
+        const f = readWavFormat(ab);
+        return f ? f.sampleRate : 0;
+      }
+      // The format columns (FIELD_META_COLS) of a loaded WAV
+      function wavFormatMeta(ab) {
+        const f = readWavFormat(ab);
+        if (!f) return {};
+        const o = {};
+        if (f.bits) o.bit_depth = f.bits;
+        if (f.format === 1) o.sample_format = "pcm";
+        else if (f.format === 3) o.sample_format = "float";
+        else if (f.format) o.sample_format = "format " + f.format;
+        if (f.channels) o.channels = f.channels;
+        return o;
       }
       function fmtHz(hz) {
         if (hz >= 1e6) return (hz / 1e6).toFixed(3) + " MHz";
@@ -7984,6 +8020,9 @@
         gps_accuracy_m: { lbl: "GPS accuracy (m)" },
         elevation_source: { lbl: "Elevation source" },
         recorder_file: { lbl: "Recorder file" },
+        bit_depth: { lbl: "Bit depth" },
+        sample_format: { lbl: "Sample format" },
+        channels: { lbl: "Channels" },
         field_record: { lbl: "Field record" },
         field_notes: { lbl: "Field notes" },
         label: { lbl: "Label" },
@@ -17526,6 +17565,9 @@
           kl === "gps_accuracy_m" ||
           kl === "elevation_source" ||
           kl === "recorder_file" ||
+          kl === "bit_depth" ||
+          kl === "sample_format" ||
+          kl === "channels" ||
           kl === "field_record" ||
           kl === "field_notes" ||
           kl === "selection" ||

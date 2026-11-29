@@ -40,7 +40,7 @@
   // carried on every row but is not a property of the song; nor are the
   // spectrum's measurement settings (spec_signal_*, spec_res_*, spec_bin_*),
   // nor the absolute pulse level peak_dbfs (gain and distance).
-  const EXCL_META = /^(latitude|longitude|elevation_m|rec_date|rec_time|recorder|microphone|accessories|peak_dbfs|country_iso3|rec_start_utc|utc_offset_min|humidity_pct|cloud_cover_pct|weather|temp_source|gps_accuracy_m|elevation_source|recorder_file|field_record|field_notes)$|^spec_(signal|res|bin)_/i;
+  const EXCL_META = /^(latitude|longitude|elevation_m|rec_date|rec_time|recorder|microphone|accessories|peak_dbfs|country_iso3|rec_start_utc|utc_offset_min|humidity_pct|cloud_cover_pct|weather|temp_source|gps_accuracy_m|elevation_source|recorder_file|bit_depth|sample_format|channels|field_record|field_notes)$|^spec_(signal|res|bin)_/i;
   // A first, reasonable set of "indicators" (Cesare's list): rates, counts,
   // duty cycle, complexity and excursion indices, frequency.
   const SUGGESTED = [
