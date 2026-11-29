@@ -41,6 +41,10 @@ const WF_ID_COLS = new Set([
   "source_file", "temp_c", "specimen_id", "species", "country", "locality",
   "rec_date", "rec_time", "latitude", "longitude", "elevation_m", "recorder",
   "microphone", "accessories",
+  // Rthoptera Field metadata
+  "country_iso3", "rec_start_utc", "utc_offset_min", "humidity_pct", "cloud_cover_pct",
+  "weather", "temp_source", "gps_accuracy_m", "elevation_source", "recorder_file",
+  "field_record", "field_notes",
 ]);
 
 const WF_TEMPORAL_SHEETS = ["Envelope peaks", "Pulses", "Motifs", "MotifSeqs", "Summary"];

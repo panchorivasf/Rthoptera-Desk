@@ -8758,6 +8758,62 @@
             </label>
             </div>
           </div>
+
+          <!-- From Rthoptera Field: the rest of a Field record (see FIELD_META_COLS in main.js) -->
+          <div class="panel" style="display: flex; flex-direction: column; gap: 8px">
+            <span data-i18n style="font-size: 12px; font-weight: 700; color: var(--txt3); text-transform: uppercase; letter-spacing: 0.05em">From Rthoptera Field</span>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px">
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Country code (ISO3)</span>
+              <input type="text" id="fm_country_iso3" placeholder="e.g. CRI" oninput="setCurrentFieldMeta('country_iso3', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Start (UTC)</span>
+              <input type="text" id="fm_rec_start_utc" placeholder="2026-11-28T21:04:10Z" oninput="setCurrentFieldMeta('rec_start_utc', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>UTC offset (min)</span>
+              <input type="text" id="fm_utc_offset_min" placeholder="e.g. -360" oninput="setCurrentFieldMeta('utc_offset_min', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Humidity (%)</span>
+              <input type="text" id="fm_humidity_pct" oninput="setCurrentFieldMeta('humidity_pct', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Cloud cover (%)</span>
+              <input type="text" id="fm_cloud_cover_pct" oninput="setCurrentFieldMeta('cloud_cover_pct', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Weather</span>
+              <input type="text" id="fm_weather" oninput="setCurrentFieldMeta('weather', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Temperature source</span>
+              <input type="text" id="fm_temp_source" placeholder="e.g. thermometer" oninput="setCurrentFieldMeta('temp_source', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>GPS accuracy (m)</span>
+              <input type="text" id="fm_gps_accuracy_m" oninput="setCurrentFieldMeta('gps_accuracy_m', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Elevation source</span>
+              <input type="text" id="fm_elevation_source" placeholder="e.g. GPS" oninput="setCurrentFieldMeta('elevation_source', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Recorder file</span>
+              <input type="text" id="fm_recorder_file" placeholder="e.g. MixPre-012.WAV" oninput="setCurrentFieldMeta('recorder_file', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Field record</span>
+              <input type="text" id="fm_field_record" oninput="setCurrentFieldMeta('field_record', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2); grid-column: 1 / -1">
+              <span data-i18n>Field notes</span>
+              <input type="text" id="fm_field_notes" oninput="setCurrentFieldMeta('field_notes', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            </div>
+            <div data-i18n style="font-size: 10px; color: var(--txt2)">Filled in from Rthoptera Field records (Import Field records, Load from file, or a .json next to the audio file, as Rthoptera File Explorer exports them). Written into every exported table after the other metadata columns.</div>
+          </div>
           <div style="font-size: 10px; color: var(--txt2)">
             Changes apply to the active recording as you type and are written into every table you export. “Remember” keeps an entry for reuse on other recordings; “Save to file” writes both sections to one .json you can load again later or on another computer.
           </div>

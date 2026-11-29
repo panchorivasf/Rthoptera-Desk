@@ -713,19 +713,7 @@
       function refreshResultsMetadata() {
         try {
           const meta = {
-            temp_c: currentTempC,
-            specimen_id: currentSpecimenId,
-            species: currentSpecies,
-            country: currentCountry,
-            locality: currentLocality,
-            rec_date: currentDate,
-            rec_time: currentTime,
-            latitude: metaNum(currentLat),
-            longitude: metaNum(currentLon),
-            elevation_m: metaNum(currentElev),
-            recorder: currentRecorder,
-            microphone: currentMicrophone,
-            accessories: currentAccessories,
+            ...metaRowFields(),
           };
           const apply = (row) => {
             if (!row) return;
@@ -941,6 +929,134 @@
       function metaNum(v) {
         const n = parseFloat(v);
         return v !== "" && isFinite(n) && String(n) === String(v).trim() ? n : v;
+      }
+
+      // ── Rthoptera Field / Rthoptera File Explorer metadata ─────────────
+      // A record made with Rthoptera Field (and the folders Rthoptera File
+      // Explorer exports) carries more than the session/specimen form: the
+      // exact start and time zone, weather, humidity, how the temperature and
+      // elevation were obtained, GPS accuracy, the external recorder's own file
+      // name, notes. They are kept per recording (entry.fieldMeta), editable in
+      // the Recording metadata popup ("From Rthoptera Field"), and written into
+      // every exported table right after the classic metadata columns — so the
+      // existing columns keep their order and position.
+      // [column in the tables, label, key in the record's field_record block
+      //  (null: not read from it)]
+      const FIELD_META_COLS = [
+        ["country_iso3", "Country code (ISO3)", "country_iso3"],
+        ["rec_start_utc", "Start (UTC)", "recording_start_utc"],
+        ["utc_offset_min", "UTC offset (min)", "timezone_offset_min"],
+        ["humidity_pct", "Humidity (%)", "humidity_pct"],
+        ["cloud_cover_pct", "Cloud cover (%)", "cloud_cover_pct"],
+        ["weather", "Weather", "weather"],
+        ["temp_source", "Temperature source", "temperature_source"],
+        ["gps_accuracy_m", "GPS accuracy (m)", "gps_accuracy_m"],
+        ["elevation_source", "Elevation source", "elevation_source"],
+        ["recorder_file", "Recorder file", "recorder_file"],
+        ["field_record", "Field record", null],
+        ["field_notes", "Field notes", "notes"],
+      ];
+      let currentFieldMeta = {};
+      // A Field record's JSON (recording_session / specimen / field_record) ->
+      // { column: value } for FIELD_META_COLS. Empty values are left out, so
+      // they never wipe what is already there. recordName: the record's name.
+      function fieldMetaFromRecord(meta, recordName) {
+        const fr = (meta && meta.field_record) || {};
+        const o = {};
+        FIELD_META_COLS.forEach(([col, , src]) => {
+          let v = src ? fr[src] : undefined;
+          if (col === "rec_start_utc" && (v === undefined || v === null || v === "")) v = fr.mark_utc;
+          if (col === "field_record") v = recordName || "";
+          // one line in a table cell: Field's notes may span several
+          if (col === "field_notes" && typeof v === "string") v = v.replace(/\s*\n\s*/g, " / ").trim();
+          if (v !== undefined && v !== null && v !== "") o[col] = v;
+        });
+        return o;
+      }
+      // The values back as a field_record block (for Save to file).
+      function fieldMetaToRecord(fm) {
+        const fr = {};
+        FIELD_META_COLS.forEach(([col, , src]) => {
+          const v = fm[col];
+          if (src && v !== undefined && v !== null && v !== "") fr[src] = metaNum(String(v));
+        });
+        return fr;
+      }
+      function setCurrentFieldMeta(col, v) {
+        currentFieldMeta = { ...currentFieldMeta, [col]: v };
+        const entry = audioLibrary.find((e) => e.id === audioLibActiveId);
+        if (entry) entry.fieldMeta = { ...currentFieldMeta };
+        refreshResultsMetadata();
+      }
+      function fillFieldMetaInputs() {
+        FIELD_META_COLS.forEach(([col]) => {
+          const el = $("fm_" + col);
+          if (el) el.value = currentFieldMeta[col] ?? "";
+        });
+      }
+      // Writes a Field record (as read from its JSON) into a Loaded Audio entry:
+      // the session/specimen form fields and the Field metadata. When the entry
+      // is the active one, the form and the tables follow.
+      function applyFieldRecordToEntry(entry, meta, recordName) {
+        const rec = typeof fiParseRecord === "function" ? fiParseRecord(meta, recordName) : null;
+        if (!rec) return false;
+        const vals = fiFormValues(rec, META_FIELDS);
+        ["session", "specimen"].forEach((kind) => {
+          Object.keys(vals[kind]).forEach((k) => (entry[k] = String(vals[kind][k])));
+        });
+        entry.fieldMeta = { ...(entry.fieldMeta || {}), ...fieldMetaFromRecord(meta, recordName) };
+        entry.fieldRecord = recordName;
+        if (entry.id === audioLibActiveId) {
+          metaFill("session", vals.session);
+          metaFill("specimen", vals.specimen);
+          currentFieldMeta = { ...entry.fieldMeta };
+          fillFieldMetaInputs();
+          refreshResultsMetadata();
+        }
+        return true;
+      }
+      // An audio file with a Field record next to it, of the same name
+      // (name.wav + name.json: a folder exported by Rthoptera File Explorer, or a
+      // phone recording of Rthoptera Field): its metadata is applied at once.
+      async function applySiblingRecord(entry, audioPath) {
+        const T = window.__TAURI__;
+        if (!T || !T.fs || typeof T.fs.readFile !== "function") return false;
+        const jsonPath = audioPath.replace(/\.[^.\\/]+$/, "") + ".json";
+        let meta;
+        try {
+          meta = JSON.parse(new TextDecoder().decode(await T.fs.readFile(jsonPath)));
+        } catch (e) {
+          return false; // no record next to it (or not readable)
+        }
+        if (!meta || meta.format !== "rthoptera-recording-metadata") return false;
+        const name = getFilenameFromPath(jsonPath).replace(/\.json$/i, "");
+        if (!applyFieldRecordToEntry(entry, meta, name)) return false;
+        log('Metadata from "' + name + '.json" applied to "' + entry.name + '".', "ok");
+        return true;
+      }
+      // The metadata columns of every exported table, in this order: the
+      // classic ones, then the Field metadata.
+      function metaRowFields() {
+        const o = {
+          temp_c: currentTempC,
+          specimen_id: currentSpecimenId,
+          species: currentSpecies,
+          country: currentCountry,
+          locality: currentLocality,
+          rec_date: currentDate,
+          rec_time: currentTime,
+          latitude: metaNum(currentLat),
+          longitude: metaNum(currentLon),
+          elevation_m: metaNum(currentElev),
+          recorder: currentRecorder,
+          microphone: currentMicrophone,
+          accessories: currentAccessories,
+        };
+        FIELD_META_COLS.forEach(([col]) => {
+          const v = currentFieldMeta[col];
+          o[col] = v === undefined || v === null || v === "" ? "" : metaNum(String(v));
+        });
+        return o;
       }
 
       // ── Recording metadata popup ───────────────────────────────────────
@@ -1518,6 +1634,8 @@
         const meta = { format: "rthoptera-recording-metadata", recording_session: {}, specimen: {} };
         META_FIELDS.session.forEach(([k, , , , f]) => (meta.recording_session[f] = s[k]));
         META_FIELDS.specimen.forEach(([k, , , , f]) => (meta.specimen[f] = p[k]));
+        const fr = fieldMetaToRecord(currentFieldMeta);
+        if (Object.keys(fr).length) meta.field_record = fr;
         try {
           dlFile("recording_metadata.json", JSON.stringify(meta, null, 2), "application/json", {
             exactName: true,
@@ -1548,6 +1666,14 @@
             });
             metaFill(kind, o);
           });
+          if (meta.field_record) {
+            const fm = fieldMetaFromRecord(meta, file.name.replace(/\.json$/i, ""));
+            currentFieldMeta = { ...currentFieldMeta, ...fm };
+            const entry = audioLibrary.find((e) => e.id === audioLibActiveId);
+            if (entry) entry.fieldMeta = { ...currentFieldMeta };
+            fillFieldMetaInputs();
+            refreshResultsMetadata();
+          }
           log('Loaded recording metadata from "' + file.name + '".', "ok");
         } catch (e) {
           log("Could not read metadata file: " + e.message, "err");
@@ -1775,6 +1901,7 @@
                 decoded,
                 { ab, mtimeMs },
               );
+              await applySiblingRecord(entry, path);
               if (!firstEntry) firstEntry = entry;
             } catch (err) {
               log(
@@ -3816,6 +3943,7 @@
           recorder: appDefaults.recorder || "",
           microphone: appDefaults.microphone || "",
           accessories: appDefaults.accessories || "",
+          fieldMeta: {}, // Rthoptera Field / File Explorer metadata (see FIELD_META_COLS)
         };
         audioLibrary.push(entry);
         audioLibActiveId = entry.id;
@@ -4057,6 +4185,8 @@
         currentRecorder = entry.recorder || "";
         currentMicrophone = entry.microphone || "";
         currentAccessories = entry.accessories || "";
+        currentFieldMeta = { ...(entry.fieldMeta || {}) };
+        fillFieldMetaInputs();
         _elevAuto = false;
         [
           ["dateInput", currentDate],
@@ -7357,19 +7487,7 @@
           const prev = i > 0 ? sorted[i - 1] : null;
           return {
             source_file: pkSourceFile(),
-            temp_c: currentTempC,
-            specimen_id: currentSpecimenId,
-            species: currentSpecies,
-            country: currentCountry,
-            locality: currentLocality,
-            rec_date: currentDate,
-            rec_time: currentTime,
-            latitude: metaNum(currentLat),
-            longitude: metaNum(currentLon),
-            elevation_m: metaNum(currentElev),
-            recorder: currentRecorder,
-            microphone: currentMicrophone,
-            accessories: currentAccessories,
+            ...metaRowFields(),
             selection: i + 1,
             label: a.label || "",
             start: Math.round(a.start * 1e6) / 1e6,
@@ -7472,19 +7590,7 @@
           const meta = [
             {
               source_file: pkSourceFile(),
-              temp_c: currentTempC,
-              specimen_id: currentSpecimenId,
-              species: currentSpecies,
-              country: currentCountry,
-              locality: currentLocality,
-              rec_date: currentDate,
-              rec_time: currentTime,
-              latitude: metaNum(currentLat),
-              longitude: metaNum(currentLon),
-              elevation_m: metaNum(currentElev),
-              recorder: currentRecorder,
-              microphone: currentMicrophone,
-              accessories: currentAccessories,
+              ...metaRowFields(),
               generated: new Date().toISOString(),
               n_selections: rows.length,
               sample_rate_hz: sampleRate,
@@ -7834,19 +7940,7 @@
           const m = computeSpectralMetrics(d.start, d.end);
           return {
             source_file: pkSourceFile(),
-            temp_c: currentTempC,
-            specimen_id: currentSpecimenId,
-            species: currentSpecies,
-            country: currentCountry,
-            locality: currentLocality,
-            rec_date: currentDate,
-            rec_time: currentTime,
-            latitude: metaNum(currentLat),
-            longitude: metaNum(currentLon),
-            elevation_m: metaNum(currentElev),
-            recorder: currentRecorder,
-            microphone: currentMicrophone,
-            accessories: currentAccessories,
+            ...metaRowFields(),
             n: idx + 1,
             start: d.start,
             end: d.end,
@@ -7880,6 +7974,18 @@
         recorder: { lbl: "Recorder" },
         microphone: { lbl: "Microphone" },
         accessories: { lbl: "Accessories" },
+        country_iso3: { lbl: "Country (ISO3)" },
+        rec_start_utc: { lbl: "Start (UTC)" },
+        utc_offset_min: { lbl: "UTC offset (min)" },
+        humidity_pct: { lbl: "Humidity (%)" },
+        cloud_cover_pct: { lbl: "Cloud cover (%)" },
+        weather: { lbl: "Weather" },
+        temp_source: { lbl: "Temp. source" },
+        gps_accuracy_m: { lbl: "GPS accuracy (m)" },
+        elevation_source: { lbl: "Elevation source" },
+        recorder_file: { lbl: "Recorder file" },
+        field_record: { lbl: "Field record" },
+        field_notes: { lbl: "Field notes" },
         label: { lbl: "Label" },
         start: { lbl: "Start (s)", dec: 4 },
         end: { lbl: "End (s)", dec: 4 },
@@ -11469,19 +11575,7 @@
             gap_ms: prevEnd !== null ? round4((it.start - prevEnd) * 1000) : null,
             max_amp: it.unit === "pulse" && it.maxAmp != null ? round4(it.maxAmp) : null,
             source_file: pkSourceFile(),
-            temp_c: currentTempC,
-            specimen_id: currentSpecimenId,
-            species: currentSpecies,
-            country: currentCountry,
-            locality: currentLocality,
-            rec_date: currentDate,
-            rec_time: currentTime,
-            latitude: metaNum(currentLat),
-            longitude: metaNum(currentLon),
-            elevation_m: metaNum(currentElev),
-            recorder: currentRecorder,
-            microphone: currentMicrophone,
-            accessories: currentAccessories,
+            ...metaRowFields(),
           };
           prevEnd = it.end;
           return row;
@@ -11491,19 +11585,7 @@
           echeme_id: i + 1,
           ...pkManualEchemeStats(g),
           source_file: pkSourceFile(),
-          temp_c: currentTempC,
-          specimen_id: currentSpecimenId,
-          species: currentSpecies,
-          country: currentCountry,
-          locality: currentLocality,
-          rec_date: currentDate,
-          rec_time: currentTime,
-          latitude: metaNum(currentLat),
-          longitude: metaNum(currentLon),
-          elevation_m: metaNum(currentElev),
-          recorder: currentRecorder,
-          microphone: currentMicrophone,
-          accessories: currentAccessories,
+          ...metaRowFields(),
         }));
         const sheets = [["Selections", selRows]];
         if (echemeRows.length) sheets.push(["Manual echemes", echemeRows]);
@@ -15188,19 +15270,7 @@
           if (sm.peak_freq_khz != null) peakFreqOf.set(e.p, sm.peak_freq_khz);
           pkEnvPeakData.push({
             source_file: pkSourceFile(),
-            temp_c: currentTempC,
-            specimen_id: currentSpecimenId,
-            species: currentSpecies,
-            country: currentCountry,
-            locality: currentLocality,
-            rec_date: currentDate,
-            rec_time: currentTime,
-            latitude: metaNum(currentLat),
-            longitude: metaNum(currentLon),
-            elevation_m: metaNum(currentElev),
-            recorder: currentRecorder,
-            microphone: currentMicrophone,
-            accessories: currentAccessories,
+            ...metaRowFields(),
             motif_id: e.mi + 1,
             pulse_id: e.ti + 1,
             env_peak_id: e.pi + 1,
@@ -15314,19 +15384,7 @@
               : null;
             pkPulseData.push({
               source_file: pkSourceFile(),
-              temp_c: currentTempC,
-              specimen_id: currentSpecimenId,
-              species: currentSpecies,
-              country: currentCountry,
-              locality: currentLocality,
-              rec_date: currentDate,
-              rec_time: currentTime,
-              latitude: metaNum(currentLat),
-              longitude: metaNum(currentLon),
-              elevation_m: metaNum(currentElev),
-              recorder: currentRecorder,
-              microphone: currentMicrophone,
-              accessories: currentAccessories,
+              ...metaRowFields(),
               motif_id: mi + 1,
               pulse_id: ti + 1,
               pulse_start: round4(start),
@@ -15445,19 +15503,7 @@
             : null;
           pkMotifData.push({
             source_file: pkSourceFile(),
-            temp_c: currentTempC,
-            specimen_id: currentSpecimenId,
-            species: currentSpecies,
-            country: currentCountry,
-            locality: currentLocality,
-            rec_date: currentDate,
-            rec_time: currentTime,
-            latitude: metaNum(currentLat),
-            longitude: metaNum(currentLon),
-            elevation_m: metaNum(currentElev),
-            recorder: currentRecorder,
-            microphone: currentMicrophone,
-            accessories: currentAccessories,
+            ...metaRowFields(),
             motif_id: mi + 1,
             motif_start: round4(mStart),
             motif_end: round4(mEnd),
@@ -15502,19 +15548,7 @@
               : null;
             pkMotifSeqData.push({
               source_file: pkSourceFile(),
-              temp_c: currentTempC,
-              specimen_id: currentSpecimenId,
-              species: currentSpecies,
-              country: currentCountry,
-              locality: currentLocality,
-              rec_date: currentDate,
-              rec_time: currentTime,
-              latitude: metaNum(currentLat),
-              longitude: metaNum(currentLon),
-              elevation_m: metaNum(currentElev),
-              recorder: currentRecorder,
-              microphone: currentMicrophone,
-              accessories: currentAccessories,
+              ...metaRowFields(),
               seq_id: si + 1,
               seq_start: round4(sStart),
               seq_end: round4(sEnd),
@@ -15528,19 +15562,7 @@
         // ── Build summary ────────────────────────────────────────────────
         pkSummaryData = {
           source_file: pkSourceFile(),
-          temp_c: currentTempC,
-          specimen_id: currentSpecimenId,
-          species: currentSpecies,
-          country: currentCountry,
-          locality: currentLocality,
-          rec_date: currentDate,
-          rec_time: currentTime,
-          latitude: metaNum(currentLat),
-          longitude: metaNum(currentLon),
-          elevation_m: metaNum(currentElev),
-          recorder: currentRecorder,
-          microphone: currentMicrophone,
-          accessories: currentAccessories,
+          ...metaRowFields(),
           n_env_peaks: pkEnvPeakData.length,
           n_pulses: pkPulseData.length,
           n_motifs: pkMotifData.length,
@@ -15976,19 +15998,7 @@
 
         const meta = () => ({
           source_file: pkSourceFile(),
-          temp_c: currentTempC,
-          specimen_id: currentSpecimenId,
-          species: currentSpecies,
-          country: currentCountry,
-          locality: currentLocality,
-          rec_date: currentDate,
-          rec_time: currentTime,
-          latitude: metaNum(currentLat),
-          longitude: metaNum(currentLon),
-          elevation_m: metaNum(currentElev),
-          recorder: currentRecorder,
-          microphone: currentMicrophone,
-          accessories: currentAccessories,
+          ...metaRowFields(),
         });
         const noFreq = {
           peak_freq_envpeak_mean_khz: null,
@@ -17504,6 +17514,20 @@
           kl === "recorder" ||
           kl === "microphone" ||
           kl === "accessories" ||
+          // Rthoptera Field metadata: conditions and bookkeeping, not song traits
+          // (humidity or GPS accuracy averaged per specimen would read as results)
+          kl === "country_iso3" ||
+          kl === "rec_start_utc" ||
+          kl === "utc_offset_min" ||
+          kl === "humidity_pct" ||
+          kl === "cloud_cover_pct" ||
+          kl === "weather" ||
+          kl === "temp_source" ||
+          kl === "gps_accuracy_m" ||
+          kl === "elevation_source" ||
+          kl === "recorder_file" ||
+          kl === "field_record" ||
+          kl === "field_notes" ||
           kl === "selection" ||
           kl === "n" ||
           // Bookkeeping stamped onto selected rows: which position the

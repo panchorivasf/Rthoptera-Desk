@@ -10,7 +10,7 @@
 </ul>
 
 <h2 id="s1-1">1.1 About this manual</h2>
-<p>This manual describes Rthoptera Desk version 0.9.6. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.8 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
+<p>This manual describes Rthoptera Desk version 0.9.7. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.9 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
 
 <h2 id="s1-2">1.2 Conventions used in this manual</h2>
 <table class="plain">
@@ -21,7 +21,15 @@
 <tr><td>Tooltips</td><td>Hovering the pointer over almost any control explains it. The information icon (ⓘ) next to some headings gives longer hints. Tooltips are the most detailed reference for individual parameters; this manual explains how the pieces fit together.</td></tr>
 </table>
 
-<h2 id="s1-3">1.3 What changed in 0.9.6</h2>
+<h2 id="s1-3">1.3 What changed in 0.9.7</h2>
+<ul>
+<li><b>Works with Rthoptera Field and Rthoptera File Explorer.</b> Every exported table has twelve new metadata columns, taken from Rthoptera Field records: country code, start of the recording in UTC, UTC offset, humidity, cloud cover, weather, where the temperature and the elevation came from, GPS accuracy, the external recorder’s file name, the name of the Field record and the field notes. They come after the other metadata columns, so existing columns keep their places (section 5.2).</li>
+<li><b>From Rthoptera Field</b>, a new section of the Recording metadata window, shows these values for the active recording; they can be edited, and Save to file / Load from file keep them (section 5.2).</li>
+<li><b>Records next to the audio are read at once.</b> When an audio file is loaded and a Field record of the same name sits next to it (<code>name.wav</code> and <code>name.json</code>, as Rthoptera File Explorer exports them), its metadata is applied to the recording without any further step (section 5.4).</li>
+<li><b>Import Field records</b> pairs a record that names its audio file (the external recorder’s file saved by Field, or the WAV exported by File Explorer) with the loaded recording of that name, whatever the clocks say, and applies all of the record’s metadata (section 5.4).</li>
+</ul>
+
+<h2 id="s1-4">1.4 What changed in 0.9.6</h2>
 <ul>
 <li><b>Multi-Mean Spectra: label classes from selection tables.</b> A new mode builds one mean spectrum for each label, pooled from one or more selection tables (Raven, CSV/TSV or Excel), from the same or from different recordings, including recordings with different sampling rates. Tables can be switched on or off, and a table that groups the selections of another (motifs, echemes) is pointed out (section 10.6).</li>
 <li><b>Selection viewer</b> for labelling: the waveform or envelope of the recording with every selection on a label track, time zoom, playback, and keys to step through the selections and label them with <code>1</code>–<code>9</code> (section 10.6).</li>
@@ -32,7 +40,7 @@
 <li>Manual: sections 10.5 (Habitus) and 10.6 (Multi-Mean Spectra) described each other’s tab; they are now correct.</li>
 </ul>
 
-<h2 id="s1-4">1.4 What changed in 0.9.5</h2>
+<h2 id="s1-5">1.5 What changed in 0.9.5</h2>
 <ul>
 <li><b>Voice Notes Protocol.</b> The new <b>Read as metadata…</b> button of the Voice notes pane reads the transcribed notes as recording metadata: date, time, coordinates, elevation, temperature, country, locality, equipment, specimen and species, spoken as a label followed by its value. You review what was heard before anything is saved (section 6.6).</li>
 <li><b>Place and elevation from coordinates.</b> When coordinates are read, the country, the locality and the elevation that were not spoken are looked up from them. <b>Check on map…</b> shows the point on a map; moving it updates the coordinates, the elevation and the place (section 6.6).</li>
@@ -40,13 +48,13 @@
 <li>The buttons at the bottom of the Recording metadata window wrap onto a second line instead of leaving the window.</li>
 </ul>
 
-<h2 id="s1-5">1.5 What changed in 0.9.4</h2>
+<h2 id="s1-6">1.6 What changed in 0.9.4</h2>
 <ul>
 <li>New <b>Voice notes</b> pane in Preprocessing: it finds the stretches where someone speaks, can transcribe them with Whisper (model downloaded once), and can vanish or delete them (section 6.5).</li>
 <li>Pressing Space while typing in a multi-line text box no longer starts playback.</li>
 </ul>
 
-<h2 id="s1-6">1.6 What changed in 0.9.3</h2>
+<h2 id="s1-7">1.7 What changed in 0.9.3</h2>
 <ul>
 <li>New <b>FFT filter</b> in Edit audio: a graphical equaliser on the power spectrum of the file or the selection, with frequency zoom, presets (in the program and as files) and <b>microphone correction</b> from an imported response curve (section 6.2).</li>
 <li>The <b>Bandpass filter</b> has a selectable <b>Slope</b> (12 to 96 dB per octave) and its cut-offs are now in kHz.</li>
@@ -55,7 +63,7 @@
 <li>Temporal Analysis: the Amplitude Detector pane moved under Peak Detection and its <b>Clear detections</b> button was removed (use <b>Clear pulses</b>).</li>
 </ul>
 
-<h2 id="s1-7">1.7 What changed in 0.9.2 and 0.9.1</h2>
+<h2 id="s1-8">1.8 What changed in 0.9.2 and 0.9.1</h2>
 <ul>
 <li>0.9.2: a <b>vertical navigation bar</b> on the right of the waveform and spectrogram when zoomed in vertically; the waveform can be panned up and down; <b>Floor win. (ms)</b> redraws the local floor curve as you type.</li>
 <li><b>Drag and drop</b> of audio files onto the window (section 5.1).</li>
@@ -65,7 +73,7 @@
 <li>Summary Analysis: <b>PERMANOVA</b>, <b>clustering</b> (k-means, DBSCAN, hierarchical), choosable <b>point labels</b>, a temperature adjustment limited to timing variables and the peak frequency, and the number of specimens and rows behind each mean (section 11.2).</li>
 </ul>
 
-<h2 id="s1-8">1.8 What changed in 0.9.0</h2>
+<h2 id="s1-9">1.9 What changed in 0.9.0</h2>
 <ul>
 <li>Three new modules: <b>Custom Workflow</b> (section 12), <b>Clustering</b> with Google Perch (section 13) and <b>STR</b> (section 14), including the STR fingerprint and the Representative STR.</li>
 <li>Preprocessing rewritten (section 6): Vanish, Delete, Fix DC Offset, Normalize, Noise padding and Fade in <b>Edit audio</b>. Every tool has its own <b>Apply to selected files</b> button, which replaces the Batch Edit pane.</li>
@@ -78,7 +86,7 @@
 <p>Download the installer for your system from the project’s Releases page (<code>github.com/panchorivasf/Rthoptera-Desk/releases</code>).</p>
 <table>
 <thead><tr><th>System</th><th>File</th><th>Notes</th></tr></thead>
-<tr><td>Windows 64-bit</td><td><code>Rthoptera.Desk_0.9.6_x64-setup.exe</code></td><td>Recommended; double-click it. The <code>.msi</code> is for managed deployment.</td></tr>
+<tr><td>Windows 64-bit</td><td><code>Rthoptera.Desk_0.9.7_x64-setup.exe</code></td><td>Recommended; double-click it. The <code>.msi</code> is for managed deployment.</td></tr>
 <tr><td>macOS, Apple Silicon (M1–M4)</td><td><code>…_aarch64.dmg</code></td><td>Apple menu → About This Mac shows “Apple M…”.</td></tr>
 <tr><td>macOS, Intel</td><td><code>…_x64.dmg</code></td><td>About This Mac shows an Intel processor.</td></tr>
 <tr><td>Linux x86_64</td><td><code>.AppImage</code> (run <code>chmod +x</code> first), <code>.deb</code>, <code>.rpm</code></td><td>The AppImage works on most distributions.</td></tr>
@@ -158,21 +166,22 @@
 <h2 id="s5-2">5.2 Recording metadata</h2>
 <figure class="narrow"><img src="shots/final/f02_metadata.png" alt=""><figcaption>The Recording metadata window: the recording session on top, the specimen below.</figcaption></figure>
 
-<p>The Recording metadata window has two parts, and it is applied to the active recording as you type. Everything entered is written into the tables you export.</p>
+<p>The Recording metadata window has three parts, and it is applied to the active recording as you type. Everything entered is written into the tables you export.</p>
 <table>
 <thead><tr><th style="width:24%">Section</th><th>Fields</th></tr></thead>
 <tr><td>Recording session</td><td>Country, Locality, Date, Time, Temperature (°C), Elevation (m), Latitude and Longitude (optional), and equipment: Recorder, Microphone, Accessories.</td></tr>
 <tr><td>Specimen</td><td>Specimen ID, which is carried as the first column of every export and used by Summarize to count individuals correctly. Species.</td></tr>
+<tr><td>From Rthoptera Field</td><td>The rest of a Rthoptera Field record: Country code (ISO3), Start (UTC), UTC offset (min), Humidity (%), Cloud cover (%), Weather, Temperature source, GPS accuracy (m), Elevation source, Recorder file (the name the external recorder gave the file), Field record (the record’s name) and Field notes. They are filled in when a record is applied (section 5.4) and can be edited by hand. They belong to one recording only: <b>Apply session to all</b> does not copy them.</td></tr>
 </table>
 <p><b>Temperature</b> matters, because stridulation rate depends strongly on it. Free text is accepted (<code>22.5</code> or <code>~23</code>).</p>
 <ul>
 <li><b>Extract from map</b> opens a Leaflet map (street or satellite). Click a point, then <b>Use this point</b> to fill latitude, longitude and elevation. Elevation is also looked up automatically if you type coordinates and leave it empty. Both need an internet connection.</li>
 <li><b>Remember</b> stores the current values for reuse. The drop-down fills the fields from a remembered entry, and the bin forgets it.</li>
 <li><b>Apply session to all loaded recordings</b> copies the session block to every recording in the list (useful for a field night with many files).</li>
-<li><b>Save to file / Load from file</b> writes or reads both sections as one <code>.json</code>. Older <code>specimen_metadata.json</code> files still load.</li>
+<li><b>Save to file / Load from file</b> writes or reads all three sections as one <code>.json</code>, in the layout of Rthoptera Field’s records, so a Field record can also be loaded here. Older <code>specimen_metadata.json</code> files still load.</li>
 <li><b>Import Field records…</b> reads the records saved by the Rthoptera Field phone app and pairs them with the loaded recordings (section 5.4).</li>
 </ul>
-<p>Exported columns from metadata: <code>rec_date</code>, <code>rec_time</code>, <code>latitude</code>, <code>longitude</code>, <code>elevation_m</code>, <code>temp_c</code>, <code>recorder</code>, <code>microphone</code>, <code>accessories</code>, plus specimen ID and species.</p>
+<p>Exported columns from metadata: <code>rec_date</code>, <code>rec_time</code>, <code>latitude</code>, <code>longitude</code>, <code>elevation_m</code>, <code>temp_c</code>, <code>recorder</code>, <code>microphone</code>, <code>accessories</code>, plus specimen ID and species. Then, from Rthoptera Field: <code>country_iso3</code>, <code>rec_start_utc</code>, <code>utc_offset_min</code>, <code>humidity_pct</code>, <code>cloud_cover_pct</code>, <code>weather</code>, <code>temp_source</code>, <code>gps_accuracy_m</code>, <code>elevation_source</code>, <code>recorder_file</code>, <code>field_record</code> and <code>field_notes</code> (empty when the recording has no Field record). Several lines of field notes are joined with “ / ”. Summarize keeps all of these as descriptions of the recording and never averages them.</p>
 
 <h2 id="s5-3">5.3 Xeno-canto upload helper</h2>
 <p>Inside the metadata window, the Xeno-canto upload helper lists the fields of xeno-canto’s two-page upload form in order, each with a copy button. Fields that are radio buttons or drop-downs on the site are shown as reminders. The helper does not send anything: you open the upload page from it and paste the values yourself. Text you type in the helper is remembered on this computer.</p>
@@ -182,8 +191,12 @@
 <ul>
 <li><b>Metadata Only</b>, for when another recorder (a field recorder, an AudioMoth, a bat detector) makes the recording. Each tap of <b>MARK NOW</b> saves one <i>mark</i>: an instant, with its place and conditions, saved without any further input.</li>
 <li><b>Record with Phone</b>, for when the phone itself (or a USB microphone plugged into it) records the sound. The record holds the real start and end of the recording, and the recorder is the phone.</li>
+<li><b>External recorder</b>, for a Sound Devices MixPre connected to the phone over Bluetooth. Field saves one record for each take, with the name the recorder gave the file (<code>recorder_file</code>), either listening while the recorder is used by hand (Logger) or starting and stopping it from the phone (Control).</li>
 </ul>
 <p>Each record is a folder named <code>COUNTRY_Locality_YYYYMMDD_HHMM</code>, with the country as its three-letter ISO code (for example <code>CHL_Contulmo-Biobio_20261120_1430</code>). It holds a <code>.json</code> file with the metadata, and optionally a <code>_note.m4a</code> voice note and a <code>.wav</code> sound. Records made by early versions of the app also hold a <code>.jpg</code>, a satellite picture of the site. The phone shares a record as one <code>.zip</code>. The <code>.json</code> has the same layout as the file written by <b>Save to file</b> (section 5.2), with an extra block, <code>field_record</code>, that holds the mark or recording times, the clock difference between the recorder and the phone, the accuracy of the GPS fix and the names of the other files.</p>
+
+<h3>Folders exported by Rthoptera File Explorer</h3>
+<p>Rthoptera File Explorer, a desktop companion, pairs Field records with the recorder’s WAV files, checks them on a map and as spectrograms, corrects a recorder set to the wrong time zone, and exports one folder per record in which the record and the audio share one name: <code>name.json</code> and <code>name.wav</code>. Load such a <code>name.wav</code> in Desk (section 5.1), with the file dialog or by dragging it onto the window, and the record next to it is applied at once; the log says so. Nothing else is needed. The same happens with the WAV of a Field record made with <b>Record with Phone</b>, once its folder has been unzipped.</p>
 
 <h3>Importing</h3>
 <ol>
@@ -202,11 +215,12 @@
 <tr><td>extra clock shift</td><td>Seconds added to the clock difference of every record. Use it when all the pairings are off by about the same amount; positive means the recorder’s clock is ahead of the phone’s.</td></tr>
 <tr><td>Table</td><td>One row per record: its name, place, date, time and temperature; its mark (⚡) or recording (●) time in UTC; the recordings it is paired with and how they sit against the mark (for example “the mark is 12 s into the recording” or “recording starts 3 min after the mark”); and the extras. The drop-down lets you choose one recording by hand; <b>(automatic)</b> goes back to the automatic pairing. Untick a row to leave it out.</td></tr>
 <tr><td>Extras</td><td><b>🛰 picture</b> shows the satellite picture, for records that have one, <b>▶ note</b> plays the voice note (it depends on the audio codecs of the computer), and <b>🎧 open sound</b> opens the WAV recorded in the phone as a recording of its own and pairs it with its record.</td></tr>
-<tr><td>Apply</td><td>Writes the country, locality, date, time, temperature, coordinates, elevation, recorder, microphone, specimen ID and species into every paired recording. Empty values never overwrite what is already there. The active recording is filled in through the metadata form, so its fields follow.</td></tr>
+<tr><td>Apply</td><td>Writes the country, locality, date, time, temperature, coordinates, elevation, recorder, microphone, specimen ID and species, and the values of <b>From Rthoptera Field</b> (section 5.2), into every paired recording. Empty values never overwrite what is already there. The active recording is filled in through the metadata form, so its fields follow.</td></tr>
 </table>
 
 <h3>How a recording is paired with a mark</h3>
-<p>Each loaded recording is paired with the <b>nearest mark in time</b>. The distance is measured from the mark to the recording’s span, from its start to its end: it is zero when the mark falls inside the recording. A recording is paired with the closest mark if that distance is within the tolerance; when several marks fall inside one recording, with the one closest to its start. Several recordings can share one mark, and a recording is never given to two marks. Records made with <b>Record with Phone</b> have a start and an end instead of one instant, and the same rule applies to that span. Records saved before the phone had marks are matched by their date and time, to the minute.</p>
+<p><b>By file name first.</b> A record that names its audio file, the external recorder’s file (<code>recorder_file</code>) or the WAV exported by File Explorer (<code>sound_file</code>), is paired with the loaded recording of that name, extension and case aside, whatever the clocks say; the table shows “file name in the record”. Recorder counters start again on every card, so two records can name the same file: then the record that the time also points to wins, and if the time does not settle it, the recording is paired by time alone.</p>
+<p><b>Then by time.</b> Each loaded recording is paired with the <b>nearest mark in time</b>. The distance is measured from the mark to the recording’s span, from its start to its end: it is zero when the mark falls inside the recording. A recording is paired with the closest mark if that distance is within the tolerance; when several marks fall inside one recording, with the one closest to its start. Several recordings can share one mark, and a recording is never given to two marks. Records made with <b>Record with Phone</b> have a start and an end instead of one instant, and the same rule applies to that span. Records saved before the phone had marks are matched by their date and time, to the minute.</p>
 <p>The recorder’s clock is rarely the same as the phone’s. In Metadata Only mode the phone can store the difference (recorder minus phone, in seconds); Desk subtracts it from the time of the recording before comparing. The <b>extra clock shift</b> corrects a difference found later.</p>
 
 <h3>Where the time of a recording comes from</h3>
@@ -1018,7 +1032,7 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Interface too small or too large</td><td>Preferences → Text Size.</td></tr>
 </table>
 
-<h2 id="s17-3">17.3 Known limits (version 0.9.6)</h2>
+<h2 id="s17-3">17.3 Known limits (version 0.9.7)</h2>
 <ul>
 <li>Pulses-only metrics (no peaks) omit temporal excursion and the per-peak columns.</li>
 <li>Boundary edits made by hand cannot be reset in one step; use Undo.</li>
@@ -1036,7 +1050,7 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <p>Please cite the paper when you publish results obtained with Rthoptera Desk:</p>
 <p class="cite">Rivas, F., Brizio, C., Buzzetti, F. M., &amp; Pijanowski, B. (2025). Rthoptera: Standardised insect bioacoustics in R. <i>Methods in Ecology and Evolution, 16</i>(6), 1084–1094. https://doi.org/10.1111/2041-210X.70045</p>
 <p>To state which software version you used:</p>
-<p class="cite">Rivas, F. (2026). <i>Rthoptera Desk</i> (Version 0.9.6) [Computer software]. https://github.com/panchorivasf/Rthoptera-Desk</p>
+<p class="cite">Rivas, F. (2026). <i>Rthoptera Desk</i> (Version 0.9.7) [Computer software]. https://github.com/panchorivasf/Rthoptera-Desk</p>
 <p>Work using the Auto-coded Oscillogram should also cite:</p>
 <p class="cite">Brizio, C. (2023). Colour Enhanced Time/Pressure Envelope (CETPE), a novel on-screen rendering of digital sound. <i>Rivista Italiana di Acustica, 48</i>(2), 63–71.</p>
 <p>Work using the Clustering module should also cite Google’s Perch 2.0 model, following the citation given by its authors.</p>

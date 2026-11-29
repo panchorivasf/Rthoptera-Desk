@@ -21,11 +21,18 @@ If you're unsure, click the Apple menu → **About This Mac**. If it says "Apple
 
 ## Documentation
 
-Read the [User Manual (PDF)](Rthoptera_Desk_User_Manual_v0.9.6.pdf). It is also attached to each release.
+Read the [User Manual (PDF)](Rthoptera_Desk_User_Manual_v0.9.7.pdf). It is also attached to each release.
 
 ## About
 
 Rthoptera Desk is a cross-platform desktop application for analyzing insect sounds. It is built with [Tauri](https://tauri.app).
+
+It works with two companion tools:
+[Rthoptera Field](https://github.com/panchorivasf/rthoptera-field), the phone app that records
+the metadata of each recording in the field (also for a Sound Devices MixPre over Bluetooth),
+and [Rthoptera File Explorer](https://github.com/panchorivasf/rthoptera-file-explorer), which
+pairs those records with the recorder's audio files and exports them. Desk reads their records
+and writes their metadata into every exported table (manual, section 5.4).
 
 ## Citation
 

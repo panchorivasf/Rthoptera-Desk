@@ -444,6 +444,39 @@ async function fiIngest(jobs, readSibling) {
   if (added) status.textContent = added + " record(s) read.";
 }
 
+// A record that names its audio file — field_record.sound_file (Rthoptera File
+// Explorer's exports, the phone's own recording) or recorder_file (the external
+// recorder's file, saved by Rthoptera Field) — is paired with the loaded recording
+// of that name, whatever the clocks say. Recorder counters repeat (MixPre-001 on
+// every new card), so when several records claim one name, the one the time
+// matching already gave it to wins; if none, the name is left to the time.
+// m: fiMatch's result, changed in place.
+function fiPairByName(recs, entries, m) {
+  const stem = (n) => String(n || "").replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "").toLowerCase();
+  const claims = new Map(); // entry id -> [record index]
+  recs.forEach((r, ri) => {
+    const fr = r.fr || {};
+    const names = [fr.sound_file, fr.recorder_file].map(stem).filter(Boolean);
+    if (!names.length) return;
+    entries.forEach((en) => {
+      if (names.includes(stem(en.name))) claims.set(en.id, (claims.get(en.id) || []).concat(ri));
+    });
+  });
+  claims.forEach((ris, id) => {
+    let ri = ris[0];
+    if (ris.length > 1) {
+      const byTime = ris.filter((k) => m[k].some((x) => x.id === id));
+      if (byTime.length !== 1) return;
+      ri = byTime[0];
+    }
+    m.forEach((l, k) => {
+      if (k !== ri) m[k] = l.filter((x) => x.id !== id);
+    });
+    const prev = m[ri].find((x) => x.id === id);
+    m[ri] = [{ ...(prev || { deltaS: 0, signedS: 0, gapS: 0 }), id, src: "file name in the record", byName: true }].concat(m[ri].filter((x) => x.id !== id));
+  });
+}
+
 function fiLibEntries() {
   return audioLibrary.map((e) => ({ id: e.id, name: e.name, time: e.recTime || null }));
 }
@@ -458,6 +491,7 @@ function fiMatchAll() {
   const entries = fiLibEntries();
   const shift = parseFloat((fiEl("fiShift").value || "0").replace(",", ".")) || 0;
   const m = fiMatch(FI.recs, entries, tol, mode, shift);
+  fiPairByName(FI.recs, entries, m);
   // recordings with no time from the chosen source cannot be matched: say so
   const none = entries.filter((en) => !fiFileStart(en.time, 0, 0, mode));
   const srcLabel = fiEl("fiSrc").selectedOptions && fiEl("fiSrc").selectedOptions[0] ? fiEl("fiSrc").selectedOptions[0].textContent : mode;
@@ -502,7 +536,7 @@ function fiRender() {
           (rec.offsetS ? '<br><span style="color:var(--txt3)">recorder clock ' + (rec.offsetS > 0 ? "+" : "") + rec.offsetS + " s</span>" : "");
         const got = r.targets.length
           ? r.targets.map((id) => fiEsc(names.get(id) || "?")).join("<br>") +
-            (r.manual ? '<br><span style="color:var(--txt3)">chosen by hand</span>' : "<br>" + r.how.map((h) => '<span style="color:var(--txt3)">' + fiEsc(h.src) + ", " + (rec.isMark ? fiRelMark(h) : "starts " + fiRel(h.signedS)) + "</span>").join("<br>"))
+            (r.manual ? '<br><span style="color:var(--txt3)">chosen by hand</span>' : "<br>" + r.how.map((h) => '<span style="color:var(--txt3)">' + fiEsc(h.src) + (h.byName ? "" : ", " + (rec.isMark ? fiRelMark(h) : "starts " + fiRel(h.signedS))) + "</span>").join("<br>"))
           : '<span style="color:#d29922">no loaded recording matches</span>';
         const extras =
           (r.imageUrl ? '<a href="#" onclick="fiShowImage(' + i + ');return false" title="Satellite picture">🛰 picture</a> ' : "") +
@@ -607,10 +641,17 @@ function fiApply() {
         Object.keys(vals[kind]).forEach((k) => (e[k] = String(vals[kind][k])));
       });
       e.fieldRecord = r.rec.name;
+      // the rest of the record (weather, humidity, UTC start, recorder file, notes…)
+      if (typeof fieldMetaFromRecord === "function")
+        e.fieldMeta = { ...(e.fieldMeta || {}), ...fieldMetaFromRecord({ field_record: r.rec.fr }, r.rec.name) };
       if (id === audioLibActiveId) {
         // the active recording goes through the form so its inputs follow
         metaFill("session", vals.session);
         metaFill("specimen", vals.specimen);
+        if (typeof fillFieldMetaInputs === "function") {
+          currentFieldMeta = { ...e.fieldMeta };
+          fillFieldMetaInputs();
+        }
       }
       nEntries++;
     });
