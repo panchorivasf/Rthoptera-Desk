@@ -45,6 +45,7 @@ const WF_ID_COLS = new Set([
   "country_iso3", "rec_start_utc", "utc_offset_min", "humidity_pct", "cloud_cover_pct",
   "weather", "temp_source", "gps_accuracy_m", "elevation_source", "recorder_file",
   "bit_depth", "sample_format", "channels",
+  "taxon_order", "taxon_family", "gbif_taxon_key",
   "field_record", "field_notes",
 ]);
 

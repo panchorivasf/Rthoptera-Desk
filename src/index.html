@@ -8764,6 +8764,18 @@
             <span data-i18n style="font-size: 12px; font-weight: 700; color: var(--txt3); text-transform: uppercase; letter-spacing: 0.05em">From Rthoptera Field</span>
             <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px">
             <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Order</span>
+              <input type="text" id="fm_taxon_order" placeholder="e.g. Orthoptera" oninput="setCurrentFieldMeta('taxon_order', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>Family</span>
+              <input type="text" id="fm_taxon_family" placeholder="e.g. Tettigoniidae" oninput="setCurrentFieldMeta('taxon_family', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
+              <span data-i18n>GBIF taxon key</span>
+              <input type="text" id="fm_gbif_taxon_key" oninput="setCurrentFieldMeta('gbif_taxon_key', this.value)" style="font-size: 12px; width: 100%" />
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--txt2)">
               <span data-i18n>Country code (ISO3)</span>
               <input type="text" id="fm_country_iso3" placeholder="e.g. CRI" oninput="setCurrentFieldMeta('country_iso3', this.value)" style="font-size: 12px; width: 100%" />
             </label>

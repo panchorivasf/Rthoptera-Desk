@@ -941,8 +941,12 @@
       // every exported table right after the classic metadata columns — so the
       // existing columns keep their order and position.
       // [column in the tables, label, key in the record's field_record block
-      //  (null: not read from it)]
+      //  ("specimen.<key>": in its specimen block; null: not read from it)]
       const FIELD_META_COLS = [
+        // the species' taxonomy, checked against GBIF by Rthoptera File Explorer
+        ["taxon_order", "Order", "specimen.order"],
+        ["taxon_family", "Family", "specimen.family"],
+        ["gbif_taxon_key", "GBIF taxon key", "specimen.gbif_key"],
         ["country_iso3", "Country code (ISO3)", "country_iso3"],
         ["rec_start_utc", "Start (UTC)", "recording_start_utc"],
         ["utc_offset_min", "UTC offset (min)", "timezone_offset_min"],
@@ -967,9 +971,10 @@
       // they never wipe what is already there. recordName: the record's name.
       function fieldMetaFromRecord(meta, recordName) {
         const fr = (meta && meta.field_record) || {};
+        const sp = (meta && meta.specimen) || {};
         const o = {};
         FIELD_META_COLS.forEach(([col, , src]) => {
-          let v = src ? fr[src] : undefined;
+          let v = !src ? undefined : src.startsWith("specimen.") ? sp[src.slice(9)] : fr[src];
           if (col === "rec_start_utc" && (v === undefined || v === null || v === "")) v = fr.mark_utc;
           if (col === "field_record") v = recordName || "";
           // one line in a table cell: Field's notes may span several
@@ -978,14 +983,23 @@
         });
         return o;
       }
-      // The values back as a field_record block (for Save to file).
+      // The values back as a field_record block (for Save to file); the
+      // specimen.* ones as part of the specimen block (fieldMetaToSpecimen).
       function fieldMetaToRecord(fm) {
         const fr = {};
         FIELD_META_COLS.forEach(([col, , src]) => {
           const v = fm[col];
-          if (src && v !== undefined && v !== null && v !== "") fr[src] = metaNum(String(v));
+          if (src && !src.startsWith("specimen.") && v !== undefined && v !== null && v !== "") fr[src] = metaNum(String(v));
         });
         return fr;
+      }
+      function fieldMetaToSpecimen(fm) {
+        const sp = {};
+        FIELD_META_COLS.forEach(([col, , src]) => {
+          const v = fm[col];
+          if (src && src.startsWith("specimen.") && v !== undefined && v !== null && v !== "") sp[src.slice(9)] = metaNum(String(v));
+        });
+        return sp;
       }
       function setCurrentFieldMeta(col, v) {
         currentFieldMeta = { ...currentFieldMeta, [col]: v };
@@ -1639,6 +1653,7 @@
         const meta = { format: "rthoptera-recording-metadata", recording_session: {}, specimen: {} };
         META_FIELDS.session.forEach(([k, , , , f]) => (meta.recording_session[f] = s[k]));
         META_FIELDS.specimen.forEach(([k, , , , f]) => (meta.specimen[f] = p[k]));
+        Object.assign(meta.specimen, fieldMetaToSpecimen(currentFieldMeta));
         const fr = fieldMetaToRecord(currentFieldMeta);
         if (Object.keys(fr).length) meta.field_record = fr;
         try {
@@ -8020,6 +8035,9 @@
         gps_accuracy_m: { lbl: "GPS accuracy (m)" },
         elevation_source: { lbl: "Elevation source" },
         recorder_file: { lbl: "Recorder file" },
+        taxon_order: { lbl: "Order" },
+        taxon_family: { lbl: "Family" },
+        gbif_taxon_key: { lbl: "GBIF taxon key" },
         bit_depth: { lbl: "Bit depth" },
         sample_format: { lbl: "Sample format" },
         channels: { lbl: "Channels" },
@@ -17565,6 +17583,9 @@
           kl === "gps_accuracy_m" ||
           kl === "elevation_source" ||
           kl === "recorder_file" ||
+          kl === "taxon_order" ||
+          kl === "taxon_family" ||
+          kl === "gbif_taxon_key" ||
           kl === "bit_depth" ||
           kl === "sample_format" ||
           kl === "channels" ||

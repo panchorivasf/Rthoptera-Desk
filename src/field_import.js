@@ -168,6 +168,7 @@ function fiParseRecord(meta, name) {
     name: name || "record",
     flat,
     fr,
+    sp: meta.specimen || {},
     startMs: s,
     endMs: e,
     approx,
@@ -643,7 +644,7 @@ function fiApply() {
       e.fieldRecord = r.rec.name;
       // the rest of the record (weather, humidity, UTC start, recorder file, notes…)
       if (typeof fieldMetaFromRecord === "function")
-        e.fieldMeta = { ...(e.fieldMeta || {}), ...fieldMetaFromRecord({ field_record: r.rec.fr }, r.rec.name) };
+        e.fieldMeta = { ...(e.fieldMeta || {}), ...fieldMetaFromRecord({ field_record: r.rec.fr, specimen: r.rec.sp }, r.rec.name) };
       if (id === audioLibActiveId) {
         // the active recording goes through the form so its inputs follow
         metaFill("session", vals.session);
