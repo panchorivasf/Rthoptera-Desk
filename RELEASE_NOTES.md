@@ -1,54 +1,35 @@
-# Rthoptera Desk 0.9.7
+# Rthoptera Desk 0.9.8
 
-Rthoptera Desk now works hand in hand with **Rthoptera Field** (the phone app that records the
-metadata of each recording, also for a Sound Devices MixPre over Bluetooth) and **Rthoptera File
-Explorer** (the desktop tool that pairs Field records with the recorder's audio and exports them).
-Everything Field records about a recording now reaches every table Desk exports.
+More of what **Rthoptera Field** and **Rthoptera File Explorer** know about a recording now
+reaches every table Desk exports: the sound file's format, the species' taxonomy, and — for
+captive animals — where the specimen was collected.
 
 ## New metadata columns in every exported table
 
-Every table (peaks, pulses, motifs, motif sequences, spectral metrics, detections, summary,
-Custom Workflow) has twelve new columns, after the existing metadata columns, so the columns
-you already use keep their places:
+After the existing metadata columns (so the columns you already use keep their places):
 
-| Column | From the Field record |
+| Column | What it holds |
 |---|---|
-| `country_iso3` | three-letter country code |
-| `rec_start_utc` | start of the recording in UTC (the mark time when there is no recording) |
-| `utc_offset_min` | the time zone of the phone, in minutes from UTC |
-| `humidity_pct`, `cloud_cover_pct`, `weather` | weather conditions |
-| `temp_source` | where the temperature came from (thermometer, typed, weather service) |
-| `gps_accuracy_m` | accuracy of the GPS fix |
-| `elevation_source` | where the elevation came from |
-| `recorder_file` | the name the external recorder gave the file (e.g. `MixPre-012.WAV`) |
-| `field_record` | the name of the Field record |
-| `field_notes` | the notes (several lines joined with " / ") |
+| `bit_depth`, `sample_format`, `channels` | the WAV's format (16 / 24 / 32, `pcm` or `float`), read from the file itself when it is loaded |
+| `taxon_order`, `taxon_family`, `gbif_taxon_key` | the species' order and family, checked against GBIF in File Explorer |
+| `captive` | `yes` for a recording of a captive animal (recorded away from where it was collected) |
+| `collection_event` | the collection event's code (one collecting outing in File Explorer) |
+| `collection_event_date` | its start/end (Darwin Core eventDate) |
+| `collection_footprint_wkt` | its transect or area (Darwin Core footprintWKT) |
+| `collection_uncertainty_m` | the radius around its centroid that holds it (coordinateUncertaintyInMeters) |
+| `collection_locality`, `collection_country`, `collection_lat`, `collection_lon`, `collection_date`, `collector` | where, when and by whom the specimen was collected |
 
-They are empty for recordings without a Field record. Summarize treats them as descriptions of
-the recording and never averages them.
+They are shown and edited in the **From Rthoptera Field** section of the Recording metadata
+window; Save to file / Load from file keep them (the taxonomy and collection fields in the
+record's `specimen` block). Summarize treats them as descriptions of the recording and never
+averages them; Custom Workflow carries them as identifying columns.
 
-## Reading Field records
+## Fixed
 
-- **A record next to the audio is applied at once.** Load `name.wav` and, if `name.json` sits
-  next to it (as Rthoptera File Explorer exports them, or an unzipped Field record made with the
-  phone), its metadata is applied to the recording — with the file dialog or by dragging the
-  file onto the window.
-- **Import Field records pairs by file name first.** A record that names its audio file — the
-  external recorder's file saved by Field, or the WAV exported by File Explorer — is paired with
-  the loaded recording of that name, whatever the clocks say. Recorder counters start again on
-  every card, so when two records name the same file, the time decides; the other records are
-  still paired by time, as before.
-- **Apply** now writes all of a record's metadata, not only the session and specimen fields.
-
-## Recording metadata window
-
-- A new section, **From Rthoptera Field**, shows the twelve values of the active recording.
-  They can be edited, and they belong to that recording only (Apply session to all does not
-  copy them).
-- **Save to file** writes them as a `field_record` block, in the same layout as Field's own
-  records; **Load from file** reads them back, so a Field record can be loaded directly.
+- **Sample rate of Broadcast WAV files.** Desk read the sample rate from a fixed place at the
+  start of the file. Broadcast WAVs (Sound Devices MixPre, ZOOM F-series) put a `bext` block
+  there first, so a wrong rate could be read. The file's blocks are now walked to its real format.
 
 ## Manual
 
-Sections 1.3, 5.2 and 5.4 describe the new columns, the From Rthoptera Field section, the
-External recorder mode of Field and the folders exported by Rthoptera File Explorer.
+The user manual (0.9.8) describes the new columns (sections 1.3 and 5.2).

@@ -1,10 +1,10 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Rthoptera Desk 0.9.7 — User Manual</title><style>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Rthoptera Desk 0.9.8 — User Manual</title><style>
 :root{--teal:#156082;--dark:#0c3347;--mid:#0e75a0;--pale:#e8f1f5;--line:#c9d8e0;--txt:#1b2a33;--muted:#5b6b75}
 @page{size:A4;margin:24mm 20mm 24mm 20mm;
- @top-right{content:"Rthoptera Desk 0.9.7 — User Manual";font:8pt 'Segoe UI',Arial,sans-serif;color:#7a8a94;padding-bottom:4mm;border-bottom:.4pt solid #c9d8e0;width:100%;text-align:right}
+ @top-right{content:"Rthoptera Desk 0.9.8 — User Manual";font:8pt 'Segoe UI',Arial,sans-serif;color:#7a8a94;padding-bottom:4mm;border-bottom:.4pt solid #c9d8e0;width:100%;text-align:right}
  @bottom-center{content:counter(page);font:9pt 'Segoe UI',Arial,sans-serif;color:#5b6b75}}
 @page :first{margin:0;@top-right{content:none;border:0}@bottom-center{content:none}}
-@page toc{@top-right{content:"Rthoptera Desk 0.9.7 — User Manual"}}
+@page toc{@top-right{content:"Rthoptera Desk 0.9.8 — User Manual"}}
 *{box-sizing:border-box}
 html{font-size:10pt}
 body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;color:var(--txt);line-height:1.5;margin:0;orphans:3;widows:3}
@@ -59,18 +59,19 @@ figcaption b{color:var(--teal)}
 </style></head><body><div class="cover"><div class="band"></div><img src="logo.png">
 <h1><b>Rthoptera</b> Desk</h1><div class="sub">User Manual</div>
 <div class="tag2">Desktop application for insect bioacoustics analysis</div>
-<div class="ver">Version 0.9.7 &nbsp;&middot;&nbsp; November 2026</div>
+<div class="ver">Version 0.9.8 &nbsp;&middot;&nbsp; November 2026</div>
 <div class="fine">Rthoptera Desk project &nbsp;&middot;&nbsp; github.com/panchorivasf/Rthoptera-Desk<br>PolyForm Noncommercial License 1.0.0</div></div><div class="toc"><h1 class="first" style="page-break-before:avoid">Contents</h1>
 <div class="row l1"><span class="t">1. Introduction</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.1 About this manual</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.2 Conventions used in this manual</span><span class="d"></span><span class="n">5</span></div>
-<div class="row l2"><span class="t">1.3 What changed in 0.9.7</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.4 What changed in 0.9.6</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.5 What changed in 0.9.5</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.6 What changed in 0.9.4</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.7 What changed in 0.9.3</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.8 What changed in 0.9.2 and 0.9.1</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.9 What changed in 0.9.0</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.3 What changed in 0.9.8</span><span class="d"></span><span class="n">5</span></div>
+<div class="row l2"><span class="t">1.4 What changed in 0.9.7</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.5 What changed in 0.9.6</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.6 What changed in 0.9.5</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.7 What changed in 0.9.4</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.8 What changed in 0.9.3</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.9 What changed in 0.9.2 and 0.9.1</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.10 What changed in 0.9.0</span><span class="d"></span><span class="n">8</span></div>
 <div class="row l1"><span class="t">2. Installation</span><span class="d"></span><span class="n">9</span></div>
 <div class="row l1"><span class="t">3. A tour of the window</span><span class="d"></span><span class="n">10</span></div>
 <div class="row l2"><span class="t">3.1 Layout</span><span class="d"></span><span class="n">10</span></div>
@@ -81,7 +82,7 @@ figcaption b{color:var(--teal)}
 <div class="row l2"><span class="t">5.1 Loading audio</span><span class="d"></span><span class="n">13</span></div>
 <div class="row l2"><span class="t">5.2 Recording metadata</span><span class="d"></span><span class="n">13</span></div>
 <div class="row l2"><span class="t">5.3 Xeno-canto upload helper</span><span class="d"></span><span class="n">14</span></div>
-<div class="row l2"><span class="t">5.4 Importing records from Rthoptera Field</span><span class="d"></span><span class="n">14</span></div>
+<div class="row l2"><span class="t">5.4 Importing records from Rthoptera Field</span><span class="d"></span><span class="n">15</span></div>
 <div class="row l1"><span class="t">6. Preprocessing</span><span class="d"></span><span class="n">18</span></div>
 <div class="row l2"><span class="t">6.1 The viewer</span><span class="d"></span><span class="n">18</span></div>
 <div class="row l2"><span class="t">6.2 Edit audio</span><span class="d"></span><span class="n">19</span></div>
@@ -180,7 +181,19 @@ figcaption b{color:var(--teal)}
 <tr><td>Tooltips</td><td>Hovering the pointer over almost any control explains it. The information icon (ⓘ) next to some headings gives longer hints. Tooltips are the most detailed reference for individual parameters; this manual explains how the pieces fit together.</td></tr>
 </table>
 
-<h2 id="s1-3">1.3 What changed in 0.9.7</h2>
+<h2 id="s1-3">1.3 What changed in 0.9.8</h2>
+<ul>
+<li><b>More metadata columns from Rthoptera Field and File Explorer</b>, after the existing ones, in every exported table (section 5.2):
+<ul>
+<li>the sound file's format, read from the WAV itself when it is loaded: <b>Bit depth</b>, <b>Sample format</b> (<code>pcm</code> or <code>float</code>) and <b>Channels</b>;</li>
+<li>the species' taxonomy checked against GBIF by File Explorer: <b>Order</b>, <b>Family</b> and the <b>GBIF taxon key</b>;</li>
+<li>recordings of captive animals: <b>Captive</b>, and where the specimen was collected — <b>Collection event</b> (with its date interval, footprint as WKT and uncertainty), <b>Collection locality</b>, <b>country</b>, <b>latitude</b>, <b>longitude</b>, <b>date</b> and <b>Collector</b>.</li>
+</ul></li>
+<li>They are shown and edited in the <b>From Rthoptera Field</b> section of the Recording metadata window, and Save to file / Load from file keep them, the taxonomy and collection fields in the record's <code>specimen</code> block.</li>
+<li><b>Sample rate of Broadcast WAV files.</b> The sample rate was read from a fixed place at the start of the file; Broadcast WAVs (Sound Devices, ZOOM) put another block there first, so a wrong rate could be read. The file's blocks are now walked to its real format.</li>
+</ul>
+
+<h2 id="s1-4">1.4 What changed in 0.9.7</h2>
 <ul>
 <li><b>Works with Rthoptera Field and Rthoptera File Explorer.</b> Every exported table has twelve new metadata columns, taken from Rthoptera Field records: country code, start of the recording in UTC, UTC offset, humidity, cloud cover, weather, where the temperature and the elevation came from, GPS accuracy, the external recorder’s file name, the name of the Field record and the field notes. They come after the other metadata columns, so existing columns keep their places (section 5.2).</li>
 <li><b>From Rthoptera Field</b>, a new section of the Recording metadata window, shows these values for the active recording; they can be edited, and Save to file / Load from file keep them (section 5.2).</li>
@@ -188,7 +201,7 @@ figcaption b{color:var(--teal)}
 <li><b>Import Field records</b> pairs a record that names its audio file (the external recorder’s file saved by Field, or the WAV exported by File Explorer) with the loaded recording of that name, whatever the clocks say, and applies all of the record’s metadata (section 5.4).</li>
 </ul>
 
-<h2 id="s1-4">1.4 What changed in 0.9.6</h2>
+<h2 id="s1-5">1.5 What changed in 0.9.6</h2>
 <ul>
 <li><b>Multi-Mean Spectra: label classes from selection tables.</b> A new mode builds one mean spectrum for each label, pooled from one or more selection tables (Raven, CSV/TSV or Excel), from the same or from different recordings, including recordings with different sampling rates. Tables can be switched on or off, and a table that groups the selections of another (motifs, echemes) is pointed out (section 10.6).</li>
 <li><b>Selection viewer</b> for labelling: the waveform or envelope of the recording with every selection on a label track, time zoom, playback, and keys to step through the selections and label them with <code>1</code>–<code>9</code> (section 10.6).</li>
@@ -199,7 +212,7 @@ figcaption b{color:var(--teal)}
 <li>Manual: sections 10.5 (Habitus) and 10.6 (Multi-Mean Spectra) described each other’s tab; they are now correct.</li>
 </ul>
 
-<h2 id="s1-5">1.5 What changed in 0.9.5</h2>
+<h2 id="s1-6">1.6 What changed in 0.9.5</h2>
 <ul>
 <li><b>Voice Notes Protocol.</b> The new <b>Read as metadata…</b> button of the Voice notes pane reads the transcribed notes as recording metadata: date, time, coordinates, elevation, temperature, country, locality, equipment, specimen and species, spoken as a label followed by its value. You review what was heard before anything is saved (section 6.6).</li>
 <li><b>Place and elevation from coordinates.</b> When coordinates are read, the country, the locality and the elevation that were not spoken are looked up from them. <b>Check on map…</b> shows the point on a map; moving it updates the coordinates, the elevation and the place (section 6.6).</li>
@@ -207,13 +220,13 @@ figcaption b{color:var(--teal)}
 <li>The buttons at the bottom of the Recording metadata window wrap onto a second line instead of leaving the window.</li>
 </ul>
 
-<h2 id="s1-6">1.6 What changed in 0.9.4</h2>
+<h2 id="s1-7">1.7 What changed in 0.9.4</h2>
 <ul>
 <li>New <b>Voice notes</b> pane in Preprocessing: it finds the stretches where someone speaks, can transcribe them with Whisper (model downloaded once), and can vanish or delete them (section 6.5).</li>
 <li>Pressing Space while typing in a multi-line text box no longer starts playback.</li>
 </ul>
 
-<h2 id="s1-7">1.7 What changed in 0.9.3</h2>
+<h2 id="s1-8">1.8 What changed in 0.9.3</h2>
 <ul>
 <li>New <b>FFT filter</b> in Edit audio: a graphical equaliser on the power spectrum of the file or the selection, with frequency zoom, presets (in the program and as files) and <b>microphone correction</b> from an imported response curve (section 6.2).</li>
 <li>The <b>Bandpass filter</b> has a selectable <b>Slope</b> (12 to 96 dB per octave) and its cut-offs are now in kHz.</li>
@@ -222,7 +235,7 @@ figcaption b{color:var(--teal)}
 <li>Temporal Analysis: the Amplitude Detector pane moved under Peak Detection and its <b>Clear detections</b> button was removed (use <b>Clear pulses</b>).</li>
 </ul>
 
-<h2 id="s1-8">1.8 What changed in 0.9.2 and 0.9.1</h2>
+<h2 id="s1-9">1.9 What changed in 0.9.2 and 0.9.1</h2>
 <ul>
 <li>0.9.2: a <b>vertical navigation bar</b> on the right of the waveform and spectrogram when zoomed in vertically; the waveform can be panned up and down; <b>Floor win. (ms)</b> redraws the local floor curve as you type.</li>
 <li><b>Drag and drop</b> of audio files onto the window (section 5.1).</li>
@@ -232,7 +245,7 @@ figcaption b{color:var(--teal)}
 <li>Summary Analysis: <b>PERMANOVA</b>, <b>clustering</b> (k-means, DBSCAN, hierarchical), choosable <b>point labels</b>, a temperature adjustment limited to timing variables and the peak frequency, and the number of specimens and rows behind each mean (section 11.2).</li>
 </ul>
 
-<h2 id="s1-9">1.9 What changed in 0.9.0</h2>
+<h2 id="s1-10">1.10 What changed in 0.9.0</h2>
 <ul>
 <li>Three new modules: <b>Custom Workflow</b> (section 12), <b>Clustering</b> with Google Perch (section 13) and <b>STR</b> (section 14), including the STR fingerprint and the Representative STR.</li>
 <li>Preprocessing rewritten (section 6): Vanish, Delete, Fix DC Offset, Normalize, Noise padding and Fade in <b>Edit audio</b>. Every tool has its own <b>Apply to selected files</b> button, which replaces the Batch Edit pane.</li>
@@ -330,7 +343,7 @@ figcaption b{color:var(--teal)}
 <thead><tr><th style="width:24%">Section</th><th>Fields</th></tr></thead>
 <tr><td>Recording session</td><td>Country, Locality, Date, Time, Temperature (°C), Elevation (m), Latitude and Longitude (optional), and equipment: Recorder, Microphone, Accessories.</td></tr>
 <tr><td>Specimen</td><td>Specimen ID, which is carried as the first column of every export and used by Summarize to count individuals correctly. Species.</td></tr>
-<tr><td>From Rthoptera Field</td><td>The rest of a Rthoptera Field record: Country code (ISO3), Start (UTC), UTC offset (min), Humidity (%), Cloud cover (%), Weather, Temperature source, GPS accuracy (m), Elevation source, Recorder file (the name the external recorder gave the file), Field record (the record’s name) and Field notes. They are filled in when a record is applied (section 5.4) and can be edited by hand. They belong to one recording only: <b>Apply session to all</b> does not copy them.</td></tr>
+<tr><td>From Rthoptera Field</td><td>The rest of a Rthoptera Field record: Country code (ISO3), Start (UTC), UTC offset (min), Humidity (%), Cloud cover (%), Weather, Temperature source, GPS accuracy (m), Elevation source, Recorder file (the name the external recorder gave the file), Field record (the record’s name) and Field notes; the sound file's Bit depth, Sample format and Channels (read from the WAV when it is loaded); the species' Order, Family and GBIF taxon key; and, for a captive animal, Captive and where it was collected: Collection event (with its date, footprint and uncertainty), Collection locality, country, latitude, longitude, date and Collector. They are filled in when a record is applied (section 5.4) and can be edited by hand. They belong to one recording only: <b>Apply session to all</b> does not copy them.</td></tr>
 </table>
 <p><b>Temperature</b> matters, because stridulation rate depends strongly on it. Free text is accepted (<code>22.5</code> or <code>~23</code>).</p>
 <ul>
@@ -340,7 +353,7 @@ figcaption b{color:var(--teal)}
 <li><b>Save to file / Load from file</b> writes or reads all three sections as one <code>.json</code>, in the layout of Rthoptera Field’s records, so a Field record can also be loaded here. Older <code>specimen_metadata.json</code> files still load.</li>
 <li><b>Import Field records…</b> reads the records saved by the Rthoptera Field phone app and pairs them with the loaded recordings (section 5.4).</li>
 </ul>
-<p>Exported columns from metadata: <code>rec_date</code>, <code>rec_time</code>, <code>latitude</code>, <code>longitude</code>, <code>elevation_m</code>, <code>temp_c</code>, <code>recorder</code>, <code>microphone</code>, <code>accessories</code>, plus specimen ID and species. Then, from Rthoptera Field: <code>country_iso3</code>, <code>rec_start_utc</code>, <code>utc_offset_min</code>, <code>humidity_pct</code>, <code>cloud_cover_pct</code>, <code>weather</code>, <code>temp_source</code>, <code>gps_accuracy_m</code>, <code>elevation_source</code>, <code>recorder_file</code>, <code>field_record</code> and <code>field_notes</code> (empty when the recording has no Field record). Several lines of field notes are joined with “ / ”. Summarize keeps all of these as descriptions of the recording and never averages them.</p>
+<p>Exported columns from metadata: <code>rec_date</code>, <code>rec_time</code>, <code>latitude</code>, <code>longitude</code>, <code>elevation_m</code>, <code>temp_c</code>, <code>recorder</code>, <code>microphone</code>, <code>accessories</code>, plus specimen ID and species. Then, from Rthoptera Field: <code>country_iso3</code>, <code>rec_start_utc</code>, <code>utc_offset_min</code>, <code>humidity_pct</code>, <code>cloud_cover_pct</code>, <code>weather</code>, <code>temp_source</code>, <code>gps_accuracy_m</code>, <code>elevation_source</code>, <code>recorder_file</code>, <code>bit_depth</code>, <code>sample_format</code>, <code>channels</code>, <code>taxon_order</code>, <code>taxon_family</code>, <code>gbif_taxon_key</code>, <code>captive</code>, <code>collection_event</code>, <code>collection_event_date</code>, <code>collection_footprint_wkt</code>, <code>collection_uncertainty_m</code>, <code>collection_locality</code>, <code>collection_country</code>, <code>collection_lat</code>, <code>collection_lon</code>, <code>collection_date</code>, <code>collector</code>, <code>field_record</code> and <code>field_notes</code> (empty when the recording has no Field record; the format columns are filled from the WAV itself). Several lines of field notes are joined with “ / ”. Summarize keeps all of these as descriptions of the recording and never averages them.</p>
 
 <h2 id="s5-3">5.3 Xeno-canto upload helper</h2>
 <p>Inside the metadata window, the Xeno-canto upload helper lists the fields of xeno-canto’s two-page upload form in order, each with a copy button. Fields that are radio buttons or drop-downs on the site are shown as reminders. The helper does not send anything: you open the upload page from it and paste the values yourself. Text you type in the helper is remembered on this computer.</p>
