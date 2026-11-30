@@ -950,6 +950,9 @@
         // recorded in captivity, and where the specimen was collected (Rthoptera File Explorer)
         ["captive", "Captive", "captive"],
         ["collection_event", "Collection event", "specimen.collection_event"],
+        ["collection_event_date", "Collection event date", "specimen.collection_event_date"],
+        ["collection_footprint_wkt", "Collection footprint (WKT)", "specimen.collection_footprint_wkt"],
+        ["collection_uncertainty_m", "Collection uncertainty (m)", "specimen.collection_coordinate_uncertainty_m"],
         ["collection_locality", "Collection locality", "specimen.collection_locality"],
         ["collection_country", "Collection country", "specimen.collection_country"],
         ["collection_lat", "Collection latitude", "specimen.collection_latitude"],
@@ -8051,6 +8054,9 @@
         gbif_taxon_key: { lbl: "GBIF taxon key" },
         captive: { lbl: "Captive" },
         collection_event: { lbl: "Collection event" },
+        collection_event_date: { lbl: "Collection event date" },
+        collection_footprint_wkt: { lbl: "Collection footprint (WKT)" },
+        collection_uncertainty_m: { lbl: "Collection uncertainty (m)" },
         collection_locality: { lbl: "Collection locality" },
         collection_country: { lbl: "Collection country" },
         collection_lat: { lbl: "Collection latitude" },
@@ -17607,6 +17613,9 @@
           kl === "gbif_taxon_key" ||
           kl === "captive" ||
           kl === "collection_event" ||
+          kl === "collection_event_date" ||
+          kl === "collection_footprint_wkt" ||
+          kl === "collection_uncertainty_m" ||
           kl === "collection_locality" ||
           kl === "collection_country" ||
           kl === "collection_lat" ||
