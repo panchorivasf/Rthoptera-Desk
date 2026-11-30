@@ -82,6 +82,32 @@ jobs:
 
           echo "release_id=$id" >> "$GITHUB_OUTPUT"
 
+      - name: Attach the user manual
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The manual is built locally (python docs/manual/build.py, needs Chrome)
+          # and committed to the repository root, next to the manuals of earlier
+          # versions. Only this version's is attached; a re-run replaces it.
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            version="${{ github.ref_name }}"
+          else
+            version="v$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json | head -1)"
+          fi
+          version="${version#v}"
+          pdf="Rthoptera_Desk_User_Manual_v${version}.pdf"
+          if [ ! -f "$pdf" ]; then
+            echo "::warning::$pdf is not in the repository; the release has no manual. Build it (python docs/manual/build.py) and attach it by hand."
+            exit 0
+          fi
+          id="${{ steps.create.outputs.release_id }}"
+          old=$(gh api "repos/${{ github.repository }}/releases/$id/assets" --jq ".[] | select(.name == \"$pdf\") | .id")
+          [ -n "$old" ] && gh api --method DELETE "repos/${{ github.repository }}/releases/assets/$old"
+          gh api --method POST -H "Content-Type: application/pdf" \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/$id/assets?name=$pdf" \
+            --input "$pdf" --jq .name
+
   build:
     needs: create-release
     permissions:
