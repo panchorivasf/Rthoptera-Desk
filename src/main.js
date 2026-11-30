@@ -947,6 +947,14 @@
         ["taxon_order", "Order", "specimen.order"],
         ["taxon_family", "Family", "specimen.family"],
         ["gbif_taxon_key", "GBIF taxon key", "specimen.gbif_key"],
+        // recorded in captivity, and where the specimen was collected (Rthoptera File Explorer)
+        ["captive", "Captive", "captive"],
+        ["collection_locality", "Collection locality", "specimen.collection_locality"],
+        ["collection_country", "Collection country", "specimen.collection_country"],
+        ["collection_lat", "Collection latitude", "specimen.collection_latitude"],
+        ["collection_lon", "Collection longitude", "specimen.collection_longitude"],
+        ["collection_date", "Collection date", "specimen.collection_date"],
+        ["collector", "Collector", "specimen.collector"],
         ["country_iso3", "Country code (ISO3)", "country_iso3"],
         ["rec_start_utc", "Start (UTC)", "recording_start_utc"],
         ["utc_offset_min", "UTC offset (min)", "timezone_offset_min"],
@@ -977,6 +985,7 @@
           let v = !src ? undefined : src.startsWith("specimen.") ? sp[src.slice(9)] : fr[src];
           if (col === "rec_start_utc" && (v === undefined || v === null || v === "")) v = fr.mark_utc;
           if (col === "field_record") v = recordName || "";
+          if (col === "captive") v = v === true || v === "true" || v === "yes" ? "yes" : undefined;
           // one line in a table cell: Field's notes may span several
           if (col === "field_notes" && typeof v === "string") v = v.replace(/\s*\n\s*/g, " / ").trim();
           if (v !== undefined && v !== null && v !== "") o[col] = v;
@@ -989,7 +998,8 @@
         const fr = {};
         FIELD_META_COLS.forEach(([col, , src]) => {
           const v = fm[col];
-          if (src && !src.startsWith("specimen.") && v !== undefined && v !== null && v !== "") fr[src] = metaNum(String(v));
+          if (src && !src.startsWith("specimen.") && v !== undefined && v !== null && v !== "")
+            fr[src] = col === "captive" ? /^(yes|true|1)$/i.test(String(v).trim()) : metaNum(String(v));
         });
         return fr;
       }
@@ -8038,6 +8048,13 @@
         taxon_order: { lbl: "Order" },
         taxon_family: { lbl: "Family" },
         gbif_taxon_key: { lbl: "GBIF taxon key" },
+        captive: { lbl: "Captive" },
+        collection_locality: { lbl: "Collection locality" },
+        collection_country: { lbl: "Collection country" },
+        collection_lat: { lbl: "Collection latitude" },
+        collection_lon: { lbl: "Collection longitude" },
+        collection_date: { lbl: "Collection date" },
+        collector: { lbl: "Collector" },
         bit_depth: { lbl: "Bit depth" },
         sample_format: { lbl: "Sample format" },
         channels: { lbl: "Channels" },
@@ -17586,6 +17603,13 @@
           kl === "taxon_order" ||
           kl === "taxon_family" ||
           kl === "gbif_taxon_key" ||
+          kl === "captive" ||
+          kl === "collection_locality" ||
+          kl === "collection_country" ||
+          kl === "collection_lat" ||
+          kl === "collection_lon" ||
+          kl === "collection_date" ||
+          kl === "collector" ||
           kl === "bit_depth" ||
           kl === "sample_format" ||
           kl === "channels" ||
