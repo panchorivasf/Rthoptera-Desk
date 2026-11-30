@@ -949,6 +949,7 @@
         ["gbif_taxon_key", "GBIF taxon key", "specimen.gbif_key"],
         // recorded in captivity, and where the specimen was collected (Rthoptera File Explorer)
         ["captive", "Captive", "captive"],
+        ["collection_event", "Collection event", "specimen.collection_event"],
         ["collection_locality", "Collection locality", "specimen.collection_locality"],
         ["collection_country", "Collection country", "specimen.collection_country"],
         ["collection_lat", "Collection latitude", "specimen.collection_latitude"],
@@ -8049,6 +8050,7 @@
         taxon_family: { lbl: "Family" },
         gbif_taxon_key: { lbl: "GBIF taxon key" },
         captive: { lbl: "Captive" },
+        collection_event: { lbl: "Collection event" },
         collection_locality: { lbl: "Collection locality" },
         collection_country: { lbl: "Collection country" },
         collection_lat: { lbl: "Collection latitude" },
@@ -17604,6 +17606,7 @@
           kl === "taxon_family" ||
           kl === "gbif_taxon_key" ||
           kl === "captive" ||
+          kl === "collection_event" ||
           kl === "collection_locality" ||
           kl === "collection_country" ||
           kl === "collection_lat" ||
