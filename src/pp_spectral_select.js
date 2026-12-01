@@ -140,6 +140,9 @@ function ssSetTool(tool) {
       curve: "Click points on the spectrogram; click the first point, double-click or press Enter to close. Backspace removes a point, Esc cancels.",
       hand: "Click a shape to choose it; Shift/Ctrl-click to choose more or deselect one; click empty space to choose none. Drag chosen shapes to move them; Delete removes them. Gain acts on the chosen shapes.",
     }[tool];
+  // in the row under the waveform the hint is hidden: it shows as the tool row's tooltip
+  const toolRow = hint && hint.parentElement.querySelector("[data-ss-tool]");
+  if (toolRow) toolRow.parentElement.title = hint.textContent;
   const sc = $("specI");
   if (sc && typeof viewerMode !== "undefined" && viewerMode === "preprocess")
     sc.style.cursor = ssCursorFor(tool);

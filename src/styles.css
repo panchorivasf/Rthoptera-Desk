@@ -233,6 +233,40 @@
       #ppEditAudioBody > button {
         flex: 0 0 auto;
       }
+      /* Selection and Gain, in one row between the waveform and the spectrogram
+         (Preprocessing). Each tool's parts sit side by side instead of stacked. */
+      #ppSelGainRow {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 18px;
+        padding: 4px 7px;
+        background: var(--bg2);
+        border-bottom: 1px solid var(--border);
+      }
+      #ppSelGainRow > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        border-top: none !important;
+        padding-top: 0 !important;
+      }
+      #ppSelGainRow > div > div {
+        margin: 0 !important;
+      }
+      #ppSelGainRow .row > button {
+        flex: 0 0 auto !important;
+      }
+      #ppSelGainRow #ssToolHint {
+        display: none; /* shown as the Selection tool's tooltip instead */
+      }
+      #ppSelGainRow #ppSelReadout {
+        flex: 0 0 auto !important;
+      }
+      #ppSelGainRow #gainSlider {
+        flex: 0 0 140px !important;
+        min-width: 0 !important;
+      }
       .scard .ssd {
         font-size: 0.7em;
         font-weight: 400;

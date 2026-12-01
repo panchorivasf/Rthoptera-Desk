@@ -10203,6 +10203,10 @@
           analyzerOnly.style.display = name === "analyzer" ? "contents" : "none";
         const lvl = $("waveLevelCtl");
         if (lvl) lvl.style.display = name === "preprocess" ? "inline-flex" : "none";
+        // Edit Audio's Selection and Gain tools sit between the waveform and
+        // the spectrogram, only in Preprocessing.
+        const selGain = $("ppSelGainRow");
+        if (selGain) selGain.style.display = name === "preprocess" ? "flex" : "none";
 
         // Hiding the tool buttons is not enough on its own: activeTool keeps
         // whatever it was (Annotate by default), so without this a drag in

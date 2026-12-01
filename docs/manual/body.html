@@ -10,7 +10,7 @@
 </ul>
 
 <h2 id="s1-1">1.1 About this manual</h2>
-<p>This manual describes Rthoptera Desk version 0.9.9. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.11 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
+<p>This manual describes Rthoptera Desk version 0.9.10. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.12 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
 
 <h2 id="s1-2">1.2 Conventions used in this manual</h2>
 <table class="plain">
@@ -21,7 +21,12 @@
 <tr><td>Tooltips</td><td>Hovering the pointer over almost any control explains it. The information icon (ⓘ) next to some headings gives longer hints. Tooltips are the most detailed reference for individual parameters; this manual explains how the pieces fit together.</td></tr>
 </table>
 
-<h2 id="s1-3">1.3 What changed in 0.9.9</h2>
+<h2 id="s1-3">1.3 What changed in 0.9.10</h2>
+<ul>
+<li><b>Selection and Gain under the waveform</b> (section 6.2): in Preprocessing, the Selection tools and the Gain fader now sit in one row between the waveform and the spectrogram, next to what they act on, instead of in the Edit audio pane below. The hint for the current selection tool is shown as the tooltip of the tool buttons.</li>
+</ul>
+
+<h2 id="s1-4">1.4 What changed in 0.9.9</h2>
 <ul>
 <li><b>Spectral selection in Preprocessing</b> (section 6.2): besides <b>Time</b>, the Selection box has <b>Rect</b>, <b>Lasso</b> (optionally anchored to 0 kHz, so the stroke is only the top edge), <b>Brush</b> and <b>Curve</b> (points that join into a smooth closed shape). <code>Shift</code> adds shapes; the <b>Hand</b> tool chooses, moves and deletes single shapes.</li>
 <li><b>Gain fader</b> (−60 to +12 dB) for the spectral selection, the time selection or the whole recording, and <b>Vanish</b> on a spectral selection: only that region of time × frequency becomes matched background noise.</li>
@@ -31,7 +36,7 @@
 <li><b>Plotting</b> (section 10): the single-recording tabs follow the active recording in Loaded Audio and Osc. Stack adds the checked ones, with no file list of their own. Multi-Mean Spectra can reorder its brushed selections and has a colour picker for every label (a recommended colour-blind-safe palette, R/G/B, hex, pick from screen, copy).</li>
 </ul>
 
-<h2 id="s1-4">1.4 What changed in 0.9.8</h2>
+<h2 id="s1-5">1.5 What changed in 0.9.8</h2>
 <ul>
 <li><b>More metadata columns from Rthoptera Field and File Explorer</b>, after the existing ones, in every exported table (section 5.2):
 <ul>
@@ -43,7 +48,7 @@
 <li><b>Sample rate of Broadcast WAV files.</b> The sample rate was read from a fixed place at the start of the file; Broadcast WAVs (Sound Devices, ZOOM) put another block there first, so a wrong rate could be read. The file's blocks are now walked to its real format.</li>
 </ul>
 
-<h2 id="s1-5">1.5 What changed in 0.9.7</h2>
+<h2 id="s1-6">1.6 What changed in 0.9.7</h2>
 <ul>
 <li><b>Works with Rthoptera Field and Rthoptera File Explorer.</b> Every exported table has twelve new metadata columns, taken from Rthoptera Field records: country code, start of the recording in UTC, UTC offset, humidity, cloud cover, weather, where the temperature and the elevation came from, GPS accuracy, the external recorder’s file name, the name of the Field record and the field notes. They come after the other metadata columns, so existing columns keep their places (section 5.2).</li>
 <li><b>From Rthoptera Field</b>, a new section of the Recording metadata window, shows these values for the active recording; they can be edited, and Save to file / Load from file keep them (section 5.2).</li>
@@ -51,7 +56,7 @@
 <li><b>Import Field records</b> pairs a record that names its audio file (the external recorder’s file saved by Field, or the WAV exported by File Explorer) with the loaded recording of that name, whatever the clocks say, and applies all of the record’s metadata (section 5.4).</li>
 </ul>
 
-<h2 id="s1-6">1.6 What changed in 0.9.6</h2>
+<h2 id="s1-7">1.7 What changed in 0.9.6</h2>
 <ul>
 <li><b>Multi-Mean Spectra: label classes from selection tables.</b> A new mode builds one mean spectrum for each label, pooled from one or more selection tables (Raven, CSV/TSV or Excel), from the same or from different recordings, including recordings with different sampling rates. Tables can be switched on or off, and a table that groups the selections of another (motifs, echemes) is pointed out (section 10.6).</li>
 <li><b>Selection viewer</b> for labelling: the waveform or envelope of the recording with every selection on a label track, time zoom, playback, and keys to step through the selections and label them with <code>1</code>–<code>9</code> (section 10.6).</li>
@@ -62,7 +67,7 @@
 <li>Manual: sections 10.5 (Habitus) and 10.6 (Multi-Mean Spectra) described each other’s tab; they are now correct.</li>
 </ul>
 
-<h2 id="s1-7">1.7 What changed in 0.9.5</h2>
+<h2 id="s1-8">1.8 What changed in 0.9.5</h2>
 <ul>
 <li><b>Voice Notes Protocol.</b> The new <b>Read as metadata…</b> button of the Voice notes pane reads the transcribed notes as recording metadata: date, time, coordinates, elevation, temperature, country, locality, equipment, specimen and species, spoken as a label followed by its value. You review what was heard before anything is saved (section 6.6).</li>
 <li><b>Place and elevation from coordinates.</b> When coordinates are read, the country, the locality and the elevation that were not spoken are looked up from them. <b>Check on map…</b> shows the point on a map; moving it updates the coordinates, the elevation and the place (section 6.6).</li>
@@ -70,13 +75,13 @@
 <li>The buttons at the bottom of the Recording metadata window wrap onto a second line instead of leaving the window.</li>
 </ul>
 
-<h2 id="s1-8">1.8 What changed in 0.9.4</h2>
+<h2 id="s1-9">1.9 What changed in 0.9.4</h2>
 <ul>
 <li>New <b>Voice notes</b> pane in Preprocessing: it finds the stretches where someone speaks, can transcribe them with Whisper (model downloaded once), and can vanish or delete them (section 6.5).</li>
 <li>Pressing Space while typing in a multi-line text box no longer starts playback.</li>
 </ul>
 
-<h2 id="s1-9">1.9 What changed in 0.9.3</h2>
+<h2 id="s1-10">1.10 What changed in 0.9.3</h2>
 <ul>
 <li>New <b>FFT filter</b> in Edit audio: a graphical equaliser on the power spectrum of the file or the selection, with frequency zoom, presets (in the program and as files) and <b>microphone correction</b> from an imported response curve (section 6.2).</li>
 <li>The <b>Bandpass filter</b> has a selectable <b>Slope</b> (12 to 96 dB per octave) and its cut-offs are now in kHz.</li>
@@ -85,7 +90,7 @@
 <li>Temporal Analysis: the Amplitude Detector pane moved under Peak Detection and its <b>Clear detections</b> button was removed (use <b>Clear pulses</b>).</li>
 </ul>
 
-<h2 id="s1-10">1.10 What changed in 0.9.2 and 0.9.1</h2>
+<h2 id="s1-11">1.11 What changed in 0.9.2 and 0.9.1</h2>
 <ul>
 <li>0.9.2: a <b>vertical navigation bar</b> on the right of the waveform and spectrogram when zoomed in vertically; the waveform can be panned up and down; <b>Floor win. (ms)</b> redraws the local floor curve as you type.</li>
 <li><b>Drag and drop</b> of audio files onto the window (section 5.1).</li>
@@ -95,7 +100,7 @@
 <li>Summary Analysis: <b>PERMANOVA</b>, <b>clustering</b> (k-means, DBSCAN, hierarchical), choosable <b>point labels</b>, a temperature adjustment limited to timing variables and the peak frequency, and the number of specimens and rows behind each mean (section 11.2).</li>
 </ul>
 
-<h2 id="s1-11">1.11 What changed in 0.9.0</h2>
+<h2 id="s1-12">1.12 What changed in 0.9.0</h2>
 <ul>
 <li>Three new modules: <b>Custom Workflow</b> (section 12), <b>Clustering</b> with Google Perch (section 13) and <b>STR</b> (section 14), including the STR fingerprint and the Representative STR.</li>
 <li>Preprocessing rewritten (section 6): Vanish, Delete, Fix DC Offset, Normalize, Noise padding and Fade in <b>Edit audio</b>. Every tool has its own <b>Apply to selected files</b> button, which replaces the Batch Edit pane.</li>
@@ -272,10 +277,10 @@
 </ul>
 
 <h2 id="s6-2">6.2 Edit audio</h2>
-<figure><img src="shots/final/f03_edit_audio.png" alt=""><figcaption>Preprocessing, <b>Edit audio</b>: waveform (with its level axis), spectrogram and playback bar on top; one box per tool in the Edit audio pane below. Here the <b>Rect</b> tool has selected one echeme on the spectrogram.</figcaption></figure>
+<figure><img src="shots/final/f03_edit_audio.png" alt=""><figcaption>Preprocessing, <b>Edit audio</b>: waveform (with its level axis), spectrogram and playback bar on top; one box per tool in the Edit audio pane below (from 0.9.10 the Selection and Gain tools sit in a row between the waveform and the spectrogram). Here the <b>Rect</b> tool has selected one echeme on the spectrogram.</figcaption></figure>
 
 <p>The Edit audio pane can be collapsed
- with the arrow in its title bar. The title bar also holds <b>Undo Edit</b>, which steps back the last edit of any kind, and <b>Save Edited Audio As…</b>. The second button offers a suffix reflecting the edits (for example <code>_1hpf_trimmed</code>). <b>Save (in app)</b> adds a new entry to Loaded Audio only; <b>Save &amp; Export to Disk</b> also writes a WAV.</p>
+ with the arrow in its title bar. The <b>Selection</b> and <b>Gain</b> tools are not in it: they sit in one row between the waveform and the spectrogram, and are described in the table below with the others. The title bar also holds <b>Undo Edit</b>, which steps back the last edit of any kind, and <b>Save Edited Audio As…</b>. The second button offers a suffix reflecting the edits (for example <code>_1hpf_trimmed</code>). <b>Save (in app)</b> adds a new entry to Loaded Audio only; <b>Save &amp; Export to Disk</b> also writes a WAV.</p>
 <table>
 <thead><tr><th style="width:22%">Tool</th><th>What it does</th></tr></thead>
 <tr><td>Selection</td><td>Five tools choose what to select. <b>Time</b> (the default) selects a stretch of time: drag across the waveform or the spectrogram. The others select a region of the spectrogram in time × frequency: <b>Rect</b> (drag a box), <b>Lasso</b> (drag a free-hand outline; it closes when you let go), <b>Brush</b> (paint; <b>Brush size</b> sets the radius) and <b>Curve</b> (click points; they join into a smooth closed shape — click the first point, double-click or press <code>Enter</code> to close it, <code>Backspace</code> removes the last point, <code>Esc</code> cancels). With <b>Lasso</b>, <b>Anchor to 0 kHz</b> makes the stroke the top edge only: draw along the top of the sound from left to right (or right to left) and the shape always reaches down to 0 kHz; moving back erases the stroke to the pointer. Hold <code>Shift</code> to add a shape to the selection instead of replacing it. The <b>Hand</b> tool picks out shapes of the spectral selection: click a shape to choose it (it turns amber), <code>Shift</code>/<code>Ctrl</code>-click to choose more or to deselect one, click empty space to choose none (<code>Esc</code> too). Drag chosen shapes to move them; <code>Delete</code> or the <b>🗑 Chosen</b> button removes only those. While any are chosen, the readout, the Gain fader and Vanish refer to the chosen shapes alone. <b>Vanish</b> also works on a spectral selection: only that region of time × frequency becomes matched background noise, blended in with soft edges, and everything else (other frequencies at the same time, other times) is left exactly as it was. A plain click places the playhead and clears the selection; <code>Esc</code> also clears a spectral selection. A spectral and a time selection never exist together: making one clears the other. The readout shows the selection’s time and frequency span. Save selection, Delete and Delete around selection act on the time selection only. A <b>Duration</b> box resizes the selection from its start (handy for cutting clips of equal length). <b>Save selection</b> writes the selection as its own WAV (original name + <code>_1</code>, <code>_2</code>, …). <b>Vanish</b> replaces the selection with noise matched to this recording’s own background: the sound disappears but the length and timing stay the same. It needs a few hundred milliseconds of quiet material in the recording to learn the background from. <b>Delete</b> (or the <code>Delete</code> key) cuts the selection out and joins what came before and after it, so the recording gets shorter. <b>Delete around selection</b> does the opposite: it removes everything before and after the selection and keeps only the selection. Undo restores both cuts in one step. Sound added by Noise padding can be selected and deleted too; deleting it shortens the padding.</td></tr>
@@ -1017,7 +1022,7 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Interface too small or too large</td><td>Preferences → Text Size.</td></tr>
 </table>
 
-<h2 id="s17-3">17.3 Known limits (version 0.9.9)</h2>
+<h2 id="s17-3">17.3 Known limits (version 0.9.10)</h2>
 <ul>
 <li>Pulses-only metrics (no peaks) omit temporal excursion and the per-peak columns.</li>
 <li>Boundary edits made by hand cannot be reset in one step; use Undo.</li>
