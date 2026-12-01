@@ -236,36 +236,27 @@
   // ═══════════════════════════════════════════════════════════════════
   let ceLibSelectedId = null;
 
+  // Follows the active recording in the Loaded Audio panel (main.js's
+  // plotFollowActive) — no picker of its own. Nothing here is lost by a
+  // switch (the analysis is recomputed), so it never asks first.
   function ceRenderLibPicker() {
-    const el = $("ceLibPicker");
-    if (!el) return;
-    const lib = typeof audioLibrary !== "undefined" ? audioLibrary : [];
-    el.innerHTML = "";
-    if (!lib.length) {
-      el.innerHTML =
-        '<div style="color: var(--txt2); font-size: 11px">No audio loaded yet.</div>';
-      return;
-    }
-    lib.forEach((entry) => {
-      const row = document.createElement("div");
-      row.style.cssText =
-        "padding:2px 4px;border-radius:3px;cursor:pointer;overflow:hidden;" +
-        "text-overflow:ellipsis;white-space:nowrap" +
-        (entry.id === ceLibSelectedId
-          ? ";background:var(--accent,#2d6cdf);color:#fff"
-          : "");
-      row.title = `${entry.name} — ${entry.dur.toFixed(3)}s @ ${entry.rate}Hz`;
-      row.textContent = entry.name;
-      row.onclick = () => {
-        ceLibSelectedId = entry.id;
+    if (typeof plotFollowActive !== "function") return;
+    plotFollowActive({
+      pickerId: "ceLibPicker",
+      viewId: "mainview-cetpe",
+      loadedId: ceLibSelectedId,
+      loadedLabel: ceLabel,
+      hasWork: () => false,
+      load: (entry) => {
+        const before = ceSamples;
         ceSetWave(
           Float32Array.from(entry.samples),
           entry.rate,
           entry.name.replace(/\.[^/.]+$/, ""),
         );
+        if (ceSamples !== before) ceLibSelectedId = entry.id;
         ceRenderLibPicker();
-      };
-      el.appendChild(row);
+      },
     });
   }
 

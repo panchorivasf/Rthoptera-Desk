@@ -1,6 +1,6 @@
 <h1 id="c1">1. Introduction</h1>
 
-<p>Rthoptera Desk is a cross-platform desktop application for analysing insect sounds (crickets, katydids, grasshoppers, cicadas and others). It is the graphical counterpart of the Rthoptera R package (Rivas et al. 2025): the temporal and spectral measurements and the acoustic metrics it reports are those defined in that paper. No R installation is needed. Everything runs locally on your computer and no audio leaves it. The only features that use the internet are the map, place-name and elevation lookups in Recording metadata and in the voice notes protocol, and the one-time download of the transcription model. The Clustering module also runs its neural network locally, from a model file you supply.</p>
+<p>Rthoptera Desk is a cross-platform desktop application for analysing insect sounds (crickets, katydids, grasshoppers, cicadas and others). It is the graphical counterpart of the Rthoptera R package (Rivas et al. 2025): the temporal and spectral measurements and the acoustic metrics it reports are those defined in that paper. No R installation is needed. Everything runs locally on your computer and no audio leaves it. The only features that use the internet are the map, place-name and elevation lookups in Recording metadata. The Clustering module also runs its neural network locally, from a model file you supply.</p>
 
 <p>The workflow follows the structure of insect song. You load recordings, clean them if needed, detect and group sound units (envelope peaks → pulses → motifs → motif sequences), measure their timing and spectrum, make figures, and finally pool the results of many recordings into a species-level summary. Three newer modules complement this route:</p>
 <ul>
@@ -10,7 +10,7 @@
 </ul>
 
 <h2 id="s1-1">1.1 About this manual</h2>
-<p>This manual describes Rthoptera Desk version 0.9.7. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.9 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
+<p>This manual describes Rthoptera Desk version 0.9.9. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.11 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
 
 <h2 id="s1-2">1.2 Conventions used in this manual</h2>
 <table class="plain">
@@ -21,7 +21,17 @@
 <tr><td>Tooltips</td><td>Hovering the pointer over almost any control explains it. The information icon (ⓘ) next to some headings gives longer hints. Tooltips are the most detailed reference for individual parameters; this manual explains how the pieces fit together.</td></tr>
 </table>
 
-<h2 id="s1-3">1.3 What changed in 0.9.8</h2>
+<h2 id="s1-3">1.3 What changed in 0.9.9</h2>
+<ul>
+<li><b>Spectral selection in Preprocessing</b> (section 6.2): besides <b>Time</b>, the Selection box has <b>Rect</b>, <b>Lasso</b> (optionally anchored to 0 kHz, so the stroke is only the top edge), <b>Brush</b> and <b>Curve</b> (points that join into a smooth closed shape). <code>Shift</code> adds shapes; the <b>Hand</b> tool chooses, moves and deletes single shapes.</li>
+<li><b>Gain fader</b> (−60 to +12 dB) for the spectral selection, the time selection or the whole recording, and <b>Vanish</b> on a spectral selection: only that region of time × frequency becomes matched background noise.</li>
+<li><b>Absolute level</b>, on by default (playback bar): the waveform and the spectrogram show the real level (0 dBFS at full height / brightest colour), so a soft recording looks soft. The waveform has a <b>level axis</b> in Preprocessing, as Relative or dBFS.</li>
+<li><b>Frequency drop in kHz</b>, as <b>Scale</b> (move one frequency to another, harmonic ratios kept) or <b>Shift</b> (subtract a fixed number of kHz), both in Edit audio and in the playback bar.</li>
+<li><b>Voice notes</b> (section 6.5): <b>Select voice</b> outlines the voice itself on the spectrogram, leaving steady insect song outside, and <b>Vanish voice</b> replaces that outline with background noise. Transcription (Whisper) and the Voice Notes Protocol were removed.</li>
+<li><b>Plotting</b> (section 10): the single-recording tabs follow the active recording in Loaded Audio and Osc. Stack adds the checked ones, with no file list of their own. Multi-Mean Spectra can reorder its brushed selections and has a colour picker for every label (a recommended colour-blind-safe palette, R/G/B, hex, pick from screen, copy).</li>
+</ul>
+
+<h2 id="s1-4">1.4 What changed in 0.9.8</h2>
 <ul>
 <li><b>More metadata columns from Rthoptera Field and File Explorer</b>, after the existing ones, in every exported table (section 5.2):
 <ul>
@@ -33,7 +43,7 @@
 <li><b>Sample rate of Broadcast WAV files.</b> The sample rate was read from a fixed place at the start of the file; Broadcast WAVs (Sound Devices, ZOOM) put another block there first, so a wrong rate could be read. The file's blocks are now walked to its real format.</li>
 </ul>
 
-<h2 id="s1-4">1.4 What changed in 0.9.7</h2>
+<h2 id="s1-5">1.5 What changed in 0.9.7</h2>
 <ul>
 <li><b>Works with Rthoptera Field and Rthoptera File Explorer.</b> Every exported table has twelve new metadata columns, taken from Rthoptera Field records: country code, start of the recording in UTC, UTC offset, humidity, cloud cover, weather, where the temperature and the elevation came from, GPS accuracy, the external recorder’s file name, the name of the Field record and the field notes. They come after the other metadata columns, so existing columns keep their places (section 5.2).</li>
 <li><b>From Rthoptera Field</b>, a new section of the Recording metadata window, shows these values for the active recording; they can be edited, and Save to file / Load from file keep them (section 5.2).</li>
@@ -41,7 +51,7 @@
 <li><b>Import Field records</b> pairs a record that names its audio file (the external recorder’s file saved by Field, or the WAV exported by File Explorer) with the loaded recording of that name, whatever the clocks say, and applies all of the record’s metadata (section 5.4).</li>
 </ul>
 
-<h2 id="s1-5">1.5 What changed in 0.9.6</h2>
+<h2 id="s1-6">1.6 What changed in 0.9.6</h2>
 <ul>
 <li><b>Multi-Mean Spectra: label classes from selection tables.</b> A new mode builds one mean spectrum for each label, pooled from one or more selection tables (Raven, CSV/TSV or Excel), from the same or from different recordings, including recordings with different sampling rates. Tables can be switched on or off, and a table that groups the selections of another (motifs, echemes) is pointed out (section 10.6).</li>
 <li><b>Selection viewer</b> for labelling: the waveform or envelope of the recording with every selection on a label track, time zoom, playback, and keys to step through the selections and label them with <code>1</code>–<code>9</code> (section 10.6).</li>
@@ -52,7 +62,7 @@
 <li>Manual: sections 10.5 (Habitus) and 10.6 (Multi-Mean Spectra) described each other’s tab; they are now correct.</li>
 </ul>
 
-<h2 id="s1-6">1.6 What changed in 0.9.5</h2>
+<h2 id="s1-7">1.7 What changed in 0.9.5</h2>
 <ul>
 <li><b>Voice Notes Protocol.</b> The new <b>Read as metadata…</b> button of the Voice notes pane reads the transcribed notes as recording metadata: date, time, coordinates, elevation, temperature, country, locality, equipment, specimen and species, spoken as a label followed by its value. You review what was heard before anything is saved (section 6.6).</li>
 <li><b>Place and elevation from coordinates.</b> When coordinates are read, the country, the locality and the elevation that were not spoken are looked up from them. <b>Check on map…</b> shows the point on a map; moving it updates the coordinates, the elevation and the place (section 6.6).</li>
@@ -60,13 +70,13 @@
 <li>The buttons at the bottom of the Recording metadata window wrap onto a second line instead of leaving the window.</li>
 </ul>
 
-<h2 id="s1-7">1.7 What changed in 0.9.4</h2>
+<h2 id="s1-8">1.8 What changed in 0.9.4</h2>
 <ul>
 <li>New <b>Voice notes</b> pane in Preprocessing: it finds the stretches where someone speaks, can transcribe them with Whisper (model downloaded once), and can vanish or delete them (section 6.5).</li>
 <li>Pressing Space while typing in a multi-line text box no longer starts playback.</li>
 </ul>
 
-<h2 id="s1-8">1.8 What changed in 0.9.3</h2>
+<h2 id="s1-9">1.9 What changed in 0.9.3</h2>
 <ul>
 <li>New <b>FFT filter</b> in Edit audio: a graphical equaliser on the power spectrum of the file or the selection, with frequency zoom, presets (in the program and as files) and <b>microphone correction</b> from an imported response curve (section 6.2).</li>
 <li>The <b>Bandpass filter</b> has a selectable <b>Slope</b> (12 to 96 dB per octave) and its cut-offs are now in kHz.</li>
@@ -75,7 +85,7 @@
 <li>Temporal Analysis: the Amplitude Detector pane moved under Peak Detection and its <b>Clear detections</b> button was removed (use <b>Clear pulses</b>).</li>
 </ul>
 
-<h2 id="s1-9">1.9 What changed in 0.9.2 and 0.9.1</h2>
+<h2 id="s1-10">1.10 What changed in 0.9.2 and 0.9.1</h2>
 <ul>
 <li>0.9.2: a <b>vertical navigation bar</b> on the right of the waveform and spectrogram when zoomed in vertically; the waveform can be panned up and down; <b>Floor win. (ms)</b> redraws the local floor curve as you type.</li>
 <li><b>Drag and drop</b> of audio files onto the window (section 5.1).</li>
@@ -85,7 +95,7 @@
 <li>Summary Analysis: <b>PERMANOVA</b>, <b>clustering</b> (k-means, DBSCAN, hierarchical), choosable <b>point labels</b>, a temperature adjustment limited to timing variables and the peak frequency, and the number of specimens and rows behind each mean (section 11.2).</li>
 </ul>
 
-<h2 id="s1-10">1.10 What changed in 0.9.0</h2>
+<h2 id="s1-11">1.11 What changed in 0.9.0</h2>
 <ul>
 <li>Three new modules: <b>Custom Workflow</b> (section 12), <b>Clustering</b> with Google Perch (section 13) and <b>STR</b> (section 14), including the STR fingerprint and the Representative STR.</li>
 <li>Preprocessing rewritten (section 6): Vanish, Delete, Fix DC Offset, Normalize, Noise padding and Fade in <b>Edit audio</b>. Every tool has its own <b>Apply to selected files</b> button, which replaces the Batch Edit pane.</li>
@@ -123,11 +133,11 @@
 <h2 id="s3-2">3.2 Active recording vs. checked recordings</h2>
 <p>Two ideas recur throughout.</p>
 <ul>
-<li>The <b>active recording</b> is the single file that Preprocessing, Temporal Analysis, Spectral Analysis and Annotate currently work on. Click its name in Loaded Audio to activate it.</li>
+<li>The <b>active recording</b> is the single file that Preprocessing, Temporal Analysis, Spectral Analysis and Annotate currently work on. Osc. Zoom, the Auto-coded Oscillogram and Multi-Mean Spectra (brushed stretches) plot it too. Click its name in Loaded Audio to activate it.</li>
 <li>The <b>checked recordings</b> are those ticked in the Loaded Audio pane. They are used when an operation covers several files:
 <ul>
 <li>the <b>Apply to selected files</b> buttons in Preprocessing;</li>
-<li>Osc. Stack, Multi-Mean Spectra and Habitus;</li>
+<li>Osc. Stack and Habitus, and <b>Add</b> in Merge recordings;</li>
 <li><b>Run on checked</b> in Custom Workflow;</li>
 <li>Clustering and STR. When nothing is checked, these two use the active recording.</li>
 </ul></li>
@@ -254,31 +264,33 @@
 <li><b>Centre line.</b> A thin line marks zero on the waveform. If the recording sits noticeably above or below it, a second line shows the mean, and the playback bar suggests <b>Fix DC Offset</b>.</li>
 <li><b>Zoom buttons.</b> Each plot header has magnifier buttons with + and −. The waveform has <b>Time</b> and <b>Amplitude</b> buttons, and the spectrogram has <b>Time</b> and <b>Frequency</b> buttons. Each zoom is centred on the middle of the current view. The ↺ button shows the whole recording again (and the full amplitude or frequency range). The mouse wheel still zooms time, and <code>Ctrl</code>+wheel zooms frequency. The same actions can be given keyboard shortcuts (section 15).</li>
 <li><b>A real oscillogram when zoomed in.</b> When the view is wide, each pixel column shows the lowest and highest sample as a bar. Once only a few samples fall in a column, the waveform is drawn as the samples joined by a line, with a dot on each sample when they are far apart. The shortest window you can zoom to is about 24 samples.</li>
-<li><b>Waveform at full scale (0 dBFS).</b> By default the waveform is stretched so its loudest sample fills the height, so Vanish or Normalize can seem to change nothing. Tick this box to fix full height at 0 dBFS so real level changes show.</li>
+<li><b>Absolute level</b> (playback bar, on by default). The waveform’s full height is 0 dBFS and the spectrogram’s brightest colour is a full-scale tone (the dark end lies <i>Contrast</i> dB below it), so a recording that is too soft looks soft, and level changes such as Gain or Normalize show. Untick it to stretch both views to the recording’s own loudest point instead.</li>
+<li><b>Level axis</b> (Preprocessing). The waveform has a level scale on its right, with faint gridlines across the trace. <b>Levels</b> in the waveform’s title bar chooses <b>Relative</b> (the sample value as a fraction of full scale: ±1 = 0 dBFS, ±0.5 = −6 dBFS) or <b>dBFS</b> (the same in decibels, on both halves of the trace; the centre line is −∞). The ticks follow the amplitude zoom and the Absolute level setting. The choice is remembered.</li>
 <li><b>Spectral resolution on the fly.</b> <code>Right Ctrl</code>+<code>Right Shift</code>+<code>↑</code> steps the FFT size up (finer frequency resolution, coarser time resolution) and <code>↓</code> steps it down. The log reports the new FFT size and the width of a frequency bin in Hz. This is the same setting as <b>FFT</b> in the Spectrogram menu of Spectral Analysis.</li>
 <li><b>Cursors.</b> The I-beam is the default: click to place the playhead, drag to select a stretch of time. Near either edge of a selection the cursor becomes a double arrow; drag there to resize the selection while the other edge stays put. Inside a selection, the cursor becomes a hand; drag to move the whole selection, which keeps its length.</li>
 <li><b>Playback bar:</b> Play/Stop, jump to the selection edges, <b>Speed</b> and <b>Freq drop</b> (listening only; see section 8.1), plus the recording’s duration, sample rate, Nyquist frequency and channels.</li>
 </ul>
 
 <h2 id="s6-2">6.2 Edit audio</h2>
-<figure><img src="shots/final/f03_edit_audio.png" alt=""><figcaption>Preprocessing, <b>Edit audio</b>: waveform, spectrogram and playback bar on top; one box per tool in the Edit audio pane below, each with its own Apply buttons.</figcaption></figure>
+<figure><img src="shots/final/f03_edit_audio.png" alt=""><figcaption>Preprocessing, <b>Edit audio</b>: waveform (with its level axis), spectrogram and playback bar on top; one box per tool in the Edit audio pane below. Here the <b>Rect</b> tool has selected one echeme on the spectrogram.</figcaption></figure>
 
 <p>The Edit audio pane can be collapsed
  with the arrow in its title bar. The title bar also holds <b>Undo Edit</b>, which steps back the last edit of any kind, and <b>Save Edited Audio As…</b>. The second button offers a suffix reflecting the edits (for example <code>_1hpf_trimmed</code>). <b>Save (in app)</b> adds a new entry to Loaded Audio only; <b>Save &amp; Export to Disk</b> also writes a WAV.</p>
 <table>
 <thead><tr><th style="width:22%">Tool</th><th>What it does</th></tr></thead>
-<tr><td>Time selection</td><td>Shows the current selection. A <b>Duration</b> box resizes the selection from its start (handy for cutting clips of equal length). <b>Save selection</b> writes the selection as its own WAV (original name + <code>_1</code>, <code>_2</code>, …). <b>Vanish</b> replaces the selection with noise matched to this recording’s own background: the sound disappears but the length and timing stay the same. It needs a few hundred milliseconds of quiet material in the recording to learn the background from. <b>Delete</b> (or the <code>Delete</code> key) cuts the selection out and joins what came before and after it, so the recording gets shorter. <b>Delete around selection</b> does the opposite: it removes everything before and after the selection and keeps only the selection. Undo restores both cuts in one step. Sound added by Noise padding can be selected and deleted too; deleting it shortens the padding.</td></tr>
+<tr><td>Selection</td><td>Five tools choose what to select. <b>Time</b> (the default) selects a stretch of time: drag across the waveform or the spectrogram. The others select a region of the spectrogram in time × frequency: <b>Rect</b> (drag a box), <b>Lasso</b> (drag a free-hand outline; it closes when you let go), <b>Brush</b> (paint; <b>Brush size</b> sets the radius) and <b>Curve</b> (click points; they join into a smooth closed shape — click the first point, double-click or press <code>Enter</code> to close it, <code>Backspace</code> removes the last point, <code>Esc</code> cancels). With <b>Lasso</b>, <b>Anchor to 0 kHz</b> makes the stroke the top edge only: draw along the top of the sound from left to right (or right to left) and the shape always reaches down to 0 kHz; moving back erases the stroke to the pointer. Hold <code>Shift</code> to add a shape to the selection instead of replacing it. The <b>Hand</b> tool picks out shapes of the spectral selection: click a shape to choose it (it turns amber), <code>Shift</code>/<code>Ctrl</code>-click to choose more or to deselect one, click empty space to choose none (<code>Esc</code> too). Drag chosen shapes to move them; <code>Delete</code> or the <b>🗑 Chosen</b> button removes only those. While any are chosen, the readout, the Gain fader and Vanish refer to the chosen shapes alone. <b>Vanish</b> also works on a spectral selection: only that region of time × frequency becomes matched background noise, blended in with soft edges, and everything else (other frequencies at the same time, other times) is left exactly as it was. A plain click places the playhead and clears the selection; <code>Esc</code> also clears a spectral selection. A spectral and a time selection never exist together: making one clears the other. The readout shows the selection’s time and frequency span. Save selection, Delete and Delete around selection act on the time selection only. A <b>Duration</b> box resizes the selection from its start (handy for cutting clips of equal length). <b>Save selection</b> writes the selection as its own WAV (original name + <code>_1</code>, <code>_2</code>, …). <b>Vanish</b> replaces the selection with noise matched to this recording’s own background: the sound disappears but the length and timing stay the same. It needs a few hundred milliseconds of quiet material in the recording to learn the background from. <b>Delete</b> (or the <code>Delete</code> key) cuts the selection out and joins what came before and after it, so the recording gets shorter. <b>Delete around selection</b> does the opposite: it removes everything before and after the selection and keeps only the selection. Undo restores both cuts in one step. Sound added by Noise padding can be selected and deleted too; deleting it shortens the padding.</td></tr>
+<tr><td>Gain</td><td>A fader from −60 to +12 dB (double-click it for 0 dB) and <b>Apply gain</b> (or <code>Enter</code> in the dB box). It acts on the spectral selection if there is one, else on the time selection, else on the whole recording; the line under the fader says which. A time selection gets 3 ms ramps at its edges so the change does not click. A spectral selection is processed with a short-time Fourier transform at the viewer’s FFT size, with soft edges; everything outside it is left exactly as it was. The selection stays on screen after Apply, so the gain can be applied again. Each Apply is one edit that <b>Undo Edit</b> takes back. Changing the trim afterwards removes gain edits made on a selection, as it does Vanish and Delete.</td></tr>
 <tr><td>Trim</td><td><b>Trim…</b>: drag the two handles (on the waveform or on the Spectral Analysis tab), then <b>Confirm Trim</b>. <b>Reset</b> restores the full duration. While Trim mode is open, dragging draws the trim range rather than a time selection, so Vanish and Delete are unavailable.</td></tr>
 <tr><td>Bandpass filter</td><td>High-pass and low-pass cut-offs in kHz (0 = off for the high-pass; the low-pass defaults to Nyquist). Use a high-pass just below the insect’s lowest frequency to remove wind and handling noise. <b>Slope</b> sets how steeply the filter falls beyond a cut-off: 12, 24 (default), 48, 72 or 96 dB per octave. A steeper slope separates a band more cleanly but can ring after sharp sounds. The cut-off is the point where the level has dropped by 6 dB.</td></tr>
 <tr><td>FFT filter</td><td>Opens the FFT filter editor (see below). <b>Remove applied filter</b> takes the filter off again.</td></tr>
 <tr><td>DC offset</td><td><b>Fix DC Offset</b> subtracts the recording’s mean so the waveform is centred on zero. A DC offset is common with some recorders and distorts amplitude measurements.</td></tr>
 <tr><td>Normalize</td><td>Scales the recording so its peak reaches the <b>Target level</b> in dBFS (0 = full scale). It is applied after the filters and cuts, and before the noise padding and fades.</td></tr>
-<tr><td>Frequency drop</td><td>Scales every frequency down by a percentage while keeping the duration (25% moves 40 kHz to 30 kHz). A way to bring ultrasonic song into a convenient range.</td></tr>
+<tr><td>Frequency drop</td><td>Lowers every frequency while keeping the duration, to bring ultrasonic song into a convenient range. Two modes. <b>Scale</b>: move one frequency to another, in kHz (for example 40 → 30 kHz); every frequency is multiplied by the same factor (here &times;0.75, so 8 kHz goes to 6 kHz) and harmonics keep their ratios. <b>Shift</b>: subtract a fixed number of kHz from every frequency, like a heterodyne bat detector (a 10 kHz shift moves 40 kHz to 30 kHz and 18 kHz to 8 kHz); harmonic ratios are not kept, and content below the shift is removed.</td></tr>
 <tr><td>Downsample</td><td>Lowers the sampling rate; an anti-aliasing filter runs first. Rates are listed in kHz with their Nyquist frequency, and only rates lower than the current one are offered. Everything above the new Nyquist is lost permanently.</td></tr>
 <tr><td>Noise padding</td><td>Adds <b>Length</b> seconds of synthetic background noise before and after the recording. The noise is matched to the recording’s own quiet parts, which are found automatically, and the joins are crossfaded. Tick <b>Fade in/out</b> to fade the padded edges as well. Make sure no call is cut off at the very start or end of the recording.</td></tr>
 <tr><td>Fade</td><td>Fades the start and/or the end of the recording over <b>Length</b> seconds (default 1 s). Tick <b>Fade in</b>, <b>Fade out</b> or both (both are ticked by default). Fades are applied last, after the padding.</td></tr>
 </table>
-<p>Every tool except Time selection and Trim has an <b>Apply to current file</b> button and a <b>Reset</b> button on its own row. Reset removes that tool’s edit.</p>
+<p>Every tool except Selection, Gain and Trim has an <b>Apply to current file</b> button and a <b>Reset</b> button on its own row. Reset removes that tool’s edit.</p>
 <div class="warn"><b>Edits that change the timeline.</b> Trim, Delete and Noise padding change the timeline. Detections, envelope peaks and annotations made earlier are therefore cleared, because their times would no longer point at the right sound. Changing the trim after Vanish or Delete edits removes those edits, after asking.</div>
 
 <h3>FFT filter</h3>
@@ -294,13 +306,13 @@
 
 
 <h2 id="s6-3">6.3 Applying edits to several recordings</h2>
-<p>Every tool except Time selection and Trim also has an <b>Apply to selected files</b> button, which is enabled when more than one recording is checked in the Loaded Audio pane. The tool’s current settings are applied to each checked recording. If the active recording is among them, its existing edits are kept and the new one is added on top. A checked recording that is already at or below a chosen Downsample rate is left untouched.</p>
+<p>Every tool except Selection, Gain and Trim also has an <b>Apply to selected files</b> button, which is enabled when more than one recording is checked in the Loaded Audio pane. The tool’s current settings are applied to each checked recording. If the active recording is among them, its existing edits are kept and the new one is added on top. A checked recording that is already at or below a chosen Downsample rate is left untouched.</p>
 <div class="warn">Edits applied to selected files act directly and in place on the checked entries. They cannot be undone; re-import the file to start over. To write the results to disk, use <b>Save edited files…</b> in the Loaded Audio pane.</div>
 
 <h2 id="s6-4">6.4 Merge recordings</h2>
 <p>Joins several recordings end to end (the equivalent of <code>merge_waves()</code> in the R package).</p>
 <ol>
-<li>Build the list with <b>Add</b> from Loaded Audio. The list order is the playing order (top first).</li>
+<li>Check recordings in Loaded Audio and press <b>Add</b> to append them to the list. The list order is the playing order (top first).</li>
 <li>If the sampling rates differ, a warning explains why concatenating as-is would be wrong: the odd ones would play at the wrong rate. Choose <i>resample to the highest / lowest / first</i>, or <i>must already match</i>.</li>
 <li>Set <b>Gap between</b> (milliseconds of silence inserted between the pieces only), and optionally <b>centre</b> (subtract the mean) and <b>normalize</b> to a dBFS peak.</li>
 <li>Name the result and press <b>Merge</b>. The join points are shown as dashed lines, and the merged recording becomes the active one.</li>
@@ -309,59 +321,19 @@
 <p>Normalizing scales the whole concatenation to one peak, so amplitudes are no longer comparable between the source recordings. Turn it off if that matters. Unlike in the R version, normalization is applied once, at the end.</p>
 
 <h2 id="s6-5">6.5 Voice notes</h2>
-<p>Field recordings often hold a spoken note: the locality, the date, the species. The <b>Voice notes</b> pane, below Edit Audio, finds these stretches, transcribes them on request, and removes them from the recording when they should not be analysed. Everything runs on your computer.</p>
+<p>Field recordings often hold a spoken note: the locality, the date, the species. The <b>Voice notes</b> pane, below Edit Audio, finds these stretches and removes the voice from them, so the insect sound under it can still be analysed. Everything runs on your computer.</p>
 <table>
 <thead><tr><th style="width:22%">Control</th><th>What it does</th></tr></thead>
-<tr><td>Detect voice</td><td>Scans the whole recording for human voice and marks each stretch in purple on the waveform. The list shows each stretch’s start and end, its length and a confidence (the average probability of speech). Click a time to select the stretch on the waveform. The small play button on a row plays that stretch alone, at the speed set in the playback bar (it stops the main playback, and the main playback stops it). The cross removes a stretch from the list, so Vanish, Delete and the exports leave it alone. Detection uses the Silero VAD model, which is part of the program.</td></tr>
+<tr><td>Detect voice</td><td>Scans the whole recording for human voice and marks each stretch in purple on the waveform. The list shows each stretch’s start and end, its length and a confidence (the average probability of speech). Click a time to select the stretch on the waveform; ▶ plays it, ➣ outlines the voice in that stretch only, ✕ removes it from the list.</td></tr>
 <tr><td>sensitivity, min.</td><td><b>Sensitivity</b> (high, normal, low) sets how readily faint or distant voices are accepted; lower it if insect sound is marked as voice. <b>Min.</b> is the shortest stretch to report (0.25 s by default).</td></tr>
-<tr><td>Transcribe, language</td><td>Writes out what is said in each stretch. It is available once voice has been found. Set the <b>language</b> when you know it; <b>auto</b> detects it for each stretch and is often wrong for short notes. The text appears under each stretch and can be corrected by hand. The arrow beside a stretch transcribes only that one again.</td></tr>
-<tr><td>Vanish voice, Delete voice</td><td><b>Vanish voice</b> replaces every listed stretch with background noise matched to the recording; the length and timing stay. <b>Delete voice</b> cuts them out, which shortens the recording and clears earlier detections and annotations (section 6.2). Each stretch is a separate step in <b>Undo Edit</b>. The list is emptied afterwards, so export the transcripts first.</td></tr>
-<tr><td>Export .txt, Export .csv</td><td>Save the times and transcripts. The CSV has the columns <code>start_s</code>, <code>end_s</code>, <code>duration_s</code>, <code>confidence</code>, <code>language</code> and <code>text</code>. Times refer to the edited audio.</td></tr>
-<tr><td>Read as metadata…</td><td>Reads the transcripts as recording metadata (section 6.6). It is available once any stretch has text.</td></tr>
+<tr><td>contour</td><td>How far above the recording’s background a part of the voice must rise to go inside its outline: <b>tight</b> 12 dB, <b>normal</b> 8 dB, <b>wide</b> 5 dB. Wide takes in fainter parts of the voice, and more of anything else that is louder than usual.</td></tr>
+<tr><td>Select voice</td><td>Outlines the voice in every listed stretch on the spectrogram, as a spectral selection (section 6.2). The outline follows the voice itself — its harmonics and syllables — rather than the whole stretch: for each moment and frequency, a cell is inside when the sound there is louder than the recording’s usual level at that frequency, measured where nobody speaks. Sound that is there all the time, such as steady insect song or hum, is therefore left outside the outline. Small stray islands are dropped, and the outline is grown slightly so the edges of each sound are inside. The Hand tool is selected, so an outline can be chosen, moved or deleted before going on.</td></tr>
+<tr><td>Vanish voice</td><td>Outlines the voice as Select voice does and replaces the outline with background noise matched to the recording (the spectral Vanish). Other sound at the same time, and the length and timing of the recording, stay. It is one step for Undo Edit. To check the outline first, press Select voice, adjust it, then press <b>Vanish</b> in the Selection box.</td></tr>
+<tr><td>Delete voice</td><td>Cuts every listed stretch out, which shortens the recording and clears earlier detections and annotations (section 6.2). Each cut is a separate step in Undo.</td></tr>
+<tr><td>Export .csv</td><td>Saves the stretches as a table with the columns <code>start_s</code>, <code>end_s</code>, <code>duration_s</code> and <code>confidence</code>. Times refer to the edited audio.</td></tr>
 </table>
-
-<h3>When the settings change</h3>
-<p>Each transcript remembers the language and model it was made with, and the list remembers the sensitivity and minimum length it was found with. If any of them has changed since, <b>Transcribe</b> starts again from scratch: it detects voice again when the detection settings changed, then transcribes every stretch. If nothing changed it does nothing but say so. If text you edited would be replaced, you are asked first. The list is also cleared when you switch recordings or make an edit that moves the timeline (Trim, Delete, Noise padding).</p>
-
-<h3>The transcription model</h3>
-<p>Transcription uses OpenAI’s Whisper. The model is not part of the installer: open <b>Transcription model</b> in the pane and press <b>Download</b> to fetch <b>tiny</b> (about 42 MB), <b>base</b> (about 75 MB, the default) or <b>small</b> (about 250 MB) from <code>huggingface.co</code>. Larger models are more accurate and slower. The model is kept for later sessions and no internet connection is needed after the download. <b>Load from files…</b> uses files you already have: choose together the encoder <code>.onnx</code>, the merged decoder <code>.onnx</code> and <code>tokenizer.json</code> (and optionally <code>generation_config.json</code>). <b>Remove</b> deletes the stored model. Choosing a different size in the list and pressing Transcribe offers to download it.</p>
-<div class="note">Only the stretches found by Detect voice are transcribed. Whisper on its own tends to invent words from insect sound or wind, so a transcript should be checked against the recording before it is relied on, especially for faint or distant voices and for languages other than English. Recordings made with bat detectors (ultrasonic or time-expanded) rarely contain usable speech.</div>
-
-<h2 id="s6-6">6.6 Voice Notes Protocol: metadata from spoken notes</h2>
-<p>Notes written in the field have to be typed again later. The Voice Notes Protocol avoids that: at the start of a recording you say the metadata in a fixed form, and Desk reads it from the transcript and fills in the Recording metadata form.</p>
-
-<h3>How to speak the notes</h3>
-<p>Say each <b>label</b>, then its <b>value</b>, slowly and with a short pause between fields. You may say <b>begin notes</b> before the first label and <b>end notes</b> after the last one, to mark where the notes start and stop. Labels are accepted in English or Spanish. Say numbers one digit at a time, with <b>minus</b> and <b>point</b> (<b>coma</b> in Spanish); number words such as “twenty-four” are also understood, but digits are safer.</p>
-<table>
-<thead><tr><th style="width:20%">Field</th><th style="width:30%">Labels</th><th>Spoken as</th></tr></thead>
-<tr><td>Date</td><td>date, fecha</td><td>year, month, day: “2026 11 20”. Saved as 2026-11-20.</td></tr>
-<tr><td>Time</td><td>time, hour, hora</td><td>hour and minute, 24 h: “14 30”.</td></tr>
-<tr><td>Latitude, Longitude</td><td>latitude, latitud, lat; longitude, longitud, lon</td><td>decimal degrees, one digit at a time, with minus for south and west (or the letters N, S, E, W): “minus 3 8 point 4 5 1 2”. Latitude −90 to 90, longitude −180 to 180.</td></tr>
-<tr><td>Elevation</td><td>elevation, altitude, elevación, altitud</td><td>metres: “4 1 7”. −500 to 9000.</td></tr>
-<tr><td>Temperature</td><td>temperature, temperatura, temp</td><td>degrees Celsius: “2 4 point 5”. −40 to 60.</td></tr>
-<tr><td>Country, Locality</td><td>country, país; locality, location, localidad, lugar, ubicación</td><td>the name, in words: “Chile”, “Contulmo”.</td></tr>
-<tr><td>Recorder, Microphone, Accessories</td><td>recorder, recording device, grabadora; microphone, mic, micrófono; accessories, accesorios</td><td>the name of the equipment.</td></tr>
-<tr><td>Specimen ID</td><td>specimen id, specimen number, specimen, espécimen, ejemplar, id</td><td>the code, letters and digits: “A 1 2”.</td></tr>
-<tr><td>Species</td><td>species, especie</td><td>the name: “Gryllus assimilis”. The genus is capitalised.</td></tr>
-</table>
-<p class="cite">“Begin notes. Date 2026 11 20. Time 14 30. Latitude minus 3 8 point 0 3 4 5. Longitude minus 7 3 point 2 1 1 8. Temperature 2 4 point 5. Species Gryllus assimilis. End notes.”</p>
-
-<h3>Reading the notes</h3>
-<ol>
-<li>Press <b>Detect voice</b> and then <b>Transcribe</b> (section 6.5), setting the language. Use the language you spoke the notes in.</li>
-<li>Press <b>📋 Read as metadata…</b>. The window shows the text read from the transcripts; you can correct it by hand where the transcription got a word wrong, and press <b>Read again</b>.</li>
-<li>The table has one row for each field that was heard, with what was heard, the value read (which you can edit) and a status. A tick means the value is valid. A warning means it could not be read as that kind of value or lies outside its range; such rows are not applied until you correct them. A row is applied only while its box is ticked.</li>
-<li>Choose where the session fields go: <b>the active recording</b>, <b>the checked recordings</b> or <b>all loaded recordings</b>. The date, time, place, temperature and equipment can go to several recordings; the specimen ID and species only go to the active one.</li>
-<li>Press <b>Apply</b>. The values appear in the Recording metadata form.</li>
-</ol>
-
-<h3>Place, elevation and the map</h3>
-<p>When coordinates were spoken, the fields that were not spoken (country, locality and elevation) are looked up from them, and the rows are marked as looked up. The place comes from OpenStreetMap (Nominatim), or from BigDataCloud if that does not answer; the elevation comes from Open-Meteo, or from OpenTopoData. Only the coordinates are sent. Untick <b>look up country, locality and elevation from the coordinates</b> to switch this off. Editing a coordinate in the table looks the place and elevation up again.</p>
-<p><b>Check on map…</b> shows the point on a map (street or satellite). Click the map to move the point: the latitude, longitude, elevation and place are updated. The lookups need an internet connection; without one, say or type those values yourself.</p>
-<div class="note">The protocol reads what the transcript says. Whisper can mishear numbers, especially in noise, so look at the table before applying it: a wrong digit in a coordinate moves the point, which the map makes easy to see.</div>
-
-<h1 id="c7">7. Temporal Analysis</h1>
-<p>This tab detects and groups the sound units of the song and measures their timing and amplitude. It works on the amplitude envelope of the active recording.</p>
+<p>The list belongs to the timeline it was found on: an edit that moves the timeline (trim, delete), or another recording, clears it. Vanish does not move the timeline, so the list stays.</p>
+<div class="note">The outline is found by level, not by recognising speech. An insect that calls only while someone speaks, and louder than usual, can fall inside it; check the outline on the spectrogram (and remove a part with the Hand tool) when that matters.</div>
 
 <h2 id="s7-1">7.1 The song hierarchy used by the program</h2>
 <table>
@@ -552,7 +524,7 @@
 <ul>
 <li>Play/Stop, and jumps between selection edges.</li>
 <li><b>Speed:</b> 1–400% of real time. Slowing playback lowers the pitch, bringing ultrasonic song into hearing range. At 1%, a 120 kHz carrier plays at about 1.2 kHz, but playback takes 100× as long.</li>
-<li><b>Freq drop:</b> lowers the pitch for listening only, without stretching time.</li>
+<li><b>Freq drop:</b> lowers the pitch for listening only, without stretching time. <b>Scale</b> moves one frequency to another, in kHz (for example 40 → 10 kHz), multiplying every frequency by the same factor so harmonics keep their ratios. <b>Shift</b> subtracts a fixed number of kHz from every frequency, like a heterodyne bat detector, and removes what lies below the shift. The same two modes exist as a permanent edit in Preprocessing (section 6.2).</li>
 <li>The recording’s duration, sample rate, Nyquist frequency and channels.</li>
 </ul></li>
 <li><b>Drop-down menus:</b>
@@ -656,7 +628,7 @@
 <p>Press <b>Render</b>, then <b>PNG</b>. Presets: 10 slots, plus Export/Import of a <code>.json</code> file.</p>
 
 <h2 id="s10-2">10.2 Osc. Stack</h2>
-<p>Stacks the oscillograms of several recordings: tick them in Loaded Audio, then press <b>Add selected</b>.</p>
+<p>Stacks the oscillograms of several recordings: tick them in Loaded Audio, then press <b>Add checked</b>.</p>
 <ul>
 <li><b>Controls:</b> axis buffer, time axis (defaults to the longest wave plus the buffer), scale bar, trace colour and width, row height, trace labels, and per-wave normalization.</li>
 <li><b>Extras:</b> Add letters (panel letters), Add annotation, and symbols (♂ / ♀).</li>
@@ -664,7 +636,7 @@
 </ul>
 
 <h2 id="s10-3">10.3 Osc. Zoom</h2>
-<p>Shows one wave with zoomed panels. Drag across any panel to open that slice below it, up to <b>Maximum panels</b>. The options are:</p>
+<p>Shows the active recording with zoomed panels; click another recording in Loaded Audio to switch. If the tab has zoom panels or labels, it asks before replacing them. Drag across any panel to open that slice below it, up to <b>Maximum panels</b>. The options are:</p>
 <ul>
 <li>panel height;</li>
 <li><b>Context padding (%)</b>, the extra audio shown on each side of a selection;</li>
@@ -675,7 +647,7 @@
 <p><b>Reset zoom</b> clears the panels. Presets store the sidebar settings only; panel ranges and label text belong to the recording.</p>
 
 <h2 id="s10-4">10.4 Auto-coded Oscillogram (CETPE)</h2>
-<p>An oscillogram whose colour marks where chosen frequency bands rise above a pressure threshold (after Brizio 2023). Please cite Brizio (2023) for any figure made here; a <b>Copy citation</b> button is provided.</p>
+<p>Works on the active recording. An oscillogram whose colour marks where chosen frequency bands rise above a pressure threshold (after Brizio 2023). Please cite Brizio (2023) for any figure made here; a <b>Copy citation</b> button is provided.</p>
 <ol>
 <li><b>Analysis:</b> FFT size (time resolution is nfft/fs) and overlap. <b>Rendering:</b> 2-colour (one contrasting colour) or Multicolour with 6/12/24 bands, each band mapped to one bit of the 24-bit RGB triplet. Press <b>Analyze</b>.</li>
 <li><b>Frequency window:</b>
@@ -705,7 +677,7 @@
 <h3>Brushed stretches of one wave</h3>
 <p>The mean spectrum of a whole recording (black line), with the spectra of brushed stretches laid over it:</p>
 <ol>
-<li>Pick the wave, the window length and the opacity.</li>
+<li>Activate the recording in Loaded Audio, then choose the window length and the opacity. If brushed stretches are already added, the tab asks before replacing them.</li>
 <li>Drag on the oscillogram to brush a stretch.</li>
 <li>Name it (closing, opening, male, female or custom) and press <b>Add selection</b>.</li>
 </ol>
@@ -713,6 +685,7 @@
 <li><b>Zooming in time.</b> The wheel over the oscillogram zooms around the pointer; the <b>Time zoom</b> buttons <b>+</b>/<b>−</b> zoom around the centre, <b>⤢ Sel</b> zooms to the brushed stretch (or the last selection) and <b>Fit</b> (or a double-click) shows the whole wave. <code>Shift</code>+wheel, Alt-drag or middle-drag pans. Brushing works at any zoom, so short strokes can be picked precisely. The exported figure shows the oscillogram as zoomed; press <b>Fit</b> first to export the whole wave.</li>
 <li><b>One colour per label.</b> Selections with the same label share a colour, and their spectra are pooled: the label’s spectrum is the mean, frequency by frequency, of its selections’ spectra (each scaled by its peak amplitude, as for a single selection). The legend shows the number of selections when there is more than one, e.g. <i>opening (n=3)</i>. A label keeps its colour even when all its selections are removed.</li>
 <li><b>Renaming.</b> Click the label of a selection in the list to edit it; <code>Enter</code> keeps it and <code>Esc</code> cancels. The selection takes the colour of its new label and is pooled with it.</li>
+<li><b>Plotting order.</b> Use ▲ and ▼ in the list to reorder the selections. Labels are plotted in the order they first appear in the list: the first is drawn underneath and the last on top, and the legend and the CSV columns follow the same order. Moving a selection past another with the same label changes nothing, since the two are pooled.</li>
 </ul>
 <p>Export a PNG, an SVG or the spectra as CSV (one column per label, named with the number of selections, e.g. <code>opening_n3</code>), and set a file prefix.</p>
 <p><b>Plot title</b> (both modes) accepts light Markdown: <code>*italic*</code> or <code>_italic_</code>, <code>**bold**</code> and <code>***bold italic***</code>, so that a scientific name can be set in italics, e.g. <code>*Chorthippus tatrae*, male 3</code>. <code>\*</code> writes a literal asterisk; an asterisk without a partner, or an underscore inside a word (as in <code>Ind3_HAA</code>), stays as typed.</p>
@@ -749,7 +722,7 @@
 </table>
 
 <h4>Colours</h4>
-<p>The colour swatch of a class opens a list of colour-blind-safe palettes: <b>Okabe–Ito</b> (the default), Paul Tol’s <b>Bright</b>, <b>Vibrant</b> and <b>Muted</b>, and six steps of <b>viridis</b>. Each colour shows its palette, name and hex code (for example <i>Okabe–Ito blue #0072B2</i>), so a figure can be described and reproduced exactly. <b>Apply to all classes</b> gives the classes a palette’s colours in order. A hex code or a custom colour can also be entered.</p>
+<p>The colour swatch of a class (or, with brushed stretches, of a selection in the list) opens the colour picker. At the top are colour-blind-safe palettes: <b>Tableau Colorblind 10</b> (recommended; ten colours), <b>Okabe–Ito</b>, Paul Tol’s <b>Bright</b>, <b>Vibrant</b> and <b>Muted</b>, and six steps of <b>viridis</b>. Each colour shows its palette, name and hex code (for example <i>Okabe–Ito blue #0072B2</i>), so a figure can be described and reproduced exactly. Click a swatch to use it; <b>Apply to all</b> gives every label a palette’s colours in plotting order. Under <b>Custom colour</b>, type a hex code or R, G and B values (0–255), open the system colour dialog, or use <b>Pick from screen</b> to take a colour from anywhere on the screen; the preview shows the result, and <b>Apply</b> (or <code>Enter</code>) sets it. <b>Copy</b> puts the colour’s hex code on the clipboard, for use in another program. The colour belongs to the label: every selection with that label changes with it.</p>
 
 <h4>How a class spectrum is made</h4>
 <p>The mean spectrum of each selection (Hann window of the chosen length, no overlap) is normalised to a maximum of 1, so that a loud recording does not outweigh a quiet one. The spectra are averaged frequency by frequency, and the average is normalised to 1 again. Recordings with different sampling rates can be mixed: above the Nyquist frequency of a recording, its selections do not count, and a line stops where no selection reaches. <b>±1 SD band</b> shades the standard deviation of the selections’ spectra around each class mean. <b>Class spectra</b> draws each class as a line (the default, best for comparing classes) or as a filled area using the <b>Opacity</b> setting. A shorter window gives smoother curves.</p>
@@ -1044,16 +1017,15 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Interface too small or too large</td><td>Preferences → Text Size.</td></tr>
 </table>
 
-<h2 id="s17-3">17.3 Known limits (version 0.9.7)</h2>
+<h2 id="s17-3">17.3 Known limits (version 0.9.9)</h2>
 <ul>
 <li>Pulses-only metrics (no peaks) omit temporal excursion and the per-peak columns.</li>
 <li>Boundary edits made by hand cannot be reset in one step; use Undo.</li>
 <li>Custom Workflow does not replay steps that depend on drawing on a plot (trim, selections, hand edits). Workflows cannot be exported or moved to another computer.</li>
 <li>Clustering needs a user-supplied Perch 2.0 ONNX file, handles at most 2500 units per run, and only the active recording can contribute selections.</li>
 <li>The STR fingerprint and the Representative STR are descriptive and have not been validated for classification.</li>
-<li>Voice notes needs a one-time download of the Whisper model, transcribes in 30 s pieces with no word timings, and has been tested mostly on clear speech; faint voices over loud insect noise may be missed or transcribed badly.</li>
+<li>Voice notes finds the outline of a voice by level: sound that is louder than usual in the same stretch, at the same frequencies, goes inside it too.</li>
 <li>Builds exist only for x86_64 Windows and Linux, and for Intel and Apple Silicon Macs.</li>
-<li>The Voice Notes Protocol depends on the transcript, so numbers that Whisper mishears must be corrected in the review window. Place names and elevations come from public services and are approximate: check the point on the map.</li>
 <li>Import Field records reads the time of a recording from an AudioMoth or WAV header, a file name or a file date. A time without a time zone is read in the zone of the phone record, and a file date can change when a file is copied.</li>
 <li>Multi-Mean Spectra from selection tables uses each selection’s full frequency band (the Low and High Freq columns are kept but not applied), reads times in seconds only, and matches tables to recordings by file name. The labelled table it saves does not keep which rows were left out.</li>
 </ul>
@@ -1095,7 +1067,6 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Silhouette score</td><td>How well separated the clusters are, from −1 to 1; higher is better. Used to choose the number of clusters automatically.</td></tr>
 <tr><td>UMAP / t-SNE / PCA</td><td>Methods that fold the embeddings into three dimensions for display. They do not change the clusters.</td></tr>
 <tr><td>Mark</td><td>An instant saved by the Metadata Only mode of Rthoptera Field, with its place and conditions. Each recording is paired with the nearest mark in time (section 5.4).</td></tr>
-<tr><td>Voice Notes Protocol</td><td>A fixed way of speaking the recording metadata (a label, then its value) so that Desk can read it from the transcript (section 6.6).</td></tr>
 </table>
 
 <h1 id="cb">Appendix B: Reporting a problem</h1>

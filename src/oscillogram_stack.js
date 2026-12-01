@@ -54,39 +54,23 @@
   // ── Decoding ─────────────────────────────────────────────────────
   // ── Loaded Audio picker ─────────────────────────────────────────
   // Audio is decoded exactly once, by main.js's shared importer, into the
-  // global `audioLibrary`. This pane just offers a checklist of it.
+  // global `audioLibrary`.
+  // Adds from the recordings checked in the Loaded Audio panel — no
+  // checklist of its own. This just mirrors what is checked there, and is
+  // re-run by main.js on every library change and checkbox click.
   function oscRenderLibPicker() {
-    const el = $("oscLibPicker");
-    if (!el) return;
-    const lib = typeof audioLibrary !== "undefined" ? audioLibrary : [];
-    const prevChecked = new Set(
-      Array.from(el.querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value),
-    );
-    el.innerHTML = "";
-    if (!lib.length) {
-      el.innerHTML = '<div style="color: var(--txt2); font-size: 11px">No audio loaded yet.</div>';
-      return;
-    }
-    lib.forEach((entry) => {
-      const row = document.createElement("label");
-      row.style.cssText = "display:flex;align-items:center;gap:5px;cursor:pointer";
-      row.innerHTML = `
-        <input type="checkbox" value="${entry.id}" ${prevChecked.has(String(entry.id)) ? "checked" : ""} />
-        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${entry.name} — ${entry.dur.toFixed(3)}s @ ${entry.rate}Hz">${entry.name}</span>
-      `;
-      el.appendChild(row);
-    });
+    const n =
+      typeof renderCheckedReadout === "function" ? renderCheckedReadout("oscLibPicker") : 0;
+    const b = $("btnOscAddLib");
+    if (b) b.disabled = n === 0;
   }
 
   function oscAddFromLibrary() {
-    const el = $("oscLibPicker");
-    if (!el) return;
+    const checked =
+      typeof plotCheckedEntries === "function" ? plotCheckedEntries().map((e) => e.id) : [];
     const lib = typeof audioLibrary !== "undefined" ? audioLibrary : [];
-    const checked = Array.from(el.querySelectorAll('input[type="checkbox"]:checked')).map((c) =>
-      parseInt(c.value, 10),
-    );
     if (!checked.length) {
-      alert("Check at least one loaded recording first.");
+      alert("Check at least one recording in the Loaded Audio panel first.");
       return;
     }
     checked.forEach((libId) => {

@@ -47,7 +47,7 @@
       // rebuildAudioFromEdits invalidates it, and that runs well before the
       // playback section is reached on first evaluation.
       let _pbBuffer = null; // AudioBuffer with the drop baked in, or null
-      let _pbDropPct = 0; // the percentage currently baked into _pbBuffer
+      let _pbDropPct = 0; // key of the drop settings baked into _pbBuffer (0 = none)
       // Annotate is the default tool: drawing selections is the main job of
       // the Spectral Analysis tab, so it is ready without a first click.
       let activeTool = "annotate";
@@ -2078,6 +2078,10 @@
             sig = applyDcFix(sig);
           } else if (ed.type === "vanish") {
             sig = applyVanish(sig, sr, ed, ei);
+          } else if (ed.type === "gain") {
+            // Gain fader (pp_spectral_select.js): whole file, a time
+            // stretch, or a spectral region.
+            if (typeof applyGainEdit === "function") sig = applyGainEdit(sig, sr, ed);
           } else if (ed.type === "delete") {
             const i0 = Math.max(0, Math.round(ed.t0 * sr));
             const i1 = Math.min(sig.length, Math.round(ed.t1 * sr));
@@ -2104,7 +2108,7 @@
         // last, the cutoffs still mean what the user typed against the
         // original audio.
         const fd = audioEdits.find((e) => e.type === "freqdrop");
-        if (fd && fd.pct > 0) sig = applyFreqDrop(sig, fd.pct);
+        if (fd) sig = applyFreqDropEdit_(sig, sr, fd);
         // The FFT filter is drawn on the spectrum the user sees, so it runs
         // after the frequency drop (the frequencies it names are the final
         // ones) and before Normalize, which then sets the level of the result.
@@ -2500,6 +2504,149 @@
         if (sig.length < PV_FRAME * 2)
           return sig instanceof Float32Array ? sig : Float32Array.from(sig);
         return _resampleLinear(_pvTimeScale(sig, ratio), ratio, sig.length);
+      }
+
+      // ── Frequency shift (every frequency minus a constant) ──────────────
+      // Unlike applyFreqDrop, which multiplies (harmonics keep their
+      // ratios), this subtracts shiftHz from every frequency, the way a
+      // heterodyne bat detector does: 40 → 30 kHz and 18 → 8 kHz for a
+      // 10 kHz shift. Single-sideband: the analytic signal (positive
+      // frequencies only) is mixed down by e^(-j·2π·shift·t) and its real part
+      // kept. The analytic filter also stops below shiftHz, so content that
+      // would land below 0 Hz is removed instead of folding back as a
+      // mirrored image. Duration is unchanged.
+      //
+      // The filter is a windowed FIR (FREQ_SHIFT_TAPS taps, Blackman), run
+      // as an FFT overlap-save convolution so long recordings stay fast. Its
+      // stop edge at shiftHz is a few bins wide (~6·sr/taps), so content
+      // just above the shift is partly attenuated.
+      const FREQ_SHIFT_TAPS = 4096;
+      function applyFreqShift(sig, sr, shiftHz) {
+        const copy = () => (sig instanceof Float32Array ? sig : Float32Array.from(sig));
+        const len = sig.length;
+        if (!(shiftHz > 0) || shiftHz >= sr / 2 || !len) return copy();
+        const M = FREQ_SHIFT_TAPS;
+        // Ideal analytic high-pass on an M-point grid: gain 2 on positive
+        // frequencies at or above the shift, 0 elsewhere (negative ones too).
+        const hRe = new Float64Array(M),
+          hIm = new Float64Array(M);
+        for (let k = 1; k < M / 2; k++) if ((k * sr) / M >= shiftHz) hRe[k] = 2;
+        _ifft(hRe, hIm, M);
+        // Centre the impulse response and window it into a causal FIR.
+        const L = M * 4; // FFT size for overlap-save
+        const gRe = new Float64Array(L),
+          gIm = new Float64Array(L);
+        for (let n = 0; n < M; n++) {
+          const src = (n - M / 2 + M) % M;
+          const w =
+            0.42 - 0.5 * Math.cos((2 * Math.PI * n) / (M - 1)) +
+            0.08 * Math.cos((4 * Math.PI * n) / (M - 1));
+          gRe[n] = hRe[src] * w;
+          gIm[n] = hIm[src] * w;
+        }
+        fft(gRe, gIm, L);
+
+        const out = new Float32Array(len);
+        const delay = M / 2; // group delay of the centred FIR
+        const B = L - M + 1; // new samples per block
+        const xRe = new Float64Array(L),
+          xIm = new Float64Array(L);
+        const dw = (-2 * Math.PI * shiftHz) / sr;
+        // y[n] = (g * x)[n] is the analytic signal of x at n - delay.
+        for (let start = 0; start < len + delay; start += B) {
+          for (let i = 0; i < L; i++) {
+            const idx = start - (M - 1) + i;
+            xRe[i] = idx >= 0 && idx < len ? sig[idx] : 0;
+            xIm[i] = 0;
+          }
+          fft(xRe, xIm, L);
+          for (let k = 0; k < L; k++) {
+            const a = xRe[k],
+              b = xIm[k];
+            xRe[k] = a * gRe[k] - b * gIm[k];
+            xIm[k] = a * gIm[k] + b * gRe[k];
+          }
+          _ifft(xRe, xIm, L);
+          for (let i = M - 1; i < L; i++) {
+            const n = start + i - (M - 1);
+            const t = n - delay;
+            if (t < 0) continue;
+            if (t >= len) break;
+            const ph = dw * t;
+            out[t] = xRe[i] * Math.cos(ph) - xIm[i] * Math.sin(ph);
+          }
+        }
+        return out;
+      }
+
+      // A "freqdrop" edit is either a scale ({ mode: "scale", fromHz, toHz }:
+      // every frequency × toHz/fromHz) or a shift ({ mode: "shift", shiftHz }).
+      // Edits saved before the kHz fields existed carry { pct } instead.
+      function freqDropRatio(ed) {
+        if (ed.mode === "scale") return ed.fromHz > 0 ? ed.toHz / ed.fromHz : 1;
+        if (ed.mode === "shift") return 1;
+        return ed.pct > 0 ? 1 - ed.pct / 100 : 1;
+      }
+      function applyFreqDropEdit_(sig, sr, ed) {
+        if (ed.mode === "shift") return applyFreqShift(sig, sr, ed.shiftHz);
+        const ratio = freqDropRatio(ed);
+        return ratio > 0 && ratio < 1 ? applyFreqDrop(sig, (1 - ratio) * 100) : sig;
+      }
+      function describeFreqDrop(ed) {
+        const k = (hz) => String(Math.round(hz / 10) / 100);
+        if (ed.mode === "shift") return `freq shift −${k(ed.shiftHz)} kHz`;
+        if (ed.mode === "scale")
+          return `freq drop ${k(ed.fromHz)}→${k(ed.toHz)} kHz (×${freqDropRatio(ed).toFixed(3)})`;
+        return `freq drop ${ed.pct}%`;
+      }
+      // Filename tag: "fd40to30" for a scale, "fs10" for a shift (kHz).
+      function freqDropTag(ed) {
+        if (ed.mode === "shift") return "fs" + freqSuffixLabel(ed.shiftHz);
+        if (ed.mode === "scale") return "fd" + freqSuffixLabel(ed.fromHz) + "to" + freqSuffixLabel(ed.toHz);
+        return "fd" + ed.pct;
+      }
+
+      // Reads the Frequency drop fields into an edit, or logs why not.
+      // nyq: the Nyquist frequency (Hz) of the audio it will run on, for the
+      // shift's upper limit.
+      function readFreqDropFields(nyq) {
+        const mode = ($("editFreqDropMode") && $("editFreqDropMode").value) || "scale";
+        if (mode === "shift") {
+          const kHz = parseFloat($("editFreqShift").value);
+          if (!isFinite(kHz) || kHz <= 0 || kHz * 1000 >= nyq) {
+            log(`Frequency shift must be above 0 and below ${(nyq / 1000).toFixed(1)} kHz (the Nyquist frequency).`, "warn");
+            return null;
+          }
+          return { type: "freqdrop", mode, shiftHz: kHz * 1000 };
+        }
+        const from = parseFloat($("editFreqDropFrom").value);
+        const to = parseFloat($("editFreqDropTo").value);
+        if (!isFinite(from) || !isFinite(to) || from <= 0 || to <= 0 || to >= from) {
+          log("Frequency drop: both values must be above 0 kHz, and “to” lower than “from”.", "warn");
+          return null;
+        }
+        return { type: "freqdrop", mode, fromHz: from * 1000, toHz: to * 1000 };
+      }
+
+      // Shows the fields of the chosen mode and the resulting factor.
+      function onFreqDropModeChange() {
+        const shift = $("editFreqDropMode") && $("editFreqDropMode").value === "shift";
+        if ($("freqDropScaleRow")) $("freqDropScaleRow").style.display = shift ? "none" : "";
+        if ($("freqDropShiftRow")) $("freqDropShiftRow").style.display = shift ? "" : "none";
+        const hint = $("freqDropHint");
+        if (!hint) return;
+        if (shift) {
+          const s = parseFloat($("editFreqShift").value);
+          hint.textContent = isFinite(s) && s > 0
+            ? `Every frequency − ${s} kHz; content below ${s} kHz is removed.`
+            : "";
+        } else {
+          const f = parseFloat($("editFreqDropFrom").value),
+            t = parseFloat($("editFreqDropTo").value);
+          hint.textContent = f > 0 && t > 0 && t < f
+            ? `Every frequency × ${(t / f).toFixed(3)} (a ${(100 * (1 - t / f)).toFixed(1)}% drop).`
+            : "";
+        }
       }
 
       // ── Downsample ───────────────────────────────────────────────────
@@ -2924,6 +3071,10 @@
           _vanishFailed = true;
           return sig;
         }
+        // A spectral selection (pp_spectral_select.js): only that region of
+        // time × frequency becomes background noise.
+        if (ed.scope === "spec")
+          return typeof applySpectralVanish === "function" ? applySpectralVanish(sig, sr, ed, prof) : sig;
         const n = sig.length,
           i0 = Math.max(0, Math.round(ed.t0 * sr)),
           i1 = Math.min(n, Math.round(ed.t1 * sr));
@@ -2945,7 +3096,9 @@
         return out;
       }
       function ppCutEdits() {
-        return audioEdits.filter((e) => e.type === "vanish" || e.type === "delete");
+        return audioEdits.filter(
+          (e) => e.type === "vanish" || e.type === "delete" || (e.type === "gain" && e.scope !== "all"),
+        );
       }
       // The Preprocessing time selection is on the finished timeline; an edit in
       // the chain sits BEFORE the noise padding, so take the pad off the front.
@@ -2984,6 +3137,9 @@
       // Returns false when nothing was done.
       function ppVanishSelection(rng) {
         if (rng && typeof rng.t0 !== "number") rng = null; // called from a click event
+        // With a spectral selection, Vanish works on that region instead.
+        if (!rng && typeof ssVanishSpectral === "function" && typeof ssShapes !== "undefined" && ssShapes.length)
+          return ssVanishSpectral();
         const s = ppSelOnChainTimeline(false, rng);
         if (!s) return false;
         // clearTimeDependentWork() drops ppSel, so keep the start for the log.
@@ -3113,12 +3269,13 @@
         if (!n) return true;
         if (
           !confirm(
-            "Changing the trim shifts the timeline, so the " + n + " Vanish/Delete edit" + (n > 1 ? "s" : "") +
+            "Changing the trim shifts the timeline, so the " + n + " Vanish/Delete/selection-gain edit" + (n > 1 ? "s" : "") +
               " made so far will be removed. Continue?",
           )
         )
           return false;
-        audioEdits = audioEdits.filter((e) => e.type !== "vanish" && e.type !== "delete");
+        const cut = new Set(ppCutEdits());
+        audioEdits = audioEdits.filter((e) => !cut.has(e));
         return true;
       }
       function audioHasEdit(type) {
@@ -3143,9 +3300,9 @@
         audioEdits = audioEdits.filter((e) => e.type !== "bandpass");
         audioEdits.push({ type: "bandpass", hp, lp, order: bandpassOrder() });
       }
-      function setFreqDropEdit(pct) {
+      function setFreqDropEdit(ed) {
         audioEdits = audioEdits.filter((e) => e.type !== "freqdrop");
-        audioEdits.push({ type: "freqdrop", pct });
+        audioEdits.push(ed);
       }
       function setFadeEdit(type, sec) {
         audioEdits = audioEdits.filter((e) => e.type !== type);
@@ -3408,18 +3565,20 @@
           log("Load audio first", "warn");
           return;
         }
-        const pct = parseFloat($("editFreqDrop").value);
-        if (!isFinite(pct) || pct <= 0 || pct >= 100) {
-          log("Frequency drop must be between 0 and 100%.", "warn");
-          return;
-        }
-        setFreqDropEdit(pct);
+        // The shift's ceiling is the Nyquist of the rate the drop runs at,
+        // which is the downsampled one if the chain downsamples.
+        const rs = audioEdits.filter((e) => e.type === "resample").pop();
+        const ed = readFreqDropFields((rs ? rs.targetSr : origSampleRate) / 2);
+        if (!ed) return;
+        setFreqDropEdit(ed);
         await withBusy("Dropping frequencies…", async () => {
           await busyTick();
           rebuildAudioFromEdits({ resetView: false });
         });
         log(
-          `Frequency drop ${pct}% — every frequency × ${(1 - pct / 100).toFixed(3)}, duration unchanged.`,
+          ed.mode === "shift"
+            ? `Frequency shift −${ed.shiftHz / 1000} kHz — every frequency lowered by the same amount, duration unchanged.`
+            : `Frequency drop ${ed.fromHz / 1000} → ${ed.toHz / 1000} kHz — every frequency × ${freqDropRatio(ed).toFixed(3)}, duration unchanged.`,
           "ok",
         );
       }
@@ -3651,6 +3810,7 @@
         selAid = null;
         // Its times refer to the pre-edit timeline.
         ppSel = null;
+        if (typeof ssClearShapes === "function") ssClearShapes(true);
         if (typeof updatePpSelReadout === "function") updatePpSelReadout();
         if (typeof pkAppliedAnnotationIds !== "undefined") pkAppliedAnnotationIds = [];
         // Snapshots hold times on the pre-edit timeline — restoring them onto
@@ -3790,8 +3950,12 @@
           "btnApplyBandpass",
           "btnClearBandpass",
           "btnOpenFftFilter",
-          "editFreqDrop",
+          "editFreqDropMode",
+          "editFreqDropFrom",
+          "editFreqDropTo",
+          "editFreqShift",
           "btnApplyFreqDrop",
+          "btnGainApply",
           "btnClearFreqDrop",
           "editDownsampleSr",
           "btnApplyDownsample",
@@ -3847,7 +4011,7 @@
                 "trim " + tr.t0.toFixed(3) + "–" + tr.t1.toFixed(3) + "s",
               );
             const fdEd = audioEdits.find((e) => e.type === "freqdrop");
-            if (fdEd) parts.push("freq drop " + fdEd.pct + "%");
+            if (fdEd) parts.push(describeFreqDrop(fdEd));
             const eqEd = audioEdits.find((e) => e.type === "eqfft");
             if (eqEd)
               parts.push(
@@ -3875,6 +4039,14 @@
             if (nVan) parts.push(nVan + " vanished");
             const nDel = audioEdits.filter((e) => e.type === "delete").length;
             if (nDel) parts.push(nDel + " deleted");
+            audioEdits
+              .filter((e) => e.type === "gain")
+              .forEach((e) =>
+                parts.push(
+                  "gain " + (e.db > 0 ? "+" : "") + e.db + " dB" +
+                    (e.scope === "spec" ? " (spectral selection)" : e.scope === "time" ? " (time selection)" : ""),
+                ),
+              );
             const npEd = audioEdits.find((e) => e.type === "noisepad");
             if (npEd) parts.push("noise pad " + npEd.sec + " s each end");
             const fiEd = audioEdits.find((e) => e.type === "fadein");
@@ -3902,6 +4074,8 @@
                   ? "DC offset fix"
                   : last.type === "vanish"
                     ? "vanish"
+                  : last.type === "gain"
+                    ? "gain change"
                     : last.type === "delete"
                       ? "delete"
                 : last.type === "noisepad"
@@ -3939,6 +4113,7 @@
         else if (last.type === "dcoffset") clearDcOffset();
         else if (last.type === "normalize") clearNormalize();
         else if (last.type === "vanish" || last.type === "delete") ppUndoCut();
+        else if (last.type === "gain") ppUndoGain();
         else if (last.type === "fadein" || last.type === "fadeout")
           clearFade(last.type);
       }
@@ -4165,8 +4340,12 @@
           "btnApplyBandpass",
           "btnClearBandpass",
           "btnOpenFftFilter",
-          "editFreqDrop",
+          "editFreqDropMode",
+          "editFreqDropFrom",
+          "editFreqDropTo",
+          "editFreqShift",
           "btnApplyFreqDrop",
+          "btnGainApply",
           "btnClearFreqDrop",
           "btnSaveEditedAudio",
           "btnUndoEdit",
@@ -4343,16 +4522,132 @@
         for (const id of audioLibBatchSelected) if (!liveIds.has(id)) audioLibBatchSelected.delete(id);
         updateBatchEditStatus();
 
-        // Other panes (Osc. Stack/Zoom, Auto-coded Oscillogram, Habitus) keep their
-        // "pick from Loaded Audio" checklist in sync with this one library
-        // — refresh them here so a fresh import/removal shows up everywhere
-        // without each pane re-polling.
+        // The plot tabs and Merge Waves read their recordings from this panel
+        // (see plotFollowActive below) — refresh them here so an import,
+        // removal or change of active recording reaches them without each
+        // pane re-polling.
         if (typeof oscRenderLibPicker === "function") oscRenderLibPicker();
         if (typeof ozRenderLibPicker === "function") ozRenderLibPicker();
         if (typeof ceRenderLibPicker === "function") ceRenderLibPicker();
         if (typeof habRenderLibPicker === "function") habRenderLibPicker();
         if (typeof msRenderLibPicker === "function") msRenderLibPicker();
         if (typeof mwRenderLibPicker === "function") mwRenderLibPicker();
+      }
+
+      // ── Plot tabs read their recordings from this panel ──────────────
+      // No tab keeps a picker of its own. Single-recording tabs (Osc. Zoom,
+      // Auto-coded Oscillogram, Mean Spectra) follow the active recording;
+      // multi-recording tabs (Osc. Stack, Merge Waves, Habitus) take the
+      // checked ones.
+      //
+      // plotFollowActive is called by each single-recording tab's
+      // xxRenderLibPicker, which runs on every library change (including a
+      // change of active recording, via renderAudioLibraryPanel) and when the
+      // tab is shown. While the tab is visible and holds a recording other
+      // than the active one, it loads the active one — after a confirm when
+      // the tab holds work the switch would throw away. That attempt happens
+      // once per newly active recording, so a "no" (or a load the tab
+      // refuses, e.g. a file too long) isn't asked again on every library
+      // re-render; the readout then offers a button to load it on demand.
+      //
+      // o: { pickerId, viewId, loadedId, loadedLabel, hasWork(), workLost,
+      //      load(entry) }. load must leave the tab's loadedId at entry.id
+      //      and re-render its picker.
+      const _plotFollowTried = {};
+      function plotFollowActive(o) {
+        const el = $(o.pickerId);
+        if (!el) return;
+        const tr = (s) => (typeof t === "function" ? t(s) : s);
+        const active = audioLibrary.find((e) => e.id === audioLibActiveId) || null;
+        const view = $(o.viewId);
+        const visible = !!(view && view.offsetParent !== null);
+        if (
+          visible &&
+          active &&
+          active.id !== o.loadedId &&
+          _plotFollowTried[o.pickerId] !== active.id
+        ) {
+          _plotFollowTried[o.pickerId] = active.id;
+          if (
+            !o.hasWork() ||
+            confirm(
+              tr("Load the active recording into this tab?") +
+                "\n\n" + active.name + "\n\n" + (o.workLost || ""),
+            )
+          ) {
+            o.load(active);
+            return;
+          }
+        }
+
+        el.innerHTML = "";
+        const line = (text, css) => {
+          const d = document.createElement("div");
+          d.style.cssText =
+            "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" + (css || "");
+          d.textContent = text;
+          el.appendChild(d);
+          return d;
+        };
+        if (!audioLibrary.length) {
+          line(tr("No audio loaded yet."), "color:var(--txt2)");
+          return;
+        }
+        if (o.loadedId != null && active && o.loadedId === active.id) {
+          line(active.name, "font-weight:600").title =
+            `${active.name} — ${active.dur.toFixed(3)}s @ ${active.rate}Hz`;
+          return;
+        }
+        if (o.loadedId != null && o.loadedLabel)
+          line(o.loadedLabel, "font-weight:600").title = o.loadedLabel;
+        if (!active) {
+          line(
+            tr("Click a recording in the Loaded Audio panel to plot it."),
+            "color:var(--txt2);white-space:normal",
+          );
+          return;
+        }
+        const b = document.createElement("button");
+        b.style.cssText =
+          "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+        b.textContent = tr("Load active recording") + ": " + active.name;
+        b.title = active.name;
+        b.onclick = () => o.load(active);
+        el.appendChild(b);
+      }
+
+      // The checked recordings, in Loaded Audio order — what the
+      // multi-recording tabs add from.
+      function plotCheckedEntries() {
+        return audioLibrary.filter((e) => audioLibBatchSelected.has(e.id));
+      }
+
+      // Read-only list of the checked recordings, for a multi-recording
+      // tab's panel. Returns how many there are.
+      function renderCheckedReadout(pickerId) {
+        const el = $(pickerId);
+        const entries = plotCheckedEntries();
+        if (!el) return entries.length;
+        const tr = (s) => (typeof t === "function" ? t(s) : s);
+        el.innerHTML = "";
+        if (!entries.length) {
+          const d = document.createElement("div");
+          d.style.cssText = "color:var(--txt2);font-size:11px";
+          d.textContent = audioLibrary.length
+            ? tr("Check recordings in the Loaded Audio panel, then add them.")
+            : tr("No audio loaded yet.");
+          el.appendChild(d);
+          return 0;
+        }
+        entries.forEach((entry) => {
+          const d = document.createElement("div");
+          d.style.cssText =
+            "padding:1px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+          d.title = `${entry.name} — ${entry.dur.toFixed(3)}s @ ${entry.rate}Hz`;
+          d.textContent = entry.name;
+          el.appendChild(d);
+        });
+        return entries.length;
       }
 
       // ── Batch edit: apply one filter to every checked Loaded Audio entry ──
@@ -4382,6 +4677,8 @@
         // "what's checked" readout + Draw-button state must track every
         // individual checkbox click too, not just full library re-renders.
         if (typeof habRenderLibPicker === "function") habRenderLibPicker();
+        if (typeof oscRenderLibPicker === "function") oscRenderLibPicker();
+        if (typeof mwRenderLibPicker === "function") mwRenderLibPicker();
       }
 
       // A batch edit rewrites each checked entry's stored samples and then
@@ -4564,11 +4861,10 @@
       async function applyBatchFreqDrop() {
         if (!audioLibBatchSelected.size) return;
         bakeActiveEditsForBatch();
-        const pct = parseFloat($("editFreqDrop").value);
-        if (!isFinite(pct) || pct <= 0 || pct >= 100) {
-          log("Frequency drop must be between 0 and 100%.", "warn");
-          return;
-        }
+        const checked = audioLibrary.filter((e) => audioLibBatchSelected.has(e.id));
+        // A shift has to stay below every checked file's Nyquist.
+        const ed = readFreqDropFields(Math.min(...checked.map((e) => e.rate)) / 2);
+        if (!ed) return;
         const targets = audioLibrary.filter((e) =>
           audioLibBatchSelected.has(e.id),
         );
@@ -4582,14 +4878,14 @@
               i / targets.length,
             );
             await busyTick();
-            entry.samples = applyFreqDrop(entry.samples, pct);
+            entry.samples = applyFreqDropEdit_(entry.samples, entry.rate, ed);
             // Replace any previous drop tag rather than stacking them — the
             // samples already carry the earlier shift, so the tag has to
             // describe the last operation, not a history.
             entry.editTags = entry.editTags.filter(
-              (t) => !/^fd-?[\d.]+$/.test(t),
+              (t) => !/^(fd|fs)-?[\d.]+(to[\d.]+)?$/.test(t),
             );
-            entry.editTags.push("fd" + pct);
+            entry.editTags.push(freqDropTag(ed));
             count++;
             if (entry.id === audioLibActiveId) touchedActive = true;
           }
@@ -4601,7 +4897,7 @@
         if (touchedActive) selectLibraryAudio(audioLibActiveId);
         renderAudioLibraryPanel();
         log(
-          `Frequency drop ${pct}% applied to ${count} recording(s) (duration unchanged).`,
+          `${describeFreqDrop(ed)} applied to ${count} recording(s) (duration unchanged).`,
           "ok",
         );
       }
@@ -4807,6 +5103,8 @@
             if (ed.lp < nyq - 1) parts.push(freqSuffixLabel(ed.lp) + "lpf");
           }
         }
+        const fdTag = audioEdits.find((e) => e.type === "freqdrop");
+        if (fdTag) parts.push(freqDropTag(fdTag));
         if (audioEdits.some((e) => e.type === "dcoffset")) parts.push("dcfix");
         if (audioEdits.some((e) => e.type === "eqfft")) parts.push("eq");
         const nmTag = audioEdits.find((e) => e.type === "normalize");
@@ -5561,6 +5859,17 @@
       // height is fixed at 0 dBFS, so level changes show.
       let waveAmpZoom = 1; // vertical zoom of the waveform (1 = fit)
       let waveAmpPan = 0; // amplitude at the centre of the waveform view
+      // A full-scale sine through the Hann window peaks at (Σw / 2)² in power.
+      function specFullScaleDb(fftN) {
+        const w = hannWin(fftN);
+        let s = 0;
+        for (let i = 0; i < fftN; i++) s += w[i];
+        return 20 * Math.log10(s / 2);
+      }
+      function specFullScale() {
+        const el = $("wfFullScale");
+        return !el || el.checked;
+      }
       function wfBase() {
         const el = $("wfFullScale");
         return el && el.checked ? 1 : peakAmp || 1;
@@ -5593,6 +5902,7 @@
           ctx.font = "12px Consolas,monospace";
           ctx.textAlign = "center";
           ctx.fillText("Open audio — up to 250kHz Nyquist", W / 2, H / 2);
+          drawLevelAxis(H);
           if (_dcFor !== null) {
             _dcFor = null;
             dcValue = 0;
@@ -5743,6 +6053,101 @@
         }
         if (drawing && drawing.src === "wave")
           drawBox(ic2, drawing, W, H, "wave");
+        drawLevelAxis(H);
+      }
+
+      // ── Waveform level axis (Preprocessing) ──────────────────────────────
+      // Right of the waveform, in the slot that lines up with the
+      // spectrogram's frequency axis. Two scales, chosen in the waveform's
+      // header ("Levels"):
+      //   Relative  the sample value as a fraction of full scale (±1 = 0 dBFS)
+      //   dBFS      the same level in decibels: 0 at full scale, −6 at half
+      //             (shown on both halves, since the trace is two-sided)
+      // Ticks follow the current vertical zoom/pan and the Absolute level
+      // setting. Faint gridlines go across the waveform at each tick. Only in
+      // Preprocessing; elsewhere the slot stays blank.
+      function waveLevelUnit() {
+        const el = $("waveLevelUnit");
+        return el ? el.value : "rel";
+      }
+      function onWaveLevelUnit() {
+        try {
+          localStorage.setItem("rt_waveLevelUnit", waveLevelUnit());
+        } catch (_) {}
+        renderWave();
+      }
+      try {
+        const u = localStorage.getItem("rt_waveLevelUnit");
+        if (u && $("waveLevelUnit")) $("waveLevelUnit").value = u;
+      } catch (_) {}
+      function drawLevelAxis(H) {
+        const ac = $("ampAxisC");
+        if (!ac) return;
+        const aw = 46;
+        ac.width = aw;
+        ac.height = Math.max(1, H);
+        const ctx = ac.getContext("2d");
+        ctx.fillStyle = "#0a0e14";
+        ctx.fillRect(0, 0, aw, H);
+        if (!rawSamples || viewerMode !== "preprocess" || H < 20) return;
+        const ref = wfRef(),
+          mid = H / 2;
+        // amplitude -> y, as renderWave draws it (with the vertical pan)
+        const yOf = (a) => mid * (1 - (a - waveAmpPan) / ref);
+        const aTop = waveAmpPan + ref,
+          aBot = waveAmpPan - ref;
+        const unit = waveLevelUnit();
+        const ticks = []; // { y, label }
+        if (unit === "dbfs") {
+          // Candidate levels, loud to quiet; keep those at least 13 px from
+          // the last kept one on the same half.
+          const dbs = [0, -1, -2, -3, -6, -9, -12, -18, -20, -24, -30, -36, -40, -48, -50, -60, -70, -80, -90];
+          [1, -1].forEach((sign) => {
+            let lastY = null;
+            dbs.forEach((d) => {
+              const a = sign * Math.pow(10, d / 20);
+              if (a > aTop || a < aBot) return;
+              const y = yOf(a);
+              if (y < -0.5 || y > H + 0.5) return;
+              if (lastY !== null && Math.abs(y - lastY) < 13) return;
+              if (Math.abs(y - yOf(0)) < 11) return; // leave room for −∞
+              lastY = y;
+              ticks.push({ y, label: String(d) });
+            });
+          });
+          if (0 <= aTop && 0 >= aBot) ticks.push({ y: yOf(0), label: "−∞" });
+        } else {
+          const rough = Math.max(2, Math.floor(H / 28));
+          const step = niceTick((aTop - aBot) / rough);
+          const dec = Math.max(0, Math.min(4, -Math.floor(Math.log10(step) + 1e-9)));
+          for (let a = Math.ceil(aBot / step) * step; a <= aTop + step * 1e-6; a += step) {
+            const y = yOf(a);
+            if (y < -0.5 || y > H + 0.5) continue;
+            const v = Math.abs(a) < step * 1e-6 ? 0 : a;
+            ticks.push({ y, label: v.toFixed(dec) });
+          }
+        }
+        ctx.font = "10px Consolas,monospace";
+        const wc = $("waveC").getContext("2d");
+        const Wv = $("waveC").width;
+        ticks.forEach(({ y, label }) => {
+          ctx.strokeStyle = "rgba(139,148,158,.5)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, Math.round(y) + 0.5);
+          ctx.lineTo(6, Math.round(y) + 0.5);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(139,148,158,.9)";
+          ctx.fillText(label, 8, Math.max(9, Math.min(H - 2, y + 3)));
+          wc.strokeStyle = "rgba(60,66,74,.45)";
+          wc.setLineDash([2, 5]);
+          wc.lineWidth = 1;
+          wc.beginPath();
+          wc.moveTo(0, Math.round(y) + 0.5);
+          wc.lineTo(Wv, Math.round(y) + 0.5);
+          wc.stroke();
+          wc.setLineDash([]);
+        });
       }
 
       function renderSpec() {
@@ -5768,7 +6173,11 @@
           const bHi = Math.min(bins - 1, Math.ceil((fvMax / nyq) * bins));
           if (bHi > bLo) {
             const bRange = bHi - bLo;
-            const dBfloor = logMax - specContrast;
+            // Colour top: 0 dBFS (a full-scale sine) when "Spectrogram in
+            // dBFS" is on (the default), so a quiet recording looks quiet;
+            // otherwise the recording's own loudest bin.
+            const dBtop = specFullScale() ? specFullScaleDb(spectrogramData.fftN) : logMax;
+            const dBfloor = dBtop - specContrast;
             const sf = Math.floor((viewStart * sampleRate) / hop);
             const ef = Math.min(
               frames - 1,
@@ -5976,6 +6385,8 @@
 
         // Stretches of voice found by Voice notes (purple).
         if (viewerMode === "preprocess" && typeof vnDrawOverlay === "function") vnDrawOverlay(ctx, tx, W, H);
+        // Spectral selection (pp_spectral_select.js).
+        if (viewerMode === "preprocess" && typeof ssDrawOverlay === "function") ssDrawOverlay(ctx, W, H, src);
 
         // ── Preprocessing time selection ─────────────────────────────────
         // Drawn under the trim handles so trim always reads on top when both
@@ -6320,6 +6731,8 @@
           if (!rawSamples) return;
           const { t, f } = pixToTF(e.offsetX, e.offsetY, src);
           $("cursorInfo").textContent = "t=" + t.toFixed(5) + "s  " + fmtHz(f);
+          // Preprocessing's spectral selection tools take the spectrogram.
+          if (typeof ssMouseMove === "function" && ssMouseMove(e, src)) return;
           if (trimMode) {
             if (trimDrag === "t0" || trimDrag === "t1") {
               // Resizing one edge from its handle; keep t0 < t1 with a small min gap.
@@ -6398,6 +6811,8 @@
             }
             if (ppDrag.moved) {
               const nt = Math.max(0, Math.min(duration, t));
+              // A time selection replaces a spectral one.
+              if (typeof ssClearShapes === "function") ssClearShapes(true);
               ppSel = {
                 t0: Math.min(ppDrag.anchor, nt),
                 t1: Math.max(ppDrag.anchor, nt),
@@ -6421,7 +6836,11 @@
             c.style.cursor = "grabbing";
           }
         });
+        c.addEventListener("dblclick", (e) => {
+          if (typeof ssDblClick === "function") ssDblClick(e, src);
+        });
         c.addEventListener("mouseleave", () => {
+          if (typeof ssMouseLeave === "function") ssMouseLeave();
           $("cursorInfo").textContent = "";
         });
         // A selection drag that leaves the canvas keeps going: without this,
@@ -6485,6 +6904,7 @@
           // whether the pointer actually moved. Reached only when trim mode
           // is off, since that branch returns above.
           if (viewerMode === "preprocess") {
+            if (typeof ssMouseDown === "function" && ssMouseDown(e, src)) return;
             const { t } = pixToTF(e.offsetX, e.offsetY, src);
             // Pressing on an edge resizes the selection: the opposite edge
             // becomes the anchor of an ordinary drag-out.
@@ -6552,6 +6972,7 @@
           }
         });
         c.addEventListener("mouseup", (e) => {
+          if (typeof ssMouseUp === "function" && ssMouseUp(e, src)) return;
           if (trimMode) {
             // A "new" drag that never actually moved was just a click on
             // empty space — restore whatever selection existed before it,
@@ -8419,17 +8840,40 @@
       // every measurement, every export and every plot keep the real
       // frequencies. Duration is preserved by the shift, so the playhead
       // arithmetic below needs no adjustment; only Speed % scales time.
-      function playbackDropPct() {
-        const el = $("playFreqDrop");
-        const v = el ? parseFloat(el.value) : 0;
-        return isFinite(v) && v > 0 && v < 100 ? v : 0;
+      // The playback drop as a "freqdrop" edit object (same shapes as the
+      // Preprocessing edit, see freqDropRatio), or null when it is off or
+      // its fields don't make sense. `quiet` skips the warning, for the
+      // refreshes that run on every audio change rather than on user input.
+      function playbackDropEdit(quiet) {
+        const mode = ($("playFreqDropMode") && $("playFreqDropMode").value) || "off";
+        const warn = (msg) => !quiet && log(msg, "warn");
+        if (mode === "shift") {
+          const kHz = parseFloat($("playFdShift").value);
+          const nyq = sampleRate / 2;
+          if (!isFinite(kHz) || kHz <= 0 || kHz * 1000 >= nyq) {
+            warn(`Playback shift must be above 0 and below ${(nyq / 1000).toFixed(1)} kHz (the Nyquist frequency); playing unshifted.`);
+            return null;
+          }
+          return { type: "freqdrop", mode, shiftHz: kHz * 1000 };
+        }
+        if (mode === "scale") {
+          const from = parseFloat($("playFdFrom").value);
+          const to = parseFloat($("playFdTo").value);
+          if (!isFinite(from) || !isFinite(to) || from <= 0 || to <= 0 || to >= from) {
+            warn("Playback frequency drop: both values must be above 0 kHz, and the second lower than the first; playing unshifted.");
+            return null;
+          }
+          return { type: "freqdrop", mode, fromHz: from * 1000, toHz: to * 1000 };
+        }
+        return null;
       }
 
       // Rendered eagerly whenever the setting or the audio changes, so
-      // startPb() stays synchronous and just picks a buffer.
-      async function refreshPlaybackDropBuffer() {
-        const pct = playbackDropPct();
-        if (!pct || !rawSamples || !rawSamples.length) {
+      // startPb() stays synchronous and just picks a buffer. _pbDropPct
+      // holds a key of the settings baked into _pbBuffer (0 = none).
+      async function refreshPlaybackDropBuffer(quiet = true) {
+        const ed = playbackDropEdit(quiet);
+        if (!ed || !rawSamples || !rawSamples.length) {
           _pbBuffer = null;
           _pbDropPct = 0;
           if (isPlaying) {
@@ -8438,10 +8882,11 @@
           }
           return;
         }
-        if (_pbBuffer && _pbDropPct === pct) return;
+        const key = JSON.stringify(ed) + "@" + sampleRate;
+        if (_pbBuffer && _pbDropPct === key) return;
         await withBusy("Preparing playback…", async () => {
           await busyTick();
-          const shifted = applyFreqDrop(rawSamples, pct);
+          const shifted = applyFreqDropEdit_(rawSamples, sampleRate, ed);
           try {
             if (!audioCtx)
               audioCtx = new (window.AudioContext ||
@@ -8453,7 +8898,7 @@
             );
             buf.copyToChannel(shifted, 0);
             _pbBuffer = buf;
-            _pbDropPct = pct;
+            _pbDropPct = key;
           } catch (e) {
             _pbBuffer = null;
             _pbDropPct = 0;
@@ -8468,7 +8913,10 @@
       }
 
       function onPlayDropChange() {
-        refreshPlaybackDropBuffer();
+        const mode = ($("playFreqDropMode") && $("playFreqDropMode").value) || "off";
+        if ($("playFdScaleRow")) $("playFdScaleRow").style.display = mode === "scale" ? "inline-flex" : "none";
+        if ($("playFdShiftRow")) $("playFdShiftRow").style.display = mode === "shift" ? "inline-flex" : "none";
+        refreshPlaybackDropBuffer(false);
       }
 
       // Playback speed as a fraction of real time, from the "Speed %" box.
@@ -8656,6 +9104,8 @@
             di.value = unit === "ms" ? (d * 1000).toFixed(1) : d.toFixed(3);
           }
         }
+        // Spectral selection readout and the gain fader's scope line.
+        if (typeof ssUpdateUi === "function") ssUpdateUi();
       }
 
       // Typed duration: resizes the selection from its start (the start moves
@@ -8683,6 +9133,7 @@
 
       function clearPpSel() {
         ppSel = null;
+        if (typeof ssClearShapes === "function") ssClearShapes(true);
         updatePpSelReadout();
         render();
       }
@@ -9750,6 +10201,8 @@
         const analyzerOnly = $("analyzerOnlyControls");
         if (analyzerOnly)
           analyzerOnly.style.display = name === "analyzer" ? "contents" : "none";
+        const lvl = $("waveLevelCtl");
+        if (lvl) lvl.style.display = name === "preprocess" ? "inline-flex" : "none";
 
         // Hiding the tool buttons is not enough on its own: activeTool keeps
         // whatever it was (Annotate by default), so without this a drag in

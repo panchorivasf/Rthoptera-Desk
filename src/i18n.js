@@ -26,6 +26,58 @@
 (function () {
   const I18N = {
     es: {
+      "Finds the stretches of the recording where someone speaks (field notes, a spoken locality or date) and marks them in purple on the waveform. Select voice outlines the voice itself on the spectrogram — the time × frequency bins where it rises above the recording's background — so steady insect song in the same stretch is left out. Vanish voice replaces that outline with matched background noise. Everything runs on this computer.": "Encuentra los tramos de la grabación donde alguien habla (notas de campo, una localidad o fecha dichas en voz alta) y los marca en morado en la forma de onda. Seleccionar voz contornea la voz misma en el espectrograma — las celdas de tiempo × frecuencia donde sobresale del fondo de la grabación — de modo que el canto continuo de un insecto en el mismo tramo queda fuera. Desvanecer voz reemplaza ese contorno con ruido de fondo equivalente. Todo se ejecuta en este computador.",
+      "Hand": "Mano",
+      "Anchor to 0 kHz": "Anclar a 0 kHz",
+      "Chosen": "Elegidas",
+      "Hand: choose shapes of the spectral selection to move, delete, or apply gain to": "Mano: elija formas de la selección espectral para moverlas, borrarlas o aplicarles ganancia",
+      "The stroke is only the top edge: the shape always reaches down to 0 kHz. Draw left to right (or right to left) along the top of the sound; moving back erases the stroke.": "El trazo es solo el borde superior: la forma siempre llega hasta 0 kHz. Dibuje de izquierda a derecha (o de derecha a izquierda) por encima del sonido; retroceder borra el trazo.",
+      "Remove the shapes chosen with the Hand tool from the spectral selection (keyboard: Delete).": "Quita de la selección espectral las formas elegidas con la herramienta Mano (teclado: Supr).",
+      "Levels": "Niveles",
+      "Relative": "Relativo",
+      "Scale of the level axis right of the waveform: Relative = the sample value as a fraction of full scale (±1 = 0 dBFS); dBFS = the same in decibels (0 = full scale, −6 = half).": "Escala del eje de niveles a la derecha de la forma de onda: Relativo = el valor de la muestra como fracción de la escala completa (±1 = 0 dBFS); dBFS = lo mismo en decibelios (0 = escala completa, −6 = la mitad).",
+      "Selection": "Selección",
+      "Rect": "Rect.",
+      "Lasso": "Lazo",
+      "Brush": "Pincel",
+      "Curve": "Curva",
+      "Brush size": "Tamaño del pincel",
+      "Gain": "Ganancia",
+      "Apply gain": "Aplicar ganancia",
+      "Absolute level": "Nivel absoluto",
+      "Time selection: drag across the waveform or spectrogram": "Selección de tiempo: arrastre sobre la forma de onda o el espectrograma",
+      "Rectangle on the spectrogram": "Rectángulo en el espectrograma",
+      "Lasso: drag a free-hand outline on the spectrogram": "Lazo: dibuje un contorno a mano alzada en el espectrograma",
+      "Brush: paint on the spectrogram": "Pincel: pinte sobre el espectrograma",
+      "Curve: click points that close into a smooth shape": "Curva: haga clic en puntos que se cierran en una forma suave",
+      "Drag to set the gain; double-click for 0 dB.": "Arrastre para fijar la ganancia; doble clic para 0 dB.",
+      "Set the fader back to 0 dB (the audio is not changed).": "Devuelve el fader a 0 dB (el audio no cambia).",
+      "Time: click the waveform to place the playhead; drag to select a stretch of time. |< and >| step through its edges. The other tools select a region of the spectrogram (time × frequency); Shift adds a shape to the selection. The Gain fader acts on whichever selection there is.": "Tiempo: haga clic en la forma de onda para colocar el cursor de reproducción; arrastre para seleccionar un tramo de tiempo. |< y >| recorren sus bordes. Las demás herramientas seleccionan una región del espectrograma (tiempo × frecuencia); Shift añade una forma a la selección. El fader de Ganancia actúa sobre la selección que haya.",
+      "Raise or lower the level of the spectral selection, else the time selection, else the whole recording. Each Apply is one edit; Undo Edit takes it back. Time selections get 3 ms ramps at their edges so the change doesn't click.": "Sube o baja el nivel de la selección espectral, o de la selección de tiempo, o de toda la grabación. Cada Aplicar es una edición; Deshacer edición la revierte. Las selecciones de tiempo llevan rampas de 3 ms en sus bordes para que el cambio no produzca clics.",
+      "On (default): the waveform's full height is 0 dBFS and the spectrogram's brightest colour is a full-scale tone, so a quiet recording looks quiet and level changes show. Off: both are stretched to the recording's own loudest point.": "Activado (por defecto): la altura completa de la forma de onda es 0 dBFS y el color más brillante del espectrograma es un tono a escala completa, así que una grabación suave se ve suave y los cambios de nivel se notan. Desactivado: ambos se estiran al punto más fuerte de la grabación.",
+      "Lower every frequency for LISTENING only — the stored audio, measurements, exports and plots are untouched. Unlike Speed, this keeps the tempo. Scale moves one frequency to another (harmonics keep their ratios); Shift subtracts the same kHz from every frequency and removes what lies below it.": "Baja todas las frecuencias solo para ESCUCHAR — el audio guardado, las mediciones, las exportaciones y los gráficos no cambian. A diferencia de Velocidad, mantiene el tempo. Escalar lleva una frecuencia a otra (los armónicos conservan sus proporciones); Desplazar resta los mismos kHz a todas las frecuencias y elimina lo que queda por debajo.",
+      "Off": "Apagado",
+      "Scale": "Escalar",
+      "Shift": "Desplazar",
+      "Lowers every frequency while keeping the duration the same. Scale multiplies: moving 40 kHz to 30 kHz also moves 8 kHz to 6 kHz, so harmonics keep their ratios. Shift subtracts: a 10 kHz shift moves 40 kHz to 30 kHz and 18 kHz to 8 kHz, like a heterodyne bat detector; content below the shift is removed.": "Baja todas las frecuencias manteniendo la duración. Escalar multiplica: llevar 40 kHz a 30 kHz también lleva 8 kHz a 6 kHz, así que los armónicos conservan sus proporciones. Desplazar resta: un desplazamiento de 10 kHz lleva 40 kHz a 30 kHz y 18 kHz a 8 kHz, como un detector de murciélagos heterodino; el contenido por debajo del desplazamiento se elimina.",
+      "Scale (×, keeps ratios)": "Escalar (×, conserva proporciones)",
+      "Shift (− kHz)": "Desplazar (− kHz)",
+      "Move": "Mover",
+      "Down by": "Bajar",
+      "A frequency in the recording (kHz), e.g. the song's peak.": "Una frecuencia de la grabación (kHz), p. ej. el pico del canto.",
+      "Where that frequency should end up (kHz). Every other frequency is scaled by the same factor.": "Dónde debe quedar esa frecuencia (kHz). Todas las demás se escalan por el mismo factor.",
+      "Subtracted from every frequency (kHz). Content below this is removed.": "Se resta de todas las frecuencias (kHz). El contenido por debajo se elimina.",
+      "➕ Add checked": "➕ Añadir marcados",
+      "1 Checked audio": "1 Audio marcado",
+      "Check recordings in the Loaded Audio panel on the left, then add them as traces.": "Marque grabaciones en el panel de Audio Cargado de la izquierda y luego añádalas como trazas.",
+      "Shows the active recording in the Loaded Audio panel on the left — click another there to switch.": "Muestra la grabación activa en el panel de Audio Cargado de la izquierda — haga clic en otra allí para cambiarla.",
+      "Load the active recording into this tab?": "¿Cargar la grabación activa en esta pestaña?",
+      "Its zoom panels and labels will be lost.": "Se perderán sus paneles de zoom y etiquetas.",
+      "Its brushed selections will be lost.": "Se perderán sus tramos seleccionados.",
+      "No audio loaded yet.": "Aún no hay audio cargado.",
+      "Click a recording in the Loaded Audio panel to plot it.": "Haga clic en una grabación del panel de Audio Cargado para graficarla.",
+      "Load active recording": "Cargar grabación activa",
+      "Check recordings in the Loaded Audio panel, then add them.": "Marque grabaciones en el panel de Audio Cargado y luego añádalas.",
       // Recording metadata: From Rthoptera Field
       "From Rthoptera Field": "De Rthoptera Field",
       "Country code (ISO3)": "Código de país (ISO3)",
@@ -157,7 +209,6 @@
       "Selection tables": "Tablas de selecciones",
       "Classes": "Clases",
       "Import tables…": "Importar tablas…",
-      "1 Loaded audio": "1 Audio cargado",
       "2 Merge list — top plays first": "2 Lista de combinación — el primero suena primero",
       "3 Result": "3 Resultado",
       "Loaded Audio": "Audio Cargado",
@@ -200,7 +251,6 @@
       "✚ Add selection": "✚ Añadir selección",
       "Add ▸": "Añadir ▸",
       "⇄ Merge": "⇄ Combinar",
-      "➕ Add selected": "➕ Añadir seleccionados",
       "Apply style": "Aplicar estilo",
       "🖼 Draw": "🖼 Dibujar",
       "⚙ Analyze": "⚙ Analizar",
@@ -210,28 +260,20 @@
       // ── Panel descriptions / explanations ──
       "Edits apply to the active recording for both Temporal and Spectral analysis. Click \"Trim…\" then drag the two handles on the waveform/spectrogram below to choose the region to keep.":
         "Las ediciones se aplican a la grabación activa tanto para el Análisis Temporal como el Espectral. Haga clic en «Recortar…» y luego arrastre las dos asas en la forma de onda/espectrograma de abajo para elegir la región a conservar.",
-      "Click the waveform to place the playhead; drag to select a stretch of time. |< and >| step through its edges.":
-        "Haga clic en la forma de onda para colocar el cabezal de reproducción; arrastre para seleccionar un tramo de tiempo. |< y >| recorren sus bordes.",
       "Drag out a region on the waveform/spectrogram below to select it, drag the middle of a selection to move it, or drag either edge to resize.":
         "Arrastre para marcar una región en la forma de onda/espectrograma de abajo y seleccionarla, arrastre el centro de una selección para moverla, o arrastre cualquiera de los bordes para redimensionarla.",
-      "Scales every frequency down by this percentage while keeping the duration the same — 25% moves a 40 kHz peak to 30 kHz over the same 3 s.":
-        "Reduce cada frecuencia en este porcentaje manteniendo la misma duración — un 25% mueve un pico de 40 kHz a 30 kHz en los mismos 3 s.",
       "Lowers the sample rate (and with it, the Nyquist limit — everything above it is gone for good). An anti-aliasing filter runs first so content above the new Nyquist is removed rather than folded back down into the passband.":
         "Reduce la tasa de muestreo (y con ella, el límite de Nyquist — todo lo que esté por encima desaparece definitivamente). Primero se aplica un filtro antialiasing para eliminar el contenido por encima del nuevo Nyquist en lugar de que se pliegue de vuelta a la banda de paso.",
       "\"Save edited files\" writes each checked entry to a folder you pick (defaults to wherever the last import came from) as <original name>_<edit suffix>.wav — e.g. a 1kHz high-pass + normalize becomes \"call_1hpf_n0.wav\".":
         "«Guardar archivos editados» escribe cada entrada marcada en una carpeta que usted elija (por defecto, de donde vino la última importación) como <nombre original>_<sufijo de edición>.wav — p. ej., un paso alto de 1kHz + normalización se convierte en «call_1hpf_n0.wav».",
       "Frequency resolution of the spectral measurements. Nothing here affects envelope peak detection or grouping. Hold these constant to compare recordings — stated in Hz, they mean the same thing at any sample rate.":
         "Resolución de frecuencia de las mediciones espectrales. Nada aquí afecta la detección o agrupación de picos de envolvente. Mantenga estos valores constantes para comparar grabaciones — expresados en Hz, significan lo mismo a cualquier tasa de muestreo.",
-      "Use the 📂 Audio button in the top bar to import files (you can select several at once) — they land in the Loaded Audio panel and here, ready to add as traces.":
-        "Use el botón 📂 Audio en la barra superior para importar archivos (puede seleccionar varios a la vez) — aparecen en el panel de Audio Cargado y aquí, listos para añadir como trazas.",
       "Time axis defaults to the longest wave plus the buffer, until you edit it by hand.":
         "El eje de tiempo toma por defecto la onda más larga más el margen, hasta que lo edite manualmente.",
       "\"Thickness\"/\"Color\" also restyle a selected scale bar's line.":
         "«Grosor»/«Color» también reestilizan la línea de una barra de escala seleccionada.",
       "Click a label to select it — Shift/Ctrl-click to add more, or drag a rectangle over empty space (Shift adds, Ctrl toggles). Drag or use arrow keys to move the selection. Double-click to edit text. Renaming labels in the plot does not rename the waves on the left.":
         "Haga clic en una etiqueta para seleccionarla — Shift/Ctrl-clic para añadir más, o arrastre un rectángulo sobre espacio vacío (Shift añade, Ctrl alterna). Arrastre o use las flechas para mover la selección. Doble clic para editar el texto. Renombrar etiquetas en el gráfico no renombra las ondas de la izquierda.",
-      "Use the 📂 Audio button in the top bar to import files. Pick one below to zoom into.":
-        "Use el botón 📂 Audio en la barra superior para importar archivos. Elija uno abajo para hacer zoom.",
       "Click a scale bar in the figure to select it, then Set. A length longer than its panel is capped at the panel's span.":
         "Haga clic en una barra de escala en la figura para seleccionarla, luego Fijar. Una longitud mayor que su panel se limita a la extensión del panel.",
       "Drag across any panel to open that slice below it. Shift/Ctrl-drag selects labels instead of zooming.":
@@ -242,8 +284,6 @@
         "Guarda solo los ajustes de esta barra lateral — los rangos de paneles, el texto de las etiquetas y las posiciones arrastradas pertenecen a la grabación, no al ajuste predefinido.",
       "Click a label to select it — Shift/Ctrl-click to add more, or Shift/Ctrl-drag over a panel to marquee-select labels. Drag or use arrow keys to move the selection. Double-click to edit text.":
         "Haga clic en una etiqueta para seleccionarla — Shift/Ctrl-clic para añadir más, o Shift/Ctrl-arrastre sobre un panel para seleccionar etiquetas con un marco. Arrastre o use las flechas para mover la selección. Doble clic para editar el texto.",
-      "Use the 📂 Audio button in the top bar to import files, then pick one below.":
-        "Use el botón 📂 Audio en la barra superior para importar archivos, luego elija uno abajo.",
       "FRB/FRT/FFT changes need a re-Analyze. The FRPT and every style control below redraw on the spot.":
         "Los cambios en FRB/FRT/FFT requieren volver a Analizar. El FRPT y cada control de estilo de abajo se redibujan al instante.",
       "Time resolution is the spectrogram's, not the oscillogram's — that is inherent to the method.":
@@ -292,8 +332,6 @@
         "Corte de paso bajo en Hz (elimina el contenido por encima). Por defecto, la frecuencia de Nyquist.",
       "Remove the bandpass filter.":
         "Eliminar el filtro de paso de banda.",
-      "Percentage to lower every frequency by. 50% halves them; 0 and 100 are not valid.":
-        "Porcentaje en que se reducirá cada frecuencia. 50% las reduce a la mitad; 0 y 100 no son válidos.",
       "Remove the frequency drop.":
         "Eliminar la reducción de frecuencia.",
       "Only rates below the current sample rate are offered — this reduces resolution, it never increases it.":
@@ -324,8 +362,6 @@
         "Saltar al siguiente borde de selección (asas de recorte, o límites de anotación)",
       "Playback speed as a percentage of real time, from 1 to 400. Slowing down also lowers the pitch, which brings ultrasonic song into hearing range: 1% plays a 120 kHz carrier at about 1.2 kHz. Note that it stretches the recording by the same factor, so 1% takes 100x as long to play. To lower the pitch WITHOUT stretching time, use Freq drop instead.":
         "Velocidad de reproducción como porcentaje del tiempo real, de 1 a 400. Reducir la velocidad también baja el tono, lo que trae el canto ultrasónico al rango audible: 1% reproduce una portadora de 120 kHz a unos 1.2 kHz. Tenga en cuenta que esto estira la grabación por el mismo factor, así que 1% tarda 100 veces más en reproducirse. Para bajar el tono SIN estirar el tiempo, use Reducir frecuencia en su lugar.",
-      "Lower every frequency by this percentage for LISTENING only — the stored audio, measurements, exports and plots are untouched. Unlike Speed, this keeps the tempo: 0 = off.":
-        "Baja cada frecuencia en este porcentaje solo para ESCUCHAR — el audio almacenado, las mediciones, las exportaciones y los gráficos no se ven afectados. A diferencia de Velocidad, esto mantiene el tempo: 0 = desactivado.",
       "Select/Seek (S)":
         "Seleccionar/Buscar (S)",
       "Draw selection (A)":
@@ -578,6 +614,58 @@
         "Añadir solo al panel de Audio Cargado — nada se escribe en el disco.",
     },
     it: {
+      "Finds the stretches of the recording where someone speaks (field notes, a spoken locality or date) and marks them in purple on the waveform. Select voice outlines the voice itself on the spectrogram — the time × frequency bins where it rises above the recording's background — so steady insect song in the same stretch is left out. Vanish voice replaces that outline with matched background noise. Everything runs on this computer.": "Trova i tratti della registrazione in cui qualcuno parla (note di campo, una località o una data dette a voce) e li segna in viola sulla forma d'onda. Seleziona voce contorna la voce stessa sullo spettrogramma — le celle di tempo × frequenza in cui emerge dal fondo della registrazione — così il canto continuo di un insetto nello stesso tratto resta fuori. Fai svanire la voce sostituisce quel contorno con rumore di fondo equivalente. Tutto avviene su questo computer.",
+      "Hand": "Mano",
+      "Anchor to 0 kHz": "Ancora a 0 kHz",
+      "Chosen": "Scelte",
+      "Hand: choose shapes of the spectral selection to move, delete, or apply gain to": "Mano: scegli forme della selezione spettrale da spostare, eliminare o a cui applicare il guadagno",
+      "The stroke is only the top edge: the shape always reaches down to 0 kHz. Draw left to right (or right to left) along the top of the sound; moving back erases the stroke.": "Il tratto è solo il bordo superiore: la forma arriva sempre fino a 0 kHz. Disegna da sinistra a destra (o da destra a sinistra) lungo la parte alta del suono; tornare indietro cancella il tratto.",
+      "Remove the shapes chosen with the Hand tool from the spectral selection (keyboard: Delete).": "Rimuove dalla selezione spettrale le forme scelte con lo strumento Mano (tastiera: Canc).",
+      "Levels": "Livelli",
+      "Relative": "Relativo",
+      "Scale of the level axis right of the waveform: Relative = the sample value as a fraction of full scale (±1 = 0 dBFS); dBFS = the same in decibels (0 = full scale, −6 = half).": "Scala dell'asse dei livelli a destra della forma d'onda: Relativo = il valore del campione come frazione del fondo scala (±1 = 0 dBFS); dBFS = lo stesso in decibel (0 = fondo scala, −6 = metà).",
+      "Selection": "Selezione",
+      "Rect": "Rett.",
+      "Lasso": "Lazo",
+      "Brush": "Pennello",
+      "Curve": "Curva",
+      "Brush size": "Dimensione pennello",
+      "Gain": "Guadagno",
+      "Apply gain": "Applica guadagno",
+      "Absolute level": "Livello assoluto",
+      "Time selection: drag across the waveform or spectrogram": "Selezione temporale: trascina sulla forma d'onda o sullo spettrogramma",
+      "Rectangle on the spectrogram": "Rettangolo sullo spettrogramma",
+      "Lasso: drag a free-hand outline on the spectrogram": "Lazo: traccia un contorno a mano libera sullo spettrogramma",
+      "Brush: paint on the spectrogram": "Pennello: dipingi sullo spettrogramma",
+      "Curve: click points that close into a smooth shape": "Curva: fai clic su punti che si chiudono in una forma morbida",
+      "Drag to set the gain; double-click for 0 dB.": "Trascina per impostare il guadagno; doppio clic per 0 dB.",
+      "Set the fader back to 0 dB (the audio is not changed).": "Riporta il fader a 0 dB (l'audio non cambia).",
+      "Time: click the waveform to place the playhead; drag to select a stretch of time. |< and >| step through its edges. The other tools select a region of the spectrogram (time × frequency); Shift adds a shape to the selection. The Gain fader acts on whichever selection there is.": "Tempo: fai clic sulla forma d'onda per posizionare la testina; trascina per selezionare un tratto di tempo. |< e >| scorrono i suoi bordi. Gli altri strumenti selezionano una regione dello spettrogramma (tempo × frequenza); Shift aggiunge una forma alla selezione. Il fader Guadagno agisce sulla selezione presente.",
+      "Raise or lower the level of the spectral selection, else the time selection, else the whole recording. Each Apply is one edit; Undo Edit takes it back. Time selections get 3 ms ramps at their edges so the change doesn't click.": "Alza o abbassa il livello della selezione spettrale, altrimenti della selezione temporale, altrimenti dell'intera registrazione. Ogni Applica è una modifica; Annulla modifica la ripristina. Le selezioni temporali hanno rampe di 3 ms ai bordi perché il cambiamento non produca clic.",
+      "On (default): the waveform's full height is 0 dBFS and the spectrogram's brightest colour is a full-scale tone, so a quiet recording looks quiet and level changes show. Off: both are stretched to the recording's own loudest point.": "Attivo (predefinito): l'altezza piena della forma d'onda è 0 dBFS e il colore più brillante dello spettrogramma è un tono a fondo scala, quindi una registrazione debole appare debole e i cambi di livello si vedono. Disattivo: entrambi sono adattati al punto più forte della registrazione.",
+      "Lower every frequency for LISTENING only — the stored audio, measurements, exports and plots are untouched. Unlike Speed, this keeps the tempo. Scale moves one frequency to another (harmonics keep their ratios); Shift subtracts the same kHz from every frequency and removes what lies below it.": "Abbassa tutte le frequenze solo per l'ASCOLTO — l'audio salvato, le misure, le esportazioni e i grafici non cambiano. A differenza di Velocità, mantiene il tempo. Scala porta una frequenza su un'altra (le armoniche mantengono i rapporti); Sposta sottrae gli stessi kHz da ogni frequenza e rimuove ciò che sta sotto.",
+      "Off": "Spento",
+      "Scale": "Scala",
+      "Shift": "Sposta",
+      "Lowers every frequency while keeping the duration the same. Scale multiplies: moving 40 kHz to 30 kHz also moves 8 kHz to 6 kHz, so harmonics keep their ratios. Shift subtracts: a 10 kHz shift moves 40 kHz to 30 kHz and 18 kHz to 8 kHz, like a heterodyne bat detector; content below the shift is removed.": "Abbassa tutte le frequenze mantenendo la durata. Scala moltiplica: portare 40 kHz a 30 kHz porta anche 8 kHz a 6 kHz, quindi le armoniche mantengono i loro rapporti. Sposta sottrae: uno spostamento di 10 kHz porta 40 kHz a 30 kHz e 18 kHz a 8 kHz, come un bat detector a eterodina; il contenuto sotto lo spostamento viene rimosso.",
+      "Scale (×, keeps ratios)": "Scala (×, mantiene i rapporti)",
+      "Shift (− kHz)": "Sposta (− kHz)",
+      "Move": "Porta",
+      "Down by": "Abbassa di",
+      "A frequency in the recording (kHz), e.g. the song's peak.": "Una frequenza della registrazione (kHz), ad es. il picco del canto.",
+      "Where that frequency should end up (kHz). Every other frequency is scaled by the same factor.": "Dove deve finire quella frequenza (kHz). Tutte le altre sono scalate dello stesso fattore.",
+      "Subtracted from every frequency (kHz). Content below this is removed.": "Sottratto da ogni frequenza (kHz). Il contenuto al di sotto viene rimosso.",
+      "➕ Add checked": "➕ Aggiungi spuntati",
+      "1 Checked audio": "1 Audio spuntato",
+      "Check recordings in the Loaded Audio panel on the left, then add them as traces.": "Spunta le registrazioni nel pannello Audio Caricato a sinistra, poi aggiungile come tracce.",
+      "Shows the active recording in the Loaded Audio panel on the left — click another there to switch.": "Mostra la registrazione attiva nel pannello Audio Caricato a sinistra — fai clic su un'altra lì per cambiarla.",
+      "Load the active recording into this tab?": "Caricare la registrazione attiva in questa scheda?",
+      "Its zoom panels and labels will be lost.": "I suoi pannelli di zoom e le etichette andranno persi.",
+      "Its brushed selections will be lost.": "I suoi tratti selezionati andranno persi.",
+      "No audio loaded yet.": "Nessun audio caricato.",
+      "Click a recording in the Loaded Audio panel to plot it.": "Fai clic su una registrazione nel pannello Audio Caricato per tracciarla.",
+      "Load active recording": "Carica la registrazione attiva",
+      "Check recordings in the Loaded Audio panel, then add them.": "Spunta le registrazioni nel pannello Audio Caricato, poi aggiungile.",
       // Recording metadata: From Rthoptera Field
       "From Rthoptera Field": "Da Rthoptera Field",
       "Country code (ISO3)": "Codice paese (ISO3)",
@@ -705,7 +793,6 @@
       "Selection tables": "Tabelle di selezioni",
       "Classes": "Classi",
       "Import tables…": "Importa tabelle…",
-      "1 Loaded audio": "1 Audio caricato",
       "2 Merge list — top plays first": "2 Elenco di unione — il primo viene riprodotto per primo",
       "3 Result": "3 Risultato",
       "Loaded Audio": "Audio Caricato",
@@ -747,7 +834,6 @@
       "✚ Add selection": "✚ Aggiungi selezione",
       "Add ▸": "Aggiungi ▸",
       "⇄ Merge": "⇄ Unisci",
-      "➕ Add selected": "➕ Aggiungi selezionati",
       "Apply style": "Applica stile",
       "🖼 Draw": "🖼 Disegna",
       "⚙ Analyze": "⚙ Analizza",
@@ -757,28 +843,20 @@
       // ── Panel descriptions / explanations ──
       "Edits apply to the active recording for both Temporal and Spectral analysis. Click \"Trim…\" then drag the two handles on the waveform/spectrogram below to choose the region to keep.":
         "Le modifiche si applicano alla registrazione attiva sia per l'Analisi Temporale che per quella Spettrale. Fai clic su «Taglia…» e poi trascina le due maniglie sulla forma d'onda/spettrogramma qui sotto per scegliere la regione da conservare.",
-      "Click the waveform to place the playhead; drag to select a stretch of time. |< and >| step through its edges.":
-        "Fai clic sulla forma d'onda per posizionare il cursore di riproduzione; trascina per selezionare un intervallo di tempo. |< e >| scorrono i suoi bordi.",
       "Drag out a region on the waveform/spectrogram below to select it, drag the middle of a selection to move it, or drag either edge to resize.":
         "Trascina per delimitare una regione sulla forma d'onda/spettrogramma qui sotto e selezionarla, trascina il centro di una selezione per spostarla, o trascina uno dei bordi per ridimensionarla.",
-      "Scales every frequency down by this percentage while keeping the duration the same — 25% moves a 40 kHz peak to 30 kHz over the same 3 s.":
-        "Riduce ogni frequenza di questa percentuale mantenendo invariata la durata — il 25% sposta un picco di 40 kHz a 30 kHz negli stessi 3 s.",
       "Lowers the sample rate (and with it, the Nyquist limit — everything above it is gone for good). An anti-aliasing filter runs first so content above the new Nyquist is removed rather than folded back down into the passband.":
         "Riduce la frequenza di campionamento (e con essa il limite di Nyquist — tutto ciò che sta sopra scompare definitivamente). Viene prima applicato un filtro anti-aliasing per rimuovere il contenuto sopra il nuovo Nyquist invece di farlo ripiegare nella banda passante.",
       "\"Save edited files\" writes each checked entry to a folder you pick (defaults to wherever the last import came from) as <original name>_<edit suffix>.wav — e.g. a 1kHz high-pass + normalize becomes \"call_1hpf_n0.wav\".":
         "«Salva file modificati» scrive ogni voce selezionata in una cartella a scelta (predefinita: da dove proviene l'ultima importazione) come <nome originale>_<suffisso di modifica>.wav — ad es. un passa-alto a 1kHz + normalizzazione diventa «call_1hpf_n0.wav».",
       "Frequency resolution of the spectral measurements. Nothing here affects envelope peak detection or grouping. Hold these constant to compare recordings — stated in Hz, they mean the same thing at any sample rate.":
         "Risoluzione in frequenza delle misurazioni spettrali. Nulla qui influisce sul rilevamento o raggruppamento dei picchi di inviluppo. Mantieni questi valori costanti per confrontare le registrazioni — espressi in Hz, significano la stessa cosa a qualsiasi frequenza di campionamento.",
-      "Use the 📂 Audio button in the top bar to import files (you can select several at once) — they land in the Loaded Audio panel and here, ready to add as traces.":
-        "Usa il pulsante 📂 Audio nella barra superiore per importare i file (puoi selezionarne più di uno alla volta) — compaiono nel pannello Audio Caricato e qui, pronti per essere aggiunti come tracce.",
       "Time axis defaults to the longest wave plus the buffer, until you edit it by hand.":
         "L'asse del tempo assume come predefinito l'onda più lunga più il margine, finché non lo modifichi manualmente.",
       "\"Thickness\"/\"Color\" also restyle a selected scale bar's line.":
         "«Spessore»/«Colore» restilizzano anche la linea di una barra di scala selezionata.",
       "Click a label to select it — Shift/Ctrl-click to add more, or drag a rectangle over empty space (Shift adds, Ctrl toggles). Drag or use arrow keys to move the selection. Double-click to edit text. Renaming labels in the plot does not rename the waves on the left.":
         "Fai clic su un'etichetta per selezionarla — Shift/Ctrl-clic per aggiungerne altre, o trascina un rettangolo sullo spazio vuoto (Shift aggiunge, Ctrl alterna). Trascina o usa le frecce per spostare la selezione. Doppio clic per modificare il testo. Rinominare le etichette nel grafico non rinomina le onde a sinistra.",
-      "Use the 📂 Audio button in the top bar to import files. Pick one below to zoom into.":
-        "Usa il pulsante 📂 Audio nella barra superiore per importare i file. Scegline uno qui sotto su cui eseguire lo zoom.",
       "Click a scale bar in the figure to select it, then Set. A length longer than its panel is capped at the panel's span.":
         "Fai clic su una barra di scala nella figura per selezionarla, poi Imposta. Una lunghezza maggiore del pannello viene limitata all'estensione del pannello.",
       "Drag across any panel to open that slice below it. Shift/Ctrl-drag selects labels instead of zooming.":
@@ -789,8 +867,6 @@
         "Salva solo le impostazioni di questa barra laterale — gli intervalli dei pannelli, il testo delle etichette e le posizioni trascinate appartengono alla registrazione, non alla preimpostazione.",
       "Click a label to select it — Shift/Ctrl-click to add more, or Shift/Ctrl-drag over a panel to marquee-select labels. Drag or use arrow keys to move the selection. Double-click to edit text.":
         "Fai clic su un'etichetta per selezionarla — Shift/Ctrl-clic per aggiungerne altre, o Shift/Ctrl-trascinamento su un pannello per selezionare etichette con un riquadro. Trascina o usa le frecce per spostare la selezione. Doppio clic per modificare il testo.",
-      "Use the 📂 Audio button in the top bar to import files, then pick one below.":
-        "Usa il pulsante 📂 Audio nella barra superiore per importare i file, poi scegline uno qui sotto.",
       "FRB/FRT/FFT changes need a re-Analyze. The FRPT and every style control below redraw on the spot.":
         "Le modifiche a FRB/FRT/FFT richiedono di rieseguire Analizza. Il FRPT e ogni controllo di stile qui sotto si ridisegnano all'istante.",
       "Time resolution is the spectrogram's, not the oscillogram's — that is inherent to the method.":
@@ -839,8 +915,6 @@
         "Taglio passa-basso in Hz (rimuove il contenuto superiore). Predefinito sulla frequenza di Nyquist.",
       "Remove the bandpass filter.":
         "Rimuovi il filtro passa-banda.",
-      "Percentage to lower every frequency by. 50% halves them; 0 and 100 are not valid.":
-        "Percentuale di riduzione di ogni frequenza. Il 50% le dimezza; 0 e 100 non sono validi.",
       "Remove the frequency drop.":
         "Rimuovi la riduzione di frequenza.",
       "Only rates below the current sample rate are offered — this reduces resolution, it never increases it.":
@@ -871,8 +945,6 @@
         "Vai al bordo di selezione successivo (maniglie di taglio, o limiti di annotazione)",
       "Playback speed as a percentage of real time, from 1 to 400. Slowing down also lowers the pitch, which brings ultrasonic song into hearing range: 1% plays a 120 kHz carrier at about 1.2 kHz. Note that it stretches the recording by the same factor, so 1% takes 100x as long to play. To lower the pitch WITHOUT stretching time, use Freq drop instead.":
         "Velocità di riproduzione come percentuale del tempo reale, da 1 a 400. Rallentare abbassa anche il tono, portando il canto ultrasonico nel campo udibile: l'1% riproduce una portante di 120 kHz a circa 1,2 kHz. Nota che questo allunga la registrazione dello stesso fattore, quindi l'1% impiega 100 volte più tempo per essere riprodotto. Per abbassare il tono SENZA allungare il tempo, usa invece Riduci frequenza.",
-      "Lower every frequency by this percentage for LISTENING only — the stored audio, measurements, exports and plots are untouched. Unlike Speed, this keeps the tempo: 0 = off.":
-        "Abbassa ogni frequenza di questa percentuale solo per l'ASCOLTO — l'audio memorizzato, le misurazioni, le esportazioni e i grafici restano invariati. A differenza di Velocità, questo mantiene il tempo: 0 = disattivato.",
       "Select/Seek (S)":
         "Seleziona/Cerca (S)",
       "Draw selection (A)":
@@ -1125,6 +1197,58 @@
         "Aggiungi solo al pannello Audio Caricato — nulla viene scritto su disco.",
     },
     pt: {
+      "Finds the stretches of the recording where someone speaks (field notes, a spoken locality or date) and marks them in purple on the waveform. Select voice outlines the voice itself on the spectrogram — the time × frequency bins where it rises above the recording's background — so steady insect song in the same stretch is left out. Vanish voice replaces that outline with matched background noise. Everything runs on this computer.": "Encontra os trechos da gravação em que alguém fala (notas de campo, uma localidade ou data ditas em voz alta) e os marca em roxo na forma de onda. Selecionar voz contorna a própria voz no espectrograma — as células de tempo × frequência em que ela se destaca do fundo da gravação — de modo que o canto contínuo de um inseto no mesmo trecho fica de fora. Desvanecer voz substitui esse contorno por ruído de fundo equivalente. Tudo roda neste computador.",
+      "Hand": "Mão",
+      "Anchor to 0 kHz": "Ancorar em 0 kHz",
+      "Chosen": "Escolhidas",
+      "Hand: choose shapes of the spectral selection to move, delete, or apply gain to": "Mão: escolha formas da seleção espectral para mover, apagar ou aplicar ganho",
+      "The stroke is only the top edge: the shape always reaches down to 0 kHz. Draw left to right (or right to left) along the top of the sound; moving back erases the stroke.": "O traço é só a borda superior: a forma sempre desce até 0 kHz. Desenhe da esquerda para a direita (ou da direita para a esquerda) ao longo do topo do som; voltar apaga o traço.",
+      "Remove the shapes chosen with the Hand tool from the spectral selection (keyboard: Delete).": "Remove da seleção espectral as formas escolhidas com a ferramenta Mão (teclado: Delete).",
+      "Levels": "Níveis",
+      "Relative": "Relativo",
+      "Scale of the level axis right of the waveform: Relative = the sample value as a fraction of full scale (±1 = 0 dBFS); dBFS = the same in decibels (0 = full scale, −6 = half).": "Escala do eixo de níveis à direita da forma de onda: Relativo = o valor da amostra como fração da escala completa (±1 = 0 dBFS); dBFS = o mesmo em decibéis (0 = escala completa, −6 = metade).",
+      "Selection": "Seleção",
+      "Rect": "Ret.",
+      "Lasso": "Laço",
+      "Brush": "Pincel",
+      "Curve": "Curva",
+      "Brush size": "Tamanho do pincel",
+      "Gain": "Ganho",
+      "Apply gain": "Aplicar ganho",
+      "Absolute level": "Nível absoluto",
+      "Time selection: drag across the waveform or spectrogram": "Seleção de tempo: arraste sobre a forma de onda ou o espectrograma",
+      "Rectangle on the spectrogram": "Retângulo no espectrograma",
+      "Lasso: drag a free-hand outline on the spectrogram": "Laço: desenhe um contorno à mão livre no espectrograma",
+      "Brush: paint on the spectrogram": "Pincel: pinte sobre o espectrograma",
+      "Curve: click points that close into a smooth shape": "Curva: clique em pontos que se fecham numa forma suave",
+      "Drag to set the gain; double-click for 0 dB.": "Arraste para definir o ganho; clique duplo para 0 dB.",
+      "Set the fader back to 0 dB (the audio is not changed).": "Volta o fader a 0 dB (o áudio não muda).",
+      "Time: click the waveform to place the playhead; drag to select a stretch of time. |< and >| step through its edges. The other tools select a region of the spectrogram (time × frequency); Shift adds a shape to the selection. The Gain fader acts on whichever selection there is.": "Tempo: clique na forma de onda para posicionar o cursor de reprodução; arraste para selecionar um trecho de tempo. |< e >| percorrem as suas bordas. As outras ferramentas selecionam uma região do espectrograma (tempo × frequência); Shift adiciona uma forma à seleção. O fader de Ganho atua sobre a seleção que houver.",
+      "Raise or lower the level of the spectral selection, else the time selection, else the whole recording. Each Apply is one edit; Undo Edit takes it back. Time selections get 3 ms ramps at their edges so the change doesn't click.": "Aumenta ou diminui o nível da seleção espectral, senão da seleção de tempo, senão da gravação inteira. Cada Aplicar é uma edição; Desfazer edição a reverte. As seleções de tempo têm rampas de 3 ms nas bordas para que a mudança não produza cliques.",
+      "On (default): the waveform's full height is 0 dBFS and the spectrogram's brightest colour is a full-scale tone, so a quiet recording looks quiet and level changes show. Off: both are stretched to the recording's own loudest point.": "Ativado (padrão): a altura total da forma de onda é 0 dBFS e a cor mais brilhante do espectrograma é um tom em escala completa, então uma gravação fraca parece fraca e as mudanças de nível aparecem. Desativado: ambos são esticados até o ponto mais forte da gravação.",
+      "Lower every frequency for LISTENING only — the stored audio, measurements, exports and plots are untouched. Unlike Speed, this keeps the tempo. Scale moves one frequency to another (harmonics keep their ratios); Shift subtracts the same kHz from every frequency and removes what lies below it.": "Abaixa todas as frequências apenas para OUVIR — o áudio armazenado, as medições, as exportações e os gráficos não mudam. Ao contrário de Velocidade, mantém o andamento. Escalar leva uma frequência a outra (os harmônicos mantêm suas proporções); Deslocar subtrai os mesmos kHz de todas as frequências e remove o que fica abaixo.",
+      "Off": "Desligado",
+      "Scale": "Escala",
+      "Shift": "Deslocar",
+      "Lowers every frequency while keeping the duration the same. Scale multiplies: moving 40 kHz to 30 kHz also moves 8 kHz to 6 kHz, so harmonics keep their ratios. Shift subtracts: a 10 kHz shift moves 40 kHz to 30 kHz and 18 kHz to 8 kHz, like a heterodyne bat detector; content below the shift is removed.": "Abaixa todas as frequências mantendo a duração. Escalar multiplica: levar 40 kHz a 30 kHz também leva 8 kHz a 6 kHz, então os harmônicos mantêm suas proporções. Deslocar subtrai: um deslocamento de 10 kHz leva 40 kHz a 30 kHz e 18 kHz a 8 kHz, como um detector de morcegos heteródino; o conteúdo abaixo do deslocamento é removido.",
+      "Scale (×, keeps ratios)": "Escalar (×, mantém proporções)",
+      "Shift (− kHz)": "Deslocar (− kHz)",
+      "Move": "Levar",
+      "Down by": "Abaixar",
+      "A frequency in the recording (kHz), e.g. the song's peak.": "Uma frequência da gravação (kHz), p. ex. o pico do canto.",
+      "Where that frequency should end up (kHz). Every other frequency is scaled by the same factor.": "Onde essa frequência deve ficar (kHz). Todas as outras são escaladas pelo mesmo fator.",
+      "Subtracted from every frequency (kHz). Content below this is removed.": "Subtraído de todas as frequências (kHz). O conteúdo abaixo disso é removido.",
+      "➕ Add checked": "➕ Adicionar marcados",
+      "1 Checked audio": "1 Áudio marcado",
+      "Check recordings in the Loaded Audio panel on the left, then add them as traces.": "Marque gravações no painel Áudio Carregado à esquerda e depois adicione-as como traços.",
+      "Shows the active recording in the Loaded Audio panel on the left — click another there to switch.": "Mostra a gravação ativa no painel Áudio Carregado à esquerda — clique em outra ali para trocar.",
+      "Load the active recording into this tab?": "Carregar a gravação ativa nesta aba?",
+      "Its zoom panels and labels will be lost.": "Seus painéis de zoom e rótulos serão perdidos.",
+      "Its brushed selections will be lost.": "Seus trechos selecionados serão perdidos.",
+      "No audio loaded yet.": "Nenhum áudio carregado ainda.",
+      "Click a recording in the Loaded Audio panel to plot it.": "Clique em uma gravação no painel Áudio Carregado para plotá-la.",
+      "Load active recording": "Carregar gravação ativa",
+      "Check recordings in the Loaded Audio panel, then add them.": "Marque gravações no painel Áudio Carregado e depois adicione-as.",
       // Recording metadata: From Rthoptera Field
       "From Rthoptera Field": "Do Rthoptera Field",
       "Country code (ISO3)": "Código do país (ISO3)",
@@ -1252,7 +1376,6 @@
       "Selection tables": "Tabelas de seleções",
       "Classes": "Classes",
       "Import tables…": "Importar tabelas…",
-      "1 Loaded audio": "1 Áudio carregado",
       "2 Merge list — top plays first": "2 Lista de mesclagem — o primeiro toca primeiro",
       "3 Result": "3 Resultado",
       "Loaded Audio": "Áudio Carregado",
@@ -1294,7 +1417,6 @@
       "✚ Add selection": "✚ Adicionar seleção",
       "Add ▸": "Adicionar ▸",
       "⇄ Merge": "⇄ Mesclar",
-      "➕ Add selected": "➕ Adicionar selecionados",
       "Apply style": "Aplicar estilo",
       "🖼 Draw": "🖼 Desenhar",
       "⚙ Analyze": "⚙ Analisar",
@@ -1304,28 +1426,20 @@
       // ── Panel descriptions / explanations ──
       "Edits apply to the active recording for both Temporal and Spectral analysis. Click \"Trim…\" then drag the two handles on the waveform/spectrogram below to choose the region to keep.":
         "As edições se aplicam à gravação ativa tanto para a Análise Temporal quanto para a Espectral. Clique em «Cortar…» e depois arraste as duas alças na forma de onda/espectrograma abaixo para escolher a região a manter.",
-      "Click the waveform to place the playhead; drag to select a stretch of time. |< and >| step through its edges.":
-        "Clique na forma de onda para posicionar o cursor de reprodução; arraste para selecionar um trecho de tempo. |< e >| percorrem suas bordas.",
       "Drag out a region on the waveform/spectrogram below to select it, drag the middle of a selection to move it, or drag either edge to resize.":
         "Arraste para marcar uma região na forma de onda/espectrograma abaixo e selecioná-la, arraste o centro de uma seleção para movê-la, ou arraste uma das bordas para redimensioná-la.",
-      "Scales every frequency down by this percentage while keeping the duration the same — 25% moves a 40 kHz peak to 30 kHz over the same 3 s.":
-        "Reduz cada frequência nesta porcentagem mantendo a mesma duração — 25% move um pico de 40 kHz para 30 kHz nos mesmos 3 s.",
       "Lowers the sample rate (and with it, the Nyquist limit — everything above it is gone for good). An anti-aliasing filter runs first so content above the new Nyquist is removed rather than folded back down into the passband.":
         "Reduz a taxa de amostragem (e com ela, o limite de Nyquist — tudo o que estiver acima desaparece definitivamente). Um filtro anti-aliasing é aplicado primeiro para remover o conteúdo acima do novo Nyquist em vez de dobrá-lo de volta para a banda passante.",
       "\"Save edited files\" writes each checked entry to a folder you pick (defaults to wherever the last import came from) as <original name>_<edit suffix>.wav — e.g. a 1kHz high-pass + normalize becomes \"call_1hpf_n0.wav\".":
         "«Salvar arquivos editados» grava cada item marcado em uma pasta à sua escolha (padrão: de onde veio a última importação) como <nome original>_<sufixo de edição>.wav — por ex., um passa-alta de 1kHz + normalização vira «call_1hpf_n0.wav».",
       "Frequency resolution of the spectral measurements. Nothing here affects envelope peak detection or grouping. Hold these constant to compare recordings — stated in Hz, they mean the same thing at any sample rate.":
         "Resolução de frequência das medições espectrais. Nada aqui afeta a detecção ou o agrupamento de picos de envoltória. Mantenha esses valores constantes para comparar gravações — expressos em Hz, significam a mesma coisa em qualquer taxa de amostragem.",
-      "Use the 📂 Audio button in the top bar to import files (you can select several at once) — they land in the Loaded Audio panel and here, ready to add as traces.":
-        "Use o botão 📂 Audio na barra superior para importar arquivos (você pode selecionar vários de uma vez) — eles aparecem no painel Áudio Carregado e aqui, prontos para adicionar como traços.",
       "Time axis defaults to the longest wave plus the buffer, until you edit it by hand.":
         "O eixo do tempo assume por padrão a onda mais longa mais a margem, até que você o edite manualmente.",
       "\"Thickness\"/\"Color\" also restyle a selected scale bar's line.":
         "«Espessura»/«Cor» também reestilizam a linha de uma barra de escala selecionada.",
       "Click a label to select it — Shift/Ctrl-click to add more, or drag a rectangle over empty space (Shift adds, Ctrl toggles). Drag or use arrow keys to move the selection. Double-click to edit text. Renaming labels in the plot does not rename the waves on the left.":
         "Clique em um rótulo para selecioná-lo — Shift/Ctrl-clique para adicionar mais, ou arraste um retângulo sobre espaço vazio (Shift adiciona, Ctrl alterna). Arraste ou use as setas para mover a seleção. Duplo clique para editar o texto. Renomear rótulos no gráfico não renomeia as ondas à esquerda.",
-      "Use the 📂 Audio button in the top bar to import files. Pick one below to zoom into.":
-        "Use o botão 📂 Audio na barra superior para importar arquivos. Escolha um abaixo para dar zoom.",
       "Click a scale bar in the figure to select it, then Set. A length longer than its panel is capped at the panel's span.":
         "Clique em uma barra de escala na figura para selecioná-la, depois Definir. Um comprimento maior que o painel é limitado à extensão do painel.",
       "Drag across any panel to open that slice below it. Shift/Ctrl-drag selects labels instead of zooming.":
@@ -1336,8 +1450,6 @@
         "Salva apenas as configurações desta barra lateral — os intervalos dos painéis, o texto dos rótulos e as posições arrastadas pertencem à gravação, não à predefinição.",
       "Click a label to select it — Shift/Ctrl-click to add more, or Shift/Ctrl-drag over a panel to marquee-select labels. Drag or use arrow keys to move the selection. Double-click to edit text.":
         "Clique em um rótulo para selecioná-lo — Shift/Ctrl-clique para adicionar mais, ou Shift/Ctrl-arraste sobre um painel para selecionar rótulos com uma moldura. Arraste ou use as setas para mover a seleção. Duplo clique para editar o texto.",
-      "Use the 📂 Audio button in the top bar to import files, then pick one below.":
-        "Use o botão 📂 Audio na barra superior para importar arquivos, depois escolha um abaixo.",
       "FRB/FRT/FFT changes need a re-Analyze. The FRPT and every style control below redraw on the spot.":
         "As alterações em FRB/FRT/FFT exigem reanalisar. O FRPT e cada controle de estilo abaixo são redesenhados na hora.",
       "Time resolution is the spectrogram's, not the oscillogram's — that is inherent to the method.":
@@ -1386,8 +1498,6 @@
         "Corte passa-baixa em Hz (remove o conteúdo acima). Padrão é a frequência de Nyquist.",
       "Remove the bandpass filter.":
         "Remover o filtro passa-banda.",
-      "Percentage to lower every frequency by. 50% halves them; 0 and 100 are not valid.":
-        "Porcentagem para reduzir cada frequência. 50% as reduz pela metade; 0 e 100 não são válidos.",
       "Remove the frequency drop.":
         "Remover a redução de frequência.",
       "Only rates below the current sample rate are offered — this reduces resolution, it never increases it.":
@@ -1418,8 +1528,6 @@
         "Ir para a próxima borda de seleção (alças de corte, ou limites de anotação)",
       "Playback speed as a percentage of real time, from 1 to 400. Slowing down also lowers the pitch, which brings ultrasonic song into hearing range: 1% plays a 120 kHz carrier at about 1.2 kHz. Note that it stretches the recording by the same factor, so 1% takes 100x as long to play. To lower the pitch WITHOUT stretching time, use Freq drop instead.":
         "Velocidade de reprodução como porcentagem do tempo real, de 1 a 400. Diminuir a velocidade também abaixa o tom, o que traz o canto ultrassônico para a faixa audível: 1% reproduz uma portadora de 120 kHz a cerca de 1,2 kHz. Note que isso estica a gravação pelo mesmo fator, então 1% leva 100x mais tempo para tocar. Para abaixar o tom SEM esticar o tempo, use Reduzir frequência.",
-      "Lower every frequency by this percentage for LISTENING only — the stored audio, measurements, exports and plots are untouched. Unlike Speed, this keeps the tempo: 0 = off.":
-        "Reduz cada frequência nesta porcentagem apenas para ESCUTA — o áudio armazenado, as medições, as exportações e os gráficos permanecem inalterados. Ao contrário de Velocidade, isso mantém o andamento: 0 = desativado.",
       "Select/Seek (S)":
         "Selecionar/Buscar (S)",
       "Draw selection (A)":

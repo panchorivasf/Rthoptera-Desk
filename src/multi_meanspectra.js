@@ -260,30 +260,27 @@
     msDraw();
   }
 
+  // Brush mode follows the active recording in the Loaded Audio panel
+  // (main.js's plotFollowActive) — no picker of its own. The wave panel is
+  // hidden in table mode, so nothing is loaded there.
   function msRenderLibPicker() {
-    const el = $("msLibPicker");
-    if (!el) return;
-    const lib = typeof audioLibrary !== "undefined" ? audioLibrary : [];
-    el.innerHTML = "";
-    if (!lib.length) {
-      el.innerHTML =
-        '<div style="color: var(--txt2); font-size: 11px">No audio loaded yet.</div>';
-      return;
-    }
-    lib.forEach((entry) => {
-      const row = document.createElement("div");
-      row.style.cssText =
-        "padding:2px 4px;border-radius:3px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" +
-        (entry.id === msLibSelectedId ? ";background:var(--accent,#2d6cdf);color:#fff" : "");
-      row.title = `${entry.name} — ${entry.dur.toFixed(3)}s @ ${entry.rate}Hz`;
-      row.textContent = entry.name;
-      row.onclick = () => {
-        msLibSelectedId = entry.id;
-        msSetWave(entry.samples, entry.rate, entry.name.replace(/\.[^/.]+$/, ""));
-        msRenderLibPicker();
-      };
-      el.appendChild(row);
-    });
+    if (typeof plotFollowActive === "function")
+      plotFollowActive({
+        pickerId: "msLibPicker",
+        viewId: "msPanelWave",
+        loadedId: msLibSelectedId,
+        loadedLabel: msLabel,
+        hasWork: () => msSels.length > 0,
+        workLost: typeof window.t === "function"
+          ? window.t("Its brushed selections will be lost.")
+          : "Its brushed selections will be lost.",
+        load: (entry) => {
+          const ok = entry.samples.length <= MAX_SAMPLES;
+          msSetWave(entry.samples, entry.rate, entry.name.replace(/\.[^/.]+$/, ""));
+          if (ok) msLibSelectedId = entry.id;
+          msRenderLibPicker();
+        },
+      });
     // Recordings added or closed change which table rows can be matched.
     if (msTables.length) {
       if (msMode === "tables") msRecompute();
@@ -328,25 +325,50 @@
         '<div style="color: var(--txt2); font-size: 11px">No selections yet.</div>';
       return;
     }
-    msSels.forEach((s) => {
+    // List order is plotting order: labels are pooled in order of first
+    // appearance here (brushGroups), which sets the spectrum draw order
+    // (first drawn underneath), the legend and the CSV columns.
+    msSels.forEach((s, idx) => {
       const row = document.createElement("div");
       row.style.cssText =
-        "display:flex;align-items:center;gap:6px;font-size:11px;padding:1px 0";
+        "display:flex;align-items:center;gap:4px;font-size:11px;padding:1px 0";
+      const mv = "font-size:9px;padding:0 4px;line-height:14px";
       row.innerHTML =
-        `<span style="width:10px;height:10px;border-radius:2px;background:${s.color};flex-shrink:0"></span>` +
+        `<button data-act="color" style="width:14px;height:14px;padding:0;border:1px solid #888;border-radius:3px;background:${s.color};flex-shrink:0;cursor:pointer"></button>` +
         `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text" title="${s.t0.toFixed(3)}–${s.t1.toFixed(3)} s · click to rename"></span>` +
         `<span style="color:var(--txt3)">${s.t0.toFixed(2)}–${s.t1.toFixed(2)}s</span>` +
-        `<button class="xbtn" title="Remove" style="font-size:10px">×</button>`;
+        `<button data-act="up" title="Move up (plotted earlier, underneath)" style="${mv}" ${idx === 0 ? "disabled" : ""}>▲</button>` +
+        `<button data-act="down" title="Move down (plotted later, on top)" style="${mv}" ${idx === msSels.length - 1 ? "disabled" : ""}>▼</button>` +
+        `<button class="xbtn" data-act="rm" title="Remove" style="font-size:10px">×</button>`;
       const nameEl = row.children[1];
       nameEl.textContent = s.name;
       nameEl.onclick = () => editSelName(s, nameEl);
-      row.querySelector("button").onclick = () => {
+      const colBtn = row.querySelector('[data-act="color"]');
+      colBtn.title = `${colorName(s.color)} — colour of “${s.name}” (every selection with this label); click to change`;
+      colBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        openColorPicker(colBtn, brushColorTarget(s.name));
+      };
+      row.querySelector('[data-act="up"]').onclick = () => msMoveSel(idx, -1);
+      row.querySelector('[data-act="down"]').onclick = () => msMoveSel(idx, 1);
+      row.querySelector('[data-act="rm"]').onclick = () => {
         msSels = msSels.filter((x) => x.id !== s.id);
         msUpdateUi();
         msDraw();
       };
       list.appendChild(row);
     });
+  }
+
+  // Swap a selection with its neighbour. When the selections share a label
+  // the plot doesn't change (they are pooled into one spectrum); otherwise
+  // the label that now comes first in the list is drawn first.
+  function msMoveSel(i, dir) {
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= msSels.length) return;
+    [msSels[i], msSels[j]] = [msSels[j], msSels[i]];
+    msUpdateUi();
+    msDraw();
   }
 
   // Rename a selection in place: Enter or leaving the box keeps the new
@@ -1572,8 +1594,21 @@
 
   // ── Class colours: colour-blind-safe presets ──
   // Named, published palettes, so a figure's colours can be cited and
-  // reproduced exactly (the hex codes are shown on every swatch).
+  // reproduced exactly (the hex codes are shown on every swatch). The first
+  // is the recommended one: ten colours, designed for colour-vision
+  // deficiency, and the default colour cycle of matplotlib's
+  // "tableau-colorblind10" style.
   const CB_PALETTES = [
+    {
+      name: "Tableau Colorblind 10",
+      ref: "Tableau's Color Blind 10 palette (M. Stone); matplotlib style 'tableau-colorblind10'",
+      recommended: true,
+      colors: [
+        ["blue", "#006BA4"], ["orange", "#FF800E"], ["light grey", "#ABABAB"], ["dark grey", "#595959"],
+        ["mid blue", "#5F9ED1"], ["dark orange", "#C85200"], ["grey", "#898989"], ["light blue", "#A2C8EC"],
+        ["light orange", "#FFBC79"], ["pale grey", "#CFCFCF"],
+      ],
+    },
     {
       name: "Okabe–Ito",
       ref: "Okabe & Ito 2008; Wong 2011, Nature Methods",
@@ -1633,7 +1668,69 @@
     msDrawViewer();
   }
 
+  // Brush mode keeps its own label -> colour map (msBrushColor); each
+  // selection carries a copy of its label's colour.
+  function setBrushColor(label, hex) {
+    msBrushColor[label] = hex;
+    msSels.forEach((s) => s.name === label && (s.color = hex));
+  }
+
+  // What the colour picker edits. Both modes colour by label; they differ
+  // in where the colours live and what has to redraw.
+  //   get()        the label's current colour
+  //   setFor(l, h) give label l colour h (no redraw)
+  //   labels()     every label, in plotting order ("Apply to all")
+  //   after()      redraw once the colours are set
+  function classColorTarget(label) {
+    return { label, get: () => colorOf(label), setFor: setClassColor, labels: classOrder, after: afterColorChange };
+  }
+  function brushColorTarget(label) {
+    return {
+      label,
+      get: () => brushColorOf(label),
+      setFor: setBrushColor,
+      labels: () => [...new Set(msSels.map((s) => s.name))],
+      after: () => {
+        msUpdateUi();
+        msDraw();
+      },
+    };
+  }
+
+  const isHex = (v) => /^#[0-9a-f]{6}$/i.test(v);
+  const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const rgbToHex = (rgb) =>
+    "#" +
+    rgb
+      .map((v) => Math.max(0, Math.min(255, Math.round(v) || 0)).toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+
+  // Clipboard API first; the textarea fallback covers a webview that
+  // refuses it.
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;left:-9999px;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {}
+      ta.remove();
+      return ok;
+    }
+  }
+
   let pickerEl = null;
+  // True while the screen eyedropper runs: its click lands outside the
+  // popover and its Esc cancels it, and neither should close the popover.
+  let pickerBusy = false;
   function closeColorPicker() {
     if (pickerEl) pickerEl.remove();
     pickerEl = null;
@@ -1641,30 +1738,45 @@
     document.removeEventListener("keydown", pickerEsc, true);
   }
   function pickerOutside(ev) {
-    if (pickerEl && !pickerEl.contains(ev.target)) closeColorPicker();
+    if (!pickerBusy && pickerEl && !pickerEl.contains(ev.target)) closeColorPicker();
   }
   function pickerEsc(ev) {
-    if (ev.key === "Escape") closeColorPicker();
+    if (!pickerBusy && ev.key === "Escape") closeColorPicker();
   }
 
-  function openColorPicker(anchor, label) {
+  // Three ways to choose: a swatch from the colour-blind-safe palettes
+  // (applies at once), or a custom colour built in the bottom section from
+  // hex, R/G/B, the system colour dialog or a pick from the screen, which
+  // is previewed and applied with Apply/Enter. Copy puts the custom
+  // colour's hex code on the clipboard.
+  // `target` is a classColorTarget/brushColorTarget; a bare label means a
+  // table-mode class.
+  function openColorPicker(anchor, target) {
+    if (typeof target === "string") target = classColorTarget(target);
+    const label = target.label;
     closeColorPicker();
-    const cur = colorOf(label).toUpperCase();
+    const cur = String(target.get()).toUpperCase();
+    const commit = (hex) => {
+      target.setFor(label, hex.toUpperCase());
+      closeColorPicker();
+      target.after();
+    };
     const pop = el("div",
       "position:fixed;z-index:9999;background:#fff;color:#222;border:1px solid #999;border-radius:5px;" +
-        "box-shadow:0 4px 14px rgba(0,0,0,.35);padding:8px;font:11px Arial,sans-serif;width:262px");
+        "box-shadow:0 4px 14px rgba(0,0,0,.35);padding:8px;font:11px Arial,sans-serif;width:286px");
     pop.id = "msColorPicker";
     pop.appendChild(el("div", "font-weight:600;margin-bottom:6px", `Colour of “${label}”`));
     CB_PALETTES.forEach((p) => {
       const head = el("div", "display:flex;align-items:center;margin:4px 0 2px");
-      const nm = el("span", "flex:1;color:#444", p.name);
+      const nm = el("span", "flex:1;color:#444" + (p.recommended ? ";font-weight:600" : ""),
+        p.recommended ? `${p.name} (recommended)` : p.name);
       nm.title = p.ref;
-      const all = el("a", "color:#2d6cdf;cursor:pointer;font-size:10px", "Apply to all classes");
-      all.title = `Give the classes the ${p.name} colours in order`;
+      const all = el("a", "color:#2d6cdf;cursor:pointer;font-size:10px", "Apply to all");
+      all.title = `Give every label the ${p.name} colours, in plotting order`;
       all.onclick = () => {
-        classOrder().forEach((l, i) => setClassColor(l, p.colors[i % p.colors.length][1]));
+        target.labels().forEach((l, i) => target.setFor(l, p.colors[i % p.colors.length][1]));
         closeColorPicker();
-        afterColorChange();
+        target.after();
       };
       head.append(nm, all);
       const row = el("div", "display:flex;gap:3px;flex-wrap:wrap");
@@ -1674,51 +1786,113 @@
             (c === cur ? "border:2px solid #000;outline:1px solid #fff;outline-offset:-3px" : "border:1px solid #888"));
         sw.title = `${p.name}: ${n} ${c}`;
         sw.dataset.hex = c;
-        sw.onclick = () => {
-          setClassColor(label, c);
-          closeColorPicker();
-          afterColorChange();
-        };
+        sw.onclick = () => commit(c);
         row.appendChild(sw);
       });
       pop.append(head, row);
     });
-    // Hex field and the system picker, for anything else
-    const foot = el("div", "display:flex;align-items:center;gap:6px;margin-top:8px;border-top:1px solid #ddd;padding-top:6px");
-    const hex = document.createElement("input");
-    hex.type = "text";
-    hex.value = cur;
-    hex.style.cssText = "width:70px;font:11px monospace";
-    hex.title = "Hex code, e.g. #0072B2 (Enter to apply)";
-    const applyHex = () => {
+
+    // ── Custom colour ──
+    let draft = isHex(cur) ? cur : "#000000";
+    const sec = el("div", "margin-top:8px;border-top:1px solid #ddd;padding-top:6px;display:flex;flex-direction:column;gap:5px");
+    sec.appendChild(el("div", "color:#444;font-weight:600", "Custom colour"));
+    const inp = (w, title) => {
+      const i = document.createElement("input");
+      i.type = "text";
+      i.title = title;
+      i.style.cssText = `width:${w}px;font:11px monospace;padding:1px 3px`;
+      return i;
+    };
+    const preview = el("span", "width:22px;height:20px;border:1px solid #888;border-radius:3px;flex-shrink:0");
+    preview.title = "Preview";
+    const hex = inp(66, "Hex code, e.g. #0072B2 (Enter to apply)");
+    const rgb = ["R", "G", "B"].map((c) => {
+      const i = inp(30, `${c}, 0–255 (Enter to apply)`);
+      i.inputMode = "numeric";
+      return i;
+    });
+    const row1 = el("div", "display:flex;align-items:center;gap:4px");
+    row1.append(preview, el("span", "color:#444", "Hex"), hex);
+    ["R", "G", "B"].forEach((c, k) => row1.append(el("span", "color:#444;margin-left:2px", c), rgb[k]));
+
+    const sys = document.createElement("input");
+    sys.type = "color";
+    sys.style.cssText = "width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer";
+    sys.title = "Choose in the system colour dialog";
+
+    // Show the draft everywhere except the field being typed in.
+    const show = (from) => {
+      preview.style.background = draft;
+      if (from !== "hex") hex.value = draft;
+      hex.style.borderColor = "";
+      if (from !== "rgb") hexToRgb(draft).forEach((v, k) => (rgb[k].value = String(v)));
+      rgb.forEach((i) => (i.style.borderColor = ""));
+      if (from !== "sys") sys.value = draft.toLowerCase();
+    };
+    hex.oninput = () => {
       const v = hex.value.trim().replace(/^([0-9a-f]{6})$/i, "#$1");
-      if (!/^#[0-9a-f]{6}$/i.test(v)) {
-        hex.style.borderColor = "#e5534b";
-        return;
-      }
-      setClassColor(label, v.toUpperCase());
-      closeColorPicker();
-      afterColorChange();
+      if (isHex(v)) {
+        draft = v.toUpperCase();
+        show("hex");
+      } else hex.style.borderColor = "#e5534b";
     };
-    hex.onkeydown = (ev) => ev.key === "Enter" && applyHex();
-    const custom = document.createElement("input");
-    custom.type = "color";
-    custom.value = /^#[0-9a-f]{6}$/i.test(cur) ? cur.toLowerCase() : "#000000";
-    custom.style.cssText = "width:26px;height:20px;padding:0;border:none;background:none";
-    custom.title = "Custom colour";
-    custom.onchange = () => {
-      setClassColor(label, custom.value.toUpperCase());
-      closeColorPicker();
-      afterColorChange();
+    rgb.forEach((i) => {
+      i.oninput = () => {
+        const vals = rgb.map((x) => x.value.trim());
+        const bad = vals.map((v) => !/^\d{1,3}$/.test(v) || +v > 255);
+        rgb.forEach((x, k) => (x.style.borderColor = bad[k] ? "#e5534b" : ""));
+        if (bad.some(Boolean)) return;
+        draft = rgbToHex(vals.map(Number));
+        show("rgb");
+      };
+    });
+    sys.oninput = () => {
+      draft = sys.value.toUpperCase();
+      show("sys");
     };
-    const ok = el("button", "font-size:11px", "Apply");
-    ok.onclick = applyHex;
-    foot.append(el("span", "color:#444", "Hex"), hex, ok, el("span", "flex:1"), el("span", "color:#444", "Custom…"), custom);
-    pop.appendChild(foot);
+    [hex, ...rgb].forEach((i) => (i.onkeydown = (ev) => ev.key === "Enter" && commit(draft)));
+
+    const row2 = el("div", "display:flex;align-items:center;gap:4px");
+    row2.append(sys);
+    if (typeof window.EyeDropper === "function") {
+      const drop = el("button", "font-size:11px", "💧 Pick from screen");
+      drop.title = "Pick a colour from anywhere on the screen";
+      drop.onclick = async () => {
+        pickerBusy = true;
+        try {
+          const r = await new window.EyeDropper().open();
+          if (r && isHex(r.sRGBHex)) {
+            draft = r.sRGBHex.toUpperCase();
+            show();
+          }
+        } catch (_) {
+          // cancelled
+        } finally {
+          // Let the Esc/click that ended the pick pass before re-arming.
+          setTimeout(() => (pickerBusy = false), 0);
+        }
+      };
+      row2.append(drop);
+    }
+    const copy = el("button", "font-size:11px", "📋 Copy");
+    copy.title = "Copy this colour's hex code";
+    copy.onclick = async () => {
+      const ok = await copyText(draft);
+      copy.textContent = ok ? "✓ Copied" : "Copy failed";
+      setTimeout(() => (copy.textContent = "📋 Copy"), 1200);
+    };
+    const ok = el("button", "font-size:11px;margin-left:auto", "Apply");
+    ok.className = "pri";
+    ok.onclick = () => commit(draft);
+    row2.append(copy, ok);
+    sec.append(row1, row2);
+    pop.appendChild(sec);
+    show();
+
     document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect();
     const ph = pop.offsetHeight || 300;
-    pop.style.left = Math.max(4, Math.min(r.left, (window.innerWidth || 1200) - 270)) + "px";
+    pop.style.left = Math.max(4, Math.min(r.left, (window.innerWidth || 1200) - 294)) + "px";
     pop.style.top = (r.bottom + ph + 4 > (window.innerHeight || 800) ? Math.max(4, r.top - ph - 4) : r.bottom + 4) + "px";
     pickerEl = pop;
     setTimeout(() => {
@@ -2526,6 +2700,8 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
       if (e) e.style.display = on ? "" : "none";
     };
     show("msPanelWave", !t);
+    // Back in brush mode: catch up with the active recording.
+    if (!t) setTimeout(msRenderLibPicker, 0);
     show("msPanelBrush", !t);
     show("msPanelTables", t);
     show("msPanelClasses", t);

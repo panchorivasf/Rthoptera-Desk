@@ -89,46 +89,11 @@
 
   // ── the merge list ────────────────────────────────────────────────
 
-  // Checklist of what is in the Loaded Audio library. Kept in step by
-  // renderAudioLibraryPanel, which calls this whenever the library
-  // changes, so an import or a removal shows up here without polling.
+  // Adds from the recordings checked in the Loaded Audio panel — no
+  // checklist of its own. This just mirrors what is checked there, and is
+  // re-run by main.js on every library change and checkbox click.
   function mwRenderLibPicker() {
-    const el = $("mwLibPicker");
-    if (!el) return;
-    const lib = mwLib();
-    const prev = new Set(
-      Array.from(el.querySelectorAll('input[type="checkbox"]:checked')).map(
-        (c) => c.value,
-      ),
-    );
-    el.innerHTML = "";
-    if (!lib.length) {
-      el.innerHTML =
-        '<div style="color: var(--txt2); font-size: 11px">No audio loaded yet.</div>';
-      return;
-    }
-    lib.forEach((entry) => {
-      const row = document.createElement("label");
-      row.style.cssText =
-        "display:flex;align-items:center;gap:5px;cursor:pointer";
-      row.innerHTML =
-        '<input type="checkbox" value="' +
-        entry.id +
-        '" ' +
-        (prev.has(String(entry.id)) ? "checked" : "") +
-        ' /><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' +
-        entry.name +
-        " — " +
-        entry.dur.toFixed(3) +
-        "s @ " +
-        entry.rate +
-        'Hz">' +
-        entry.name +
-        '</span><span style="color:var(--txt2);font-size:10px">' +
-        (entry.rate / 1000).toFixed(1) +
-        "k</span>";
-      el.appendChild(row);
-    });
+    if (typeof renderCheckedReadout === "function") renderCheckedReadout("mwLibPicker");
   }
 
   // Appended in library order, and the same recording may be added more
@@ -136,13 +101,10 @@
   // legitimate thing to want, and refusing it would be the module
   // second-guessing the user.
   function mwAddChecked() {
-    const el = $("mwLibPicker");
-    if (!el) return;
-    const checked = Array.from(
-      el.querySelectorAll('input[type="checkbox"]:checked'),
-    ).map((c) => parseInt(c.value, 10));
+    const checked =
+      typeof plotCheckedEntries === "function" ? plotCheckedEntries().map((e) => e.id) : [];
     if (!checked.length) {
-      mwSay("check at least one loaded recording first", false);
+      mwSay("check at least one recording in the Loaded Audio panel first", false);
       return;
     }
     checked.forEach((libId) => {
@@ -160,9 +122,6 @@
         dur: entry.dur,
       });
     });
-    el.querySelectorAll('input[type="checkbox"]:checked').forEach(
-      (c) => (c.checked = false),
-    );
     mwRenderList();
     mwSay("added " + checked.length + " to the merge list");
   }

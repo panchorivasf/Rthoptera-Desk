@@ -125,28 +125,25 @@
   // zoom only ever works on one wave at a time.
   let ozLibSelectedId = null;
 
+  // Follows the active recording in the Loaded Audio panel (main.js's
+  // plotFollowActive) — no picker of its own.
   function ozRenderLibPicker() {
-    const el = $("ozLibPicker");
-    if (!el) return;
-    const lib = typeof audioLibrary !== "undefined" ? audioLibrary : [];
-    el.innerHTML = "";
-    if (!lib.length) {
-      el.innerHTML = '<div style="color: var(--txt2); font-size: 11px">No audio loaded yet.</div>';
-      return;
-    }
-    lib.forEach((entry) => {
-      const row = document.createElement("div");
-      row.style.cssText =
-        "padding:2px 4px;border-radius:3px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" +
-        (entry.id === ozLibSelectedId ? ";background:var(--accent,#2d6cdf);color:#fff" : "");
-      row.title = `${entry.name} — ${entry.dur.toFixed(3)}s @ ${entry.rate}Hz`;
-      row.textContent = entry.name;
-      row.onclick = () => {
-        ozLibSelectedId = entry.id;
+    if (typeof plotFollowActive !== "function") return;
+    plotFollowActive({
+      pickerId: "ozLibPicker",
+      viewId: "mainview-osczoom",
+      loadedId: ozLibSelectedId,
+      loadedLabel: ozLabel,
+      hasWork: () => ozPanels.length > 1 || ozFreeAnnos.length > 0,
+      workLost: typeof window.t === "function"
+        ? window.t("Its zoom panels and labels will be lost.")
+        : "Its zoom panels and labels will be lost.",
+      load: (entry) => {
+        const before = ozSamples;
         ozSetWave(Float32Array.from(entry.samples), entry.rate, entry.name.replace(/\.[^/.]+$/, ""));
+        if (ozSamples !== before) ozLibSelectedId = entry.id;
         ozRenderLibPicker();
-      };
-      el.appendChild(row);
+      },
     });
   }
 

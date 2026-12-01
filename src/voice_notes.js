@@ -1,32 +1,28 @@
-// Voice notes: find stretches of human speech in a recording and, on request,
-// transcribe them. Loaded after main.js.
+// Voice notes: find stretches of human speech in a recording and remove the
+// voice from them. Loaded after main.js and pp_spectral_select.js.
 //
-//   Detection      Silero VAD (a 2 MB ONNX model, bundled in vendor/silero) run
-//                  with onnxruntime-web over the recording at 16 kHz.
-//   Transcription  OpenAI Whisper (ONNX export, encoder + decoder + tokenizer),
-//                  run with onnxruntime-web. The model is not bundled: it is
-//                  downloaded once, or loaded from files, and kept in the
-//                  browser's IndexedDB so it survives restarts. Only the stretches
-//                  the detector found are transcribed, so Whisper never sees
-//                  insect sound alone (where it tends to invent text).
+//   Detection  Silero VAD (a 2 MB ONNX model, bundled in vendor/silero) run
+//              with onnxruntime-web over the recording at 16 kHz.
+//   Contour    Within each stretch found, the time × frequency bins where the
+//              voice rises above the recording's own background become a
+//              spectral selection shaped like the voice (a "mask" shape of
+//              pp_spectral_select.js). Sound that is there all the time —
+//              steady insect song, hum — is part of the background, so it is
+//              left out of the contour and survives the Vanish.
+//   Vanish     the contours are replaced by matched background noise
+//              (pp_spectral_select.js's spectral Vanish), as one Undo step.
 //
-// Everything runs on this computer; nothing is sent anywhere except the one
-// download of the model files, which the user starts.
+// Everything runs on this computer.
 
-const VN_SR = 16000; // both models work at 16 kHz
+const VN_SR = 16000; // the detection model works at 16 kHz
 const VN_CHUNK = 512; // Silero frame: 32 ms
 const VN_CTX = 64; // Silero context carried between frames
 const VN_BLOCK = 960 * VN_CHUNK; // samples per VAD block (30.72 s at 16 kHz)
-const VN_WIN = 30 * VN_SR; // Whisper window
-const VN_NFFT = 400;
-const VN_HOP = 160;
 
 const VN = {
-  ranges: [], // {t0, t1, conf, text|null, lang|null}
+  ranges: [], // {t0, t1, conf}
   key: "", // which recording/timeline the ranges belong to
   vad: null, // onnx session
-  model: null, // {label, enc: ArrayBuffer, dec: ArrayBuffer, tok: string, gen: string|null}
-  w: null, // built Whisper runtime (sessions + tokenizer)
   busy: false,
   cancel: false,
   detCfg: "", // detection settings the current list was made with
@@ -36,9 +32,6 @@ const VN = {
 // the ones showing now is out of date.
 function vnDetectCfg() {
   return vnEl("vnSens").value + "|" + vnEl("vnMin").value;
-}
-function vnTranscribeCfg() {
-  return vnEl("vnLang").value + "|" + (VN.model ? VN.model.id || VN.model.label : "");
 }
 
 // ── onnxruntime-web setup (same as the Clustering module) ───────────────
@@ -169,8 +162,6 @@ function vnSegments(probs, dur, o) {
       t0: Math.max(0, a * fd - o.pad),
       t1: Math.min(dur, b * fd + o.pad),
       conf: s / Math.max(1, n),
-      text: null,
-      lang: null,
     });
   }
   // Padding can make neighbours touch.
@@ -185,328 +176,11 @@ function vnSegments(probs, dur, o) {
   return merged;
 }
 
-// ── Whisper: log-mel spectrogram ────────────────────────────────────────
-const _vnMelCache = {};
-function vnMelTables(nMels) {
-  if (_vnMelCache[nMels]) return _vnMelCache[nMels];
-  const nF = VN_NFFT / 2 + 1;
-  const hz2mel = (f) => (f < 1000 ? (3 * f) / 200 : 15 + Math.log(f / 1000) / (Math.log(6.4) / 27));
-  const mel2hz = (m) => (m < 15 ? (200 * m) / 3 : 1000 * Math.exp((Math.log(6.4) / 27) * (m - 15)));
-  const m0 = hz2mel(0),
-    m1 = hz2mel(VN_SR / 2);
-  const fc = [];
-  for (let i = 0; i < nMels + 2; i++) fc.push(mel2hz(m0 + ((m1 - m0) * i) / (nMels + 1)));
-  const filt = new Float32Array(nMels * nF);
-  const lo = new Int32Array(nMels),
-    hi = new Int32Array(nMels);
-  for (let m = 0; m < nMels; m++) {
-    let a = nF,
-      b = -1;
-    for (let k = 0; k < nF; k++) {
-      const f = (k * VN_SR) / VN_NFFT;
-      const up = (f - fc[m]) / (fc[m + 1] - fc[m]),
-        dn = (fc[m + 2] - f) / (fc[m + 2] - fc[m + 1]);
-      const w = Math.max(0, Math.min(up, dn)) * (2 / (fc[m + 2] - fc[m]));
-      filt[m * nF + k] = w;
-      if (w > 0) {
-        if (k < a) a = k;
-        if (k > b) b = k;
-      }
-    }
-    lo[m] = a;
-    hi[m] = b;
-  }
-  const cosT = new Float64Array(nF * VN_NFFT),
-    sinT = new Float64Array(nF * VN_NFFT),
-    win = new Float64Array(VN_NFFT);
-  for (let n = 0; n < VN_NFFT; n++) win[n] = 0.5 - 0.5 * Math.cos((2 * Math.PI * n) / VN_NFFT);
-  for (let k = 0; k < nF; k++)
-    for (let n = 0; n < VN_NFFT; n++) {
-      const a = (2 * Math.PI * k * n) / VN_NFFT;
-      cosT[k * VN_NFFT + n] = Math.cos(a) * win[n];
-      sinT[k * VN_NFFT + n] = Math.sin(a) * win[n];
-    }
-  return (_vnMelCache[nMels] = { nF, filt, lo, hi, cosT, sinT });
-}
-
-// x: up to 30 s of 16 kHz audio -> Float32Array(nMels * 3000), as Whisper
-// expects (mel-major). Frames lying wholly past the end of the audio are
-// silent and are not computed.
-function vnLogMel(x, nMels) {
-  const T = vnMelTables(nMels);
-  const nFr = VN_WIN / VN_HOP; // 3000
-  const L = Math.min(x.length, VN_WIN);
-  // 30 s, zero-padded, with reflected edges (as librosa/torch STFT, center=True)
-  const half = VN_NFFT / 2;
-  const xp = new Float32Array(VN_WIN + VN_NFFT);
-  xp.set(x.subarray(0, L), half);
-  for (let i = 1; i <= half; i++) {
-    xp[half - i] = x[i] !== undefined && i < L ? x[i] : 0;
-    xp[half + VN_WIN - 1 + i] = VN_WIN - 1 - i < L ? x[VN_WIN - 1 - i] : 0;
-  }
-  const active = Math.min(nFr, Math.ceil((L + half) / VN_HOP) + 1);
-  const logm = new Float32Array(nMels * nFr).fill(-10);
-  const pw = new Float64Array(T.nF);
-  let mx = active < nFr ? -10 : -Infinity;
-  for (let t = 0; t < active; t++) {
-    const o = t * VN_HOP;
-    for (let k = 0; k < T.nF; k++) {
-      let re = 0,
-        im = 0;
-      const b = k * VN_NFFT;
-      for (let n = 0; n < VN_NFFT; n++) {
-        const v = xp[o + n];
-        re += v * T.cosT[b + n];
-        im -= v * T.sinT[b + n];
-      }
-      pw[k] = re * re + im * im;
-    }
-    for (let m = 0; m < nMels; m++) {
-      let s = 0;
-      for (let k = T.lo[m]; k <= T.hi[m]; k++) s += T.filt[m * T.nF + k] * pw[k];
-      const v = Math.log10(Math.max(s, 1e-10));
-      logm[m * nFr + t] = v;
-      if (v > mx) mx = v;
-    }
-  }
-  const floor = mx - 8;
-  for (let i = 0; i < logm.length; i++) logm[i] = (Math.max(logm[i], floor) + 4) / 4;
-  return logm;
-}
-
-// ── Whisper: tokenizer (byte-level BPE; decoding only) ──────────────────
-function vnBuildTokenizer(json) {
-  const t = typeof json === "string" ? JSON.parse(json) : json;
-  const vocab = t.model.vocab;
-  const added = {};
-  let maxId = 0;
-  for (const k in vocab) if (vocab[k] > maxId) maxId = vocab[k];
-  for (const a of t.added_tokens) {
-    added[a.content] = a.id;
-    if (a.id > maxId) maxId = a.id;
-  }
-  const id2tok = new Array(maxId + 1).fill("");
-  for (const k in vocab) id2tok[vocab[k]] = k;
-  // GPT-2 byte <-> unicode table
-  const bs = [];
-  for (let i = 33; i <= 126; i++) bs.push(i);
-  for (let i = 161; i <= 172; i++) bs.push(i);
-  for (let i = 174; i <= 255; i++) bs.push(i);
-  const cs = bs.slice();
-  let n = 0;
-  for (let b = 0; b < 256; b++)
-    if (!bs.includes(b)) {
-      bs.push(b);
-      cs.push(256 + n++);
-    }
-  const u2b = new Map();
-  bs.forEach((b, i) => u2b.set(String.fromCharCode(cs[i]), b));
-  const eot = added["<|endoftext|>"];
-  const langs = {};
-  for (const c in added) {
-    const m = /^<\|([a-z]{2,3})\|>$/.exec(c);
-    if (m) langs[m[1]] = added[c];
-  }
-  return {
-    size: maxId + 1,
-    eot,
-    sot: added["<|startoftranscript|>"],
-    transcribe: added["<|transcribe|>"],
-    noTimestamps: added["<|notimestamps|>"],
-    langs, // {"en": id, ...} (empty for English-only models)
-    decode(ids) {
-      let s = "";
-      for (const id of ids) if (id < eot) s += id2tok[id] || "";
-      const bytes = [];
-      for (const ch of s) bytes.push(u2b.has(ch) ? u2b.get(ch) : ch.charCodeAt(0) & 255);
-      return new TextDecoder("utf-8").decode(Uint8Array.from(bytes));
-    },
-  };
-}
-
-// ── Whisper: sessions and greedy decoding ───────────────────────────────
-async function vnBuildWhisper(model) {
-  vnOrtInit();
-  const opt = { executionProviders: ["wasm"] };
-  const enc = await ort.InferenceSession.create(new Uint8Array(model.enc), opt);
-  const dec = await ort.InferenceSession.create(new Uint8Array(model.dec), opt);
-  const tok = vnBuildTokenizer(model.tok);
-  // Shapes of the decoder's cache inputs: [batch, heads, seq, head_dim].
-  const layers = dec.inputNames.filter((n) => /^past_key_values\.\d+\.decoder\.key$/.test(n)).length;
-  let heads = 0,
-    hd = 0;
-  const md = dec.inputMetadata;
-  const item = Array.isArray(md) ? md.find((m) => m.name === "past_key_values.0.decoder.key") : md && md["past_key_values.0.decoder.key"];
-  if (item && item.shape) {
-    heads = +item.shape[1];
-    hd = +item.shape[3];
-  }
-  if (!(heads > 0 && hd > 0)) throw new Error("could not read the decoder's attention shape");
-  let nMels = 80;
-  const em = enc.inputMetadata;
-  const ei = Array.isArray(em) ? em[0] : em && em[enc.inputNames[0]];
-  if (ei && ei.shape && +ei.shape[1] > 0) nMels = +ei.shape[1];
-  let suppress = null;
-  if (model.gen) {
-    try {
-      suppress = JSON.parse(model.gen).suppress_tokens || null;
-    } catch (e) {}
-  }
-  return { enc, dec, tok, layers, heads, hd, nMels, suppress };
-}
-
-async function vnDecoderStep(w, ids, encOut, past, useCache) {
-  const feeds = {
-    input_ids: new ort.Tensor("int64", BigInt64Array.from(ids.map((v) => BigInt(v))), [1, ids.length]),
-    encoder_hidden_states: encOut,
-    use_cache_branch: new ort.Tensor("bool", Uint8Array.from([useCache ? 1 : 0]), [1]),
-  };
-  for (let i = 0; i < w.layers; i++)
-    for (const kind of ["decoder", "encoder"])
-      for (const kv of ["key", "value"]) {
-        const name = "past_key_values." + i + "." + kind + "." + kv;
-        feeds[name] = past[name] || new ort.Tensor("float32", new Float32Array(0), [1, w.heads, 0, w.hd]);
-      }
-  const out = await w.dec.run(feeds);
-  const next = {};
-  for (const n of Object.keys(out)) {
-    if (!n.startsWith("present.")) continue;
-    const name = "past_key_values." + n.slice(8);
-    // The encoder's cache is produced once, on the first step.
-    if (useCache && name.indexOf(".encoder.") >= 0 && past[name]) next[name] = past[name];
-    else next[name] = out[n];
-  }
-  const lg = out.logits;
-  const V = lg.dims[2],
-    L = lg.dims[1];
-  return { logits: lg.data.subarray((L - 1) * V, L * V), past: next };
-}
-
-// 16 kHz audio of at most 30 s -> {text, lang}
-async function vnWhisperChunk(w, x, langCode, maxTokens) {
-  const tok = w.tok;
-  const mel = vnLogMel(x, w.nMels);
-  const eo = await w.enc.run({ [w.enc.inputNames[0]]: new ort.Tensor("float32", mel, [1, w.nMels, VN_WIN / VN_HOP]) });
-  const encOut = eo[w.enc.outputNames[0]];
-  const multi = Object.keys(tok.langs).length > 0;
-  let lang = null,
-    prompt = [tok.sot];
-  if (multi) {
-    if (langCode && langCode !== "auto" && tok.langs[langCode] !== undefined) lang = langCode;
-    else {
-      const r = await vnDecoderStep(w, [tok.sot], encOut, {}, false);
-      let best = -Infinity;
-      for (const c in tok.langs) {
-        const v = r.logits[tok.langs[c]];
-        if (v > best) {
-          best = v;
-          lang = c;
-        }
-      }
-    }
-    prompt.push(tok.langs[lang], tok.transcribe);
-  }
-  prompt.push(tok.noTimestamps);
-  const toks = [];
-  let r = await vnDecoderStep(w, prompt, encOut, {}, false);
-  const sup = new Uint8Array(r.logits.length);
-  for (let i = tok.eot + 1; i < sup.length; i++) sup[i] = 1; // all other special tokens
-  if (w.suppress) for (const i of w.suppress) if (i < sup.length) sup[i] = 1;
-  for (let n = 0; n < maxTokens; n++) {
-    const lg = r.logits;
-    let best = -1,
-      bv = -Infinity;
-    for (let i = 0; i < lg.length; i++) {
-      if (sup[i]) continue;
-      if (n === 0 && (i === tok.eot || i === 220)) continue; // never start empty
-      if (lg[i] > bv) {
-        bv = lg[i];
-        best = i;
-      }
-    }
-    if (best === tok.eot || best < 0) break;
-    toks.push(best);
-    // A short phrase repeating over and over is a decoding loop: stop.
-    let looped = false;
-    for (let p = 1; p <= 4 && !looped; p++) {
-      if (toks.length < p * 5) continue;
-      looped = true;
-      for (let k = 1; k < p * 5 && looped; k++) if (toks[toks.length - k] !== toks[toks.length - k - p]) looped = false;
-    }
-    if (looped) break;
-    r = await vnDecoderStep(w, [best], encOut, r.past, true);
-  }
-  const text = tok.decode(toks).replace(/\s+/g, " ").trim();
-  return { text, lang };
-}
-
-// Any length of 16 kHz audio -> text, in pieces of at most 28 s.
-async function vnWhisperAudio(w, x, langCode) {
-  const step = 28 * VN_SR;
-  const parts = [];
-  let lang = langCode;
-  for (let o = 0; o < x.length; o += step) {
-    const r = await vnWhisperChunk(w, x.subarray(o, Math.min(x.length, o + step)), lang, 224);
-    if (r.text) parts.push(r.text);
-    if (lang === "auto" || !lang) lang = r.lang || lang; // keep the first piece's language
-  }
-  return { text: parts.join(" "), lang: lang === "auto" ? null : lang };
-}
-
-// ── model storage (IndexedDB) ───────────────────────────────────────────
-function vnDb() {
-  return new Promise((res, rej) => {
-    const q = indexedDB.open("rthoptera_voice", 1);
-    q.onupgradeneeded = () => q.result.createObjectStore("models");
-    q.onsuccess = () => res(q.result);
-    q.onerror = () => rej(q.error);
-  });
-}
-async function vnDbGet() {
-  try {
-    const db = await vnDb();
-    return await new Promise((res) => {
-      const r = db.transaction("models").objectStore("models").get("whisper");
-      r.onsuccess = () => res(r.result || null);
-      r.onerror = () => res(null);
-    });
-  } catch (e) {
-    return null;
-  }
-}
-async function vnDbPut(m) {
-  const db = await vnDb();
-  await new Promise((res, rej) => {
-    const tx = db.transaction("models", "readwrite");
-    tx.objectStore("models").put(m, "whisper");
-    tx.oncomplete = res;
-    tx.onerror = () => rej(tx.error);
-  });
-}
-async function vnDbDelete() {
-  try {
-    const db = await vnDb();
-    await new Promise((res) => {
-      const tx = db.transaction("models", "readwrite");
-      tx.objectStore("models").delete("whisper");
-      tx.oncomplete = res;
-      tx.onerror = res;
-    });
-  } catch (e) {}
-}
-
-// ── UI ──────────────────────────────────────────────────────────────────
 function vnEl(id) {
   return document.getElementById(id);
 }
 function vnStatus(msg, isErr) {
   const e = vnEl("vnStatus");
-  if (!e) return;
-  e.textContent = msg || "";
-  e.style.color = isErr ? "#f85149" : "var(--txt3)";
-}
-function vnModelStatus(msg, isErr) {
-  const e = vnEl("vnModelStatus");
   if (!e) return;
   e.textContent = msg || "";
   e.style.color = isErr ? "#f85149" : "var(--txt3)";
@@ -537,12 +211,10 @@ function vnRefreshButtons() {
     if (b) b.disabled = !on;
   };
   set("btnVnDetect", loaded || VN.busy);
-  set("btnVnTranscribe", has && !VN.busy);
+  set("btnVnSelect", has && !VN.busy);
   set("btnVnVanish", has && !VN.busy);
   set("btnVnDelete", has && !VN.busy);
-  set("btnVnTxt", has);
   set("btnVnCsv", has);
-  set("btnVnMeta", VN.ranges.some((r) => r.text));
 }
 function vnRender() {
   const box = vnEl("vnList");
@@ -553,27 +225,19 @@ function vnRender() {
   } else {
     box.style.display = "";
     box.innerHTML = VN.ranges
-      .map((r, i) => {
-        const txt = r.text === null ? "" : r.text;
-        return (
+      .map(
+        (r, i) =>
           '<div style="border-bottom:1px solid var(--border);padding:3px 0">' +
           '<div class="row" style="gap:4px;align-items:center;font-size:11px">' +
           '<a href="#" onclick="vnSelect(' + i + ');return false" style="color:#58a6ff;text-decoration:none" title="Select this stretch on the waveform">' +
           vnFmt(r.t0) + " – " + vnFmt(r.t1) + "</a>" +
-          '<span style="color:var(--txt3)">' + (r.t1 - r.t0).toFixed(1) + " s · " + Math.round(r.conf * 100) + "%" + (r.lang ? " · " + r.lang : "") + "</span>" +
+          '<span style="color:var(--txt3)">' + (r.t1 - r.t0).toFixed(1) + " s · " + Math.round(r.conf * 100) + "%</span>" +
           '<button id="vnPlay' + i + '" onclick="vnPlay(' + i + ')" style="font-size:10px;padding:0 6px" title="Listen to this stretch (at the playback speed set in the playback bar)">&#9654;</button>' +
+          '<button onclick="vnSelectContours([' + i + '])" style="font-size:10px;padding:0 5px" title="Outline the voice in this stretch only">&#10147;</button>' +
           '<span style="flex:1"></span>' +
-          (r.text !== null ? '<button onclick="vnTranscribeOne(' + i + ')" style="font-size:10px;padding:0 5px" title="Transcribe this stretch again">&#8635;</button>' : "") +
-          '<button onclick="vnRemove(' + i + ')" style="font-size:10px;padding:0 5px" title="Remove this stretch from the list (it is then left alone by Vanish and Delete)">&#10005;</button>' +
-          "</div>" +
-          (r.text !== null
-            ? '<textarea rows="2" oninput="VN.ranges[' + i + '].text=this.value;VN.ranges[' + i + '].edited=true" style="width:100%;font-size:11px;box-sizing:border-box;resize:vertical" placeholder="(no speech recognised)">' +
-              txt.replace(/&/g, "&amp;").replace(/</g, "&lt;") +
-              "</textarea>"
-            : "") +
-          "</div>"
-        );
-      })
+          '<button onclick="vnRemove(' + i + ')" style="font-size:10px;padding:0 5px" title="Remove this stretch from the list (it is then left alone by Select, Vanish and Delete)">&#10005;</button>' +
+          "</div></div>",
+      )
       .join("");
   }
   vnRefreshButtons();
@@ -706,7 +370,7 @@ async function vnDetect() {
     const tot = ranges.reduce((s, r) => s + r.t1 - r.t0, 0);
     vnStatus(
       ranges.length
-        ? ranges.length + " stretch(es) of voice, " + tot.toFixed(1) + " s in total (" + ((performance.now() - t0) / 1000).toFixed(1) + " s to analyse). Click a time to see it on the waveform."
+        ? ranges.length + " stretch(es) of voice, " + tot.toFixed(1) + " s in total (" + ((performance.now() - t0) / 1000).toFixed(1) + " s to analyse). Click a time to see it on the waveform; Select voice outlines the voice itself."
         : "No voice found" + (sens > 0.35 ? ". A higher sensitivity finds fainter voices." : "."),
     );
     if (typeof log === "function") log("Voice notes: " + ranges.length + " stretch(es) found.", ranges.length ? "ok" : "");
@@ -718,218 +382,214 @@ async function vnDetect() {
   vnRender();
 }
 
-// ── model loading ───────────────────────────────────────────────────────
-async function vnEnsureWhisper() {
-  if (VN.w) return VN.w;
-  if (!VN.model) VN.model = vnNormModel(await vnDbGet());
-  if (!VN.model) {
-    const d = vnEl("vnModelBox");
-    if (d) d.open = true;
-    throw new Error("no transcription model yet: load one or download one (Transcription model, below).");
-  }
-  vnModelStatus("Starting " + VN.model.label + "…");
-  VN.w = await vnBuildWhisper(VN.model);
-  vnModelStatus(VN.model.label + " ready" + (Object.keys(VN.w.tok.langs).length ? "" : " (English only)") + ".");
-  return VN.w;
-}
-// Models stored before models carried a size and id: read them from the label.
-function vnNormModel(m) {
-  const k = m && /^Whisper (tiny|base|small)$/.exec(m.label);
-  if (k && !m.size) {
-    m.size = k[1];
-    m.id = "dl:" + k[1];
-  }
-  return m;
-}
-async function vnInitModelStatus() {
-  const m = vnNormModel(await vnDbGet());
-  if (m) {
-    VN.model = m;
-    vnModelStatus(m.label + " is stored on this computer.");
-  } else vnModelStatus("No model yet.");
-}
-
-// Choose the files of an ONNX Whisper export yourself: the encoder, the merged
-// decoder and tokenizer.json (generation_config.json is optional).
-async function vnImportFiles(files) {
-  files = Array.from(files || []);
-  if (!files.length) return;
-  const pick = (re) => files.find((f) => re.test(f.name));
-  const fe = pick(/encoder.*\.onnx$/i),
-    fd = pick(/decoder.*merged.*\.onnx$/i) || pick(/decoder.*\.onnx$/i),
-    ft = pick(/tokenizer\.json$/i),
-    fg = pick(/generation_config\.json$/i);
-  if (!fe || !fd || !ft) {
-    vnModelStatus("Choose three files together: the encoder .onnx, the decoder (merged) .onnx and tokenizer.json.", true);
-    return;
-  }
-  try {
-    vnModelStatus("Reading the files…");
-    const model = {
-      label: "Whisper (" + fe.name.replace(/\.onnx$/i, "") + ")",
-      enc: await fe.arrayBuffer(),
-      dec: await fd.arrayBuffer(),
-      tok: await ft.text(),
-      gen: fg ? await fg.text() : null,
-      id: "files:" + fe.name + ":" + fe.size + ":" + fd.size,
-    };
-    VN.w = await vnBuildWhisper(model); // fail now rather than at the first transcription
-    await vnDbPut(model);
-    VN.model = model;
-    vnModelStatus(model.label + " loaded and stored on this computer.");
-  } catch (e) {
-    vnModelStatus("Could not use these files: " + e.message, true);
-  }
-}
-
-async function vnDownload() {
-  const size = vnEl("vnModelSize").value;
-  const base = "https://huggingface.co/onnx-community/whisper-" + size + "/resolve/main/";
-  const items = [
-    ["enc", "onnx/encoder_model_q4.onnx", "buf"],
-    ["dec", "onnx/decoder_model_merged_int8.onnx", "buf"],
-    ["tok", "tokenizer.json", "text"],
-    ["gen", "generation_config.json", "text"],
-  ];
-  const btn = vnEl("btnVnDownload");
-  btn.disabled = true;
-  try {
-    const model = { label: "Whisper " + size, size, id: "dl:" + size };
-    for (let k = 0; k < items.length; k++) {
-      const [key, path, kind] = items[k];
-      vnModelStatus("Downloading " + path.split("/").pop() + " (" + (k + 1) + "/" + items.length + ")…");
-      const res = await fetch(base + path);
-      if (!res.ok) throw new Error(path + ": HTTP " + res.status);
-      const total = +res.headers.get("content-length") || 0;
-      const rd = res.body.getReader();
-      const parts = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await rd.read();
-        if (done) break;
-        parts.push(value);
-        got += value.length;
-        if (total) vnModelStatus("Downloading " + path.split("/").pop() + " (" + (k + 1) + "/" + items.length + ") " + Math.round((got / total) * 100) + "%");
-      }
-      const blob = new Blob(parts);
-      model[key] = kind === "buf" ? await blob.arrayBuffer() : await blob.text();
-    }
-    VN.w = await vnBuildWhisper(model);
-    await vnDbPut(model);
-    VN.model = model;
-    vnModelStatus(model.label + " downloaded and stored on this computer.");
-  } catch (e) {
-    vnModelStatus("Download failed: " + e.message, true);
-  }
-  btn.disabled = false;
-}
-
-async function vnForgetModel() {
-  await vnDbDelete();
-  VN.model = null;
-  VN.w = null;
-  vnModelStatus("The stored model was removed.");
-}
-
-// ── transcription ───────────────────────────────────────────────────────
-async function vnTranscribeRange(w, r, langCode, cfg) {
-  const pad = 0.2;
-  const a = Math.max(0, r.t0 - pad),
-    b = Math.min(duration, r.t1 + pad);
-  const x = vnAudio16k(rawSamples, sampleRate, a, Math.max(1, Math.round((b - a) * VN_SR)));
-  // Whisper expects a decent level; very quiet notes are brought up to a
-  // peak of 0.5 (its log-mel input is relative anyway, this only avoids
-  // numerical floor effects).
-  let pk = 0;
-  for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i]));
-  if (pk > 1e-6 && pk < 0.1) {
-    const g = 0.5 / pk;
-    for (let i = 0; i < x.length; i++) x[i] *= g;
-  }
-  const res = await vnWhisperAudio(w, x, langCode);
-  r.text = res.text;
-  r.lang = res.lang;
-  r.edited = false;
-  r.cfg = cfg;
-}
-async function vnRunTranscription(indices) {
-  if (VN.busy) return;
-  VN.busy = true;
-  vnRefreshButtons();
-  const key = VN.key;
-  try {
-    vnStatus("Loading the transcription model…");
-    const w = await vnEnsureWhisper();
-    const lang = vnEl("vnLang").value;
-    const cfg = vnTranscribeCfg();
-    let done = 0;
-    for (const i of indices) {
-      const r = VN.ranges[i];
-      if (!r) continue;
-      vnStatus("Transcribing " + (done + 1) + " of " + indices.length + "…");
-      await vnTranscribeRange(w, r, lang, cfg);
-      done++;
-      if (VN.key !== key) break;
-      vnRender();
-    }
-    vnStatus("Transcribed " + done + " stretch(es). The text can be edited.");
-  } catch (e) {
-    vnStatus("Transcription failed: " + e.message, true);
-  }
-  VN.busy = false;
-  vnRender();
-}
-async function vnTranscribe() {
-  if (VN.busy) return;
-  // The model picked in the list is not the one on this computer: offer it.
-  const picked = vnEl("vnModelSize").value;
-  if (VN.model && VN.model.size && VN.model.size !== picked) {
-    if (confirm("The model chosen is " + picked + ", but the one stored is " + VN.model.size + ". Download " + picked + " and use it? (Cancel uses " + VN.model.size + ".)")) {
-      await vnDownload();
-      if (!VN.model || VN.model.size !== picked) return; // the download failed
-    } else vnEl("vnModelSize").value = VN.model.size;
-  }
-  // If any setting differs from the one the list and its transcripts were made
-  // with (sensitivity, minimum length, language, model), start from scratch:
-  // detect again, then transcribe everything. Otherwise only what is missing.
-  const redetect = !!VN.detCfg && VN.detCfg !== vnDetectCfg();
-  const trCfg = vnTranscribeCfg();
-  let idx = [];
-  VN.ranges.forEach((r, i) => {
-    if (redetect || r.text === null || r.cfg !== trCfg) idx.push(i);
-  });
-  if (!idx.length) {
-    vnStatus("Everything is transcribed already with these settings (the arrow beside a stretch redoes just that one).");
-    return;
-  }
-  const edited = idx.filter((i) => VN.ranges[i].text !== null && VN.ranges[i].edited).length;
-  if (edited && !confirm(edited + " transcript(s) you edited by hand will be replaced. Continue?")) return;
-  if (redetect) {
-    vnStatus("Settings changed: detecting voice again…");
-    await vnDetect();
-    if (!VN.ranges.length || VN.detCfg !== vnDetectCfg()) return; // nothing found, cancelled or failed
-    idx = VN.ranges.map((r, i) => i);
-  }
-  vnRunTranscription(idx);
-}
-function vnTranscribeOne(i) {
-  vnRunTranscription([i]);
-}
-
 // ── acting on the stretches ─────────────────────────────────────────────
-// Work from the end so earlier stretches keep their positions when a Delete
-// shortens the recording.
+// ── voice contours ──────────────────────────────────────────────────────
+// How far above the background a bin must be to count as voice, by the
+// "contour" setting.
+const VN_CONTOUR_DB = { tight: 12, normal: 8, wide: 5 };
+const VN_BAND = [80, 12000]; // Hz searched for voice (capped at Nyquist)
+const VN_MIN_CELLS = 40; // smallest island of voice kept (frames × bins)
+
+// Base64 of a 0/1 byte array packed 8 to a byte (mask shapes carry this).
+function vnPackBits(bits) {
+  const bytes = new Uint8Array(Math.ceil(bits.length / 8));
+  for (let i = 0; i < bits.length; i++) if (bits[i]) bytes[i >> 3] |= 1 << (i & 7);
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// Contour of the voice in each range: a mask over STFT frames × bins of
+// the displayed recording. Returns mask shapes (pp_spectral_select.js):
+//   { kind: "mask", pts: [{t, f}], dt, df, w, h, bits }
+// pts[0] is the time/frequency of the mask's first column/row (the anchor
+// that moving a shape shifts), dt/df the size of one column/row, and bits
+// the packed w × h grid, rows from low to high frequency.
+function vnContours(ranges, thrDb) {
+  const sig = rawSamples,
+    sr = sampleRate,
+    nyq = sr / 2;
+  // ~25 ms analysis window: fine enough in time for syllables, in frequency
+  // for the harmonics of a voice.
+  let N = 256;
+  while (N < 0.025 * sr && N < 4096) N <<= 1;
+  const hop = N >> 2,
+    half = N >> 1;
+  // The grid starts at the first bin above DC, below the band searched, so
+  // the outline can grow down over a low fundamental's skirt; only bins in
+  // the band (kBand and up) can start it.
+  const kLo = 1,
+    kBand = Math.max(1, Math.floor((VN_BAND[0] * N) / sr)),
+    kHi = Math.min(half - 1, Math.ceil((Math.min(VN_BAND[1], nyq * 0.98) * N) / sr));
+  const K = kHi - kLo + 1;
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+  const re = new Float64Array(N),
+    im = new Float64Array(N);
+  // dB of bins kLo..kHi of the frame starting at sample s, into out.
+  const frameDb = (s, out) => {
+    for (let i = 0; i < N; i++) {
+      const j = s + i;
+      re[i] = j >= 0 && j < sig.length ? sig[j] * win[i] : 0;
+      im[i] = 0;
+    }
+    fft(re, im, N);
+    for (let k = 0; k < K; k++) {
+      const kk = kLo + k;
+      out[k] = 10 * Math.log10(re[kk] * re[kk] + im[kk] * im[kk] + 1e-20);
+    }
+  };
+  const inVoice = (t) => VN.ranges.some((r) => t >= r.t0 && t <= r.t1);
+
+  // Background per bin: the median level over frames outside every voice
+  // stretch (up to 1500, spread over the recording). With hardly any time
+  // outside the voice, the 20th percentile of all frames stands in.
+  const nAll = Math.max(1, Math.floor((sig.length - N) / hop) + 1);
+  const step = Math.max(1, Math.floor(nAll / 3000));
+  let bgFrames = [];
+  for (let f = 0; f < nAll; f += step) if (!inVoice((f * hop + N / 2) / sr)) bgFrames.push(f);
+  let pct = 0.5;
+  if (bgFrames.length < 20) {
+    bgFrames = [];
+    for (let f = 0; f < nAll; f += step) bgFrames.push(f);
+    pct = 0.2;
+  }
+  if (bgFrames.length > 1500) bgFrames = bgFrames.filter((_, i) => i % Math.ceil(bgFrames.length / 1500) === 0);
+  const cols = bgFrames.map((f) => {
+    const d = new Float32Array(K);
+    frameDb(f * hop, d);
+    return d;
+  });
+  const bg = new Float32Array(K);
+  const tmp = new Float32Array(cols.length);
+  for (let k = 0; k < K; k++) {
+    for (let c = 0; c < cols.length; c++) tmp[c] = cols[c][k];
+    tmp.sort();
+    bg[k] = tmp[Math.min(tmp.length - 1, Math.floor(pct * tmp.length))];
+  }
+
+  const shapes = [];
+  for (const r of ranges) {
+    const f0 = Math.max(0, Math.floor((r.t0 * sr - N / 2) / hop)),
+      f1 = Math.min(nAll - 1, Math.ceil((r.t1 * sr - N / 2) / hop));
+    const W = f1 - f0 + 1;
+    if (W < 2) continue;
+    let m = new Uint8Array(W * K); // row-major by bin: m[k * W + c]
+    const d = new Float32Array(K);
+    for (let c = 0; c < W; c++) {
+      frameDb((f0 + c) * hop, d);
+      for (let k = kBand - kLo; k < K; k++) if (d[k] > bg[k] + thrDb) m[k * W + c] = 1;
+    }
+    // Drop specks: a bin needs at least 3 of its 8 neighbours set.
+    const clean = new Uint8Array(W * K);
+    for (let k = 0; k < K; k++)
+      for (let c = 0; c < W; c++) {
+        if (!m[k * W + c]) continue;
+        let n = 0;
+        for (let dk = -1; dk <= 1; dk++)
+          for (let dc = -1; dc <= 1; dc++) {
+            if (!dk && !dc) continue;
+            const kk = k + dk,
+              cc = c + dc;
+            if (kk >= 0 && kk < K && cc >= 0 && cc < W && m[kk * W + cc]) n++;
+          }
+        if (n >= 3) clean[k * W + c] = 1;
+      }
+    // Drop small islands (under VN_MIN_CELLS connected cells): a voice is a
+    // sizeable blob, a stray click or a flicker of the background is not.
+    {
+      const seen = new Uint8Array(W * K),
+        stack = [];
+      for (let i0 = 0; i0 < W * K; i0++) {
+        if (!clean[i0] || seen[i0]) continue;
+        const comp = [];
+        stack.push(i0);
+        seen[i0] = 1;
+        while (stack.length) {
+          const i = stack.pop();
+          comp.push(i);
+          const k = (i / W) | 0,
+            c = i - k * W;
+          const nb = [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, k > 0 ? i - W : -1, k < K - 1 ? i + W : -1];
+          for (const j of nb) if (j >= 0 && clean[j] && !seen[j]) {
+            seen[j] = 1;
+            stack.push(j);
+          }
+        }
+        if (comp.length < VN_MIN_CELLS) for (const i of comp) clean[i] = 0;
+      }
+    }
+    // Grow the contour a little (2 frames, 2 bins) so onsets, decays and the
+    // skirts of each harmonic are inside it.
+    const grown = new Uint8Array(W * K);
+    let any = false;
+    for (let k = 0; k < K; k++)
+      for (let c = 0; c < W; c++) {
+        if (!clean[k * W + c]) continue;
+        any = true;
+        for (let dk = -2; dk <= 2; dk++)
+          for (let dc = -2; dc <= 2; dc++) {
+            const kk = k + dk,
+              cc = c + dc;
+            if (kk >= 0 && kk < K && cc >= 0 && cc < W) grown[kk * W + cc] = 1;
+          }
+      }
+    if (!any) continue;
+    const df = sr / N,
+      dt = hop / sr;
+    shapes.push({
+      kind: "mask",
+      // Column c is centred on frame f0 + c; row k on bin kLo + k. The grid
+      // cell edges therefore start half a cell before those centres.
+      pts: [{ t: ((f0 * hop + N / 2) / sr) - dt / 2, f: (kLo - 0.5) * df }],
+      dt,
+      df,
+      w: W,
+      h: K,
+      bits: vnPackBits(grown),
+      n: N, // the FFT size the contour was found at; Vanish uses it too
+      voice: true,
+    });
+  }
+  return shapes;
+}
+
+function vnContourDb() {
+  const el = vnEl("vnContour");
+  return VN_CONTOUR_DB[el ? el.value : "normal"] || 8;
+}
+
+// Outline the voice in the given stretches (all when omitted) as the
+// spectral selection, and switch to the Hand tool so it can be checked,
+// trimmed or moved before Vanish. Returns the number of contours.
+function vnSelectContours(indices) {
+  if (typeof rawSamples === "undefined" || !rawSamples || !VN.ranges.length) return 0;
+  if (typeof ssShapes === "undefined") return 0;
+  const ranges = (indices || VN.ranges.map((_, i) => i)).map((i) => VN.ranges[i]).filter(Boolean);
+  const shapes = vnContours(ranges, vnContourDb());
+  ssShapes = shapes;
+  ppSel = null;
+  if (typeof ssSetTool === "function") ssSetTool("hand");
+  updatePpSelReadout();
+  render();
+  vnStatus(
+    shapes.length
+      ? "Outlined the voice in " + shapes.length + " stretch(es). Check it on the spectrogram (Hand tool: choose a contour, Delete to drop it), then Vanish."
+      : "No voice stood out from the background in these stretches. A wider contour setting takes in fainter parts.",
+  );
+  return shapes.length;
+}
+
+// Select the contours and vanish them, as one Undo step.
 function vnVanishAll() {
   if (!VN.ranges.length) return;
-  if (!confirm("Replace " + VN.ranges.length + " stretch(es) of voice with matched background noise? Each one is a separate step in Undo.")) return;
   vnStopPlay();
-  const list = VN.ranges.slice().sort((a, b) => b.t0 - a.t0);
-  let n = 0;
-  for (const r of list) if (ppVanishSelection({ t0: r.t0, t1: r.t1 }) !== false) n++;
-  VN.ranges = [];
-  vnStatus("Replaced " + n + " stretch(es) of voice.");
-  vnRender();
+  const n = vnSelectContours();
+  if (!n) return;
+  if (typeof ssVanishSpectral === "function" && ssVanishSpectral())
+    vnStatus("Replaced the voice in " + n + " stretch(es) with matched background noise. Undo Edit takes it back.");
 }
+
 function vnDeleteAll() {
   if (!VN.ranges.length) return;
   if (!confirm("Cut " + VN.ranges.length + " stretch(es) of voice out of the recording? The recording gets shorter, and detections and annotations made earlier are cleared. Each cut is a separate step in Undo.")) return;
@@ -945,21 +605,15 @@ function vnDeleteAll() {
 function vnExport(kind) {
   if (!VN.ranges.length) return;
   const base = (typeof currentAudioFileName === "string" ? currentAudioFileName : "recording").replace(/\.[^/.]+$/, "");
-  let s;
-  if (kind === "csv") {
-    const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
-    s = "start_s,end_s,duration_s,confidence,language,text\n" +
-      VN.ranges.map((r) => [r.t0.toFixed(3), r.t1.toFixed(3), (r.t1 - r.t0).toFixed(3), r.conf.toFixed(3), r.lang || "", q(r.text || "")].join(",")).join("\n") + "\n";
-  } else {
-    s = "Voice notes in " + base + " (times in the edited audio)\n\n" +
-      VN.ranges.map((r) => "[" + vnFmt(r.t0) + " - " + vnFmt(r.t1) + "] " + (r.text === null ? "(not transcribed)" : r.text || "(no speech recognised)")).join("\n") + "\n";
-  }
-  dlFile(base + "_voice_notes." + kind, s, kind === "csv" ? "text/csv" : "text/plain", { exactName: true });
+  const s =
+    "start_s,end_s,duration_s,confidence\n" +
+    VN.ranges.map((r) => [r.t0.toFixed(3), r.t1.toFixed(3), (r.t1 - r.t0).toFixed(3), r.conf.toFixed(3)].join(",")).join("\n") +
+    "\n";
+  dlFile(base + "_voice.csv", s, "text/csv", { exactName: true });
 }
 
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => {
-    vnInitModelStatus();
     vnRefreshButtons();
   });
   // Keep the list honest when the recording or its timeline changes.
