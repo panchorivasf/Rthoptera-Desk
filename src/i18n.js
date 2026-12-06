@@ -26,6 +26,12 @@
 (function () {
   const I18N = {
     es: {
+      "Show": "Mostrar",
+      "Hide": "Ocultar",
+      "click to show": "clic para mostrar",
+      "Follow Temporal Analysis": "Seguir Análisis Temporal",
+      "On: the resolution comes from Temporal Analysis (Spectral Parameters). Pulse and motif selections sent from there use their own level's setting, and the rest use the setting of the level chosen under Apply as. Off: the value typed here measures every selection.":
+        "Activado: la resolución viene del Análisis Temporal (Parámetros espectrales). Las selecciones de pulso y de motivo enviadas desde allí usan el ajuste de su propio nivel, y las demás el del nivel elegido en Aplicar como. Desactivado: el valor escrito aquí mide todas las selecciones.",
       "Finds the stretches of the recording where someone speaks (field notes, a spoken locality or date) and marks them in purple on the waveform. Select voice outlines the voice itself on the spectrogram — the time × frequency bins where it rises above the recording's background — so steady insect song in the same stretch is left out. Vanish voice replaces that outline with matched background noise. Everything runs on this computer.": "Encuentra los tramos de la grabación donde alguien habla (notas de campo, una localidad o fecha dichas en voz alta) y los marca en morado en la forma de onda. Seleccionar voz contornea la voz misma en el espectrograma — las celdas de tiempo × frecuencia donde sobresale del fondo de la grabación — de modo que el canto continuo de un insecto en el mismo tramo queda fuera. Desvanecer voz reemplaza ese contorno con ruido de fondo equivalente. Todo se ejecuta en este computador.",
       "Hand": "Mano",
       "Anchor to 0 kHz": "Anclar a 0 kHz",
@@ -614,6 +620,12 @@
         "Añadir solo al panel de Audio Cargado — nada se escribe en el disco.",
     },
     it: {
+      "Show": "Mostra",
+      "Hide": "Nascondi",
+      "click to show": "clic per mostrare",
+      "Follow Temporal Analysis": "Segui Analisi Temporale",
+      "On: the resolution comes from Temporal Analysis (Spectral Parameters). Pulse and motif selections sent from there use their own level's setting, and the rest use the setting of the level chosen under Apply as. Off: the value typed here measures every selection.":
+        "Attivo: la risoluzione viene dall'Analisi Temporale (Parametri spettrali). Le selezioni di impulso e di motivo inviate da lì usano l'impostazione del proprio livello, le altre quella del livello scelto in Applica come. Disattivo: il valore scritto qui misura tutte le selezioni.",
       "Finds the stretches of the recording where someone speaks (field notes, a spoken locality or date) and marks them in purple on the waveform. Select voice outlines the voice itself on the spectrogram — the time × frequency bins where it rises above the recording's background — so steady insect song in the same stretch is left out. Vanish voice replaces that outline with matched background noise. Everything runs on this computer.": "Trova i tratti della registrazione in cui qualcuno parla (note di campo, una località o una data dette a voce) e li segna in viola sulla forma d'onda. Seleziona voce contorna la voce stessa sullo spettrogramma — le celle di tempo × frequenza in cui emerge dal fondo della registrazione — così il canto continuo di un insetto nello stesso tratto resta fuori. Fai svanire la voce sostituisce quel contorno con rumore di fondo equivalente. Tutto avviene su questo computer.",
       "Hand": "Mano",
       "Anchor to 0 kHz": "Ancora a 0 kHz",
@@ -1197,6 +1209,12 @@
         "Aggiungi solo al pannello Audio Caricato — nulla viene scritto su disco.",
     },
     pt: {
+      "Show": "Mostrar",
+      "Hide": "Ocultar",
+      "click to show": "clique para mostrar",
+      "Follow Temporal Analysis": "Seguir Análise Temporal",
+      "On: the resolution comes from Temporal Analysis (Spectral Parameters). Pulse and motif selections sent from there use their own level's setting, and the rest use the setting of the level chosen under Apply as. Off: the value typed here measures every selection.":
+        "Ativado: a resolução vem da Análise Temporal (Parâmetros espectrais). As seleções de pulso e de motivo enviadas de lá usam a configuração do próprio nível, e as demais a do nível escolhido em Aplicar como. Desativado: o valor digitado aqui mede todas as seleções.",
       "Finds the stretches of the recording where someone speaks (field notes, a spoken locality or date) and marks them in purple on the waveform. Select voice outlines the voice itself on the spectrogram — the time × frequency bins where it rises above the recording's background — so steady insect song in the same stretch is left out. Vanish voice replaces that outline with matched background noise. Everything runs on this computer.": "Encontra os trechos da gravação em que alguém fala (notas de campo, uma localidade ou data ditas em voz alta) e os marca em roxo na forma de onda. Selecionar voz contorna a própria voz no espectrograma — as células de tempo × frequência em que ela se destaca do fundo da gravação — de modo que o canto contínuo de um inseto no mesmo trecho fica de fora. Desvanecer voz substitui esse contorno por ruído de fundo equivalente. Tudo roda neste computador.",
       "Hand": "Mão",
       "Anchor to 0 kHz": "Ancorar em 0 kHz",

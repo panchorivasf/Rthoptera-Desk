@@ -2624,6 +2624,20 @@
                   style="width: 60px; font-size: 11px"
                   onchange="onMeasResChange()"
                 />
+                <label
+                  class="chk"
+                  style="font-size: 10px; color: var(--txt2)"
+                  data-i18n-title
+                  title="On: the resolution comes from Temporal Analysis (Spectral Parameters). Pulse and motif selections sent from there use their own level's setting, and the rest use the setting of the level chosen under Apply as. Off: the value typed here measures every selection."
+                >
+                  <input
+                    type="checkbox"
+                    id="measFollowTemporal"
+                    checked
+                    onchange="onMeasResChange()"
+                  />
+                  <span data-i18n>Follow Temporal Analysis</span>
+                </label>
                 <span
                   id="measResInfo"
                   style="font-size: 10px; color: var(--txt3)"
@@ -2727,7 +2741,11 @@
             min-height: 0;
           "
         >
+          <!-- One scrollbar for the whole module: its sections never shrink
+               to fit (see #pkScroll in styles.css); the plot only grows into
+               spare height. -->
           <div
+            id="pkScroll"
             style="
               flex: 1;
               overflow-y: auto;
@@ -2867,6 +2885,7 @@
             <!-- ── Parameter panels ── -->
             <div
               data-collapse-row="Detection parameters"
+              data-collapse-default="open"
               class="pk-params"
               style="
                 display: flex;
@@ -3343,6 +3362,13 @@
               >
             </div>
 
+            <!-- ── Plot: zoom controls + envelope, spectrogram, overview ── -->
+            <div
+              id="pkPlotSection"
+              data-collapse-row="Envelope plot"
+              data-collapse-default="open"
+              style="display: flex; flex-direction: column; flex: 1 0 auto"
+            >
             <!-- ── Zoom controls ── -->
             <div
               class="row"
@@ -3431,7 +3457,7 @@
                 display: flex;
                 flex-direction: column;
                 gap: 4px;
-                min-height: 220px;
+                min-height: 300px;
               "
             >
               <div
@@ -3685,12 +3711,15 @@
                 ></div>
               </div>
             </div>
+            </div>
+            <!-- /pkPlotSection -->
 
             <!-- ── Results tabs ── -->
             <div
               id="pkResults"
               style="display: none; flex: 0 0 auto; margin-top: 6px"
             >
+              <div data-collapse-row="Results" data-collapse-default="open">
               <div
                 style="
                   display: flex;
@@ -3770,12 +3799,15 @@
                 </button>
               </div>
               <div id="pkSummCards" style="margin-bottom: 6px"></div>
+              <!-- Drag the lower edge to make the table taller. -->
               <div
                 style="
                   overflow: auto;
                   border: 1px solid var(--border);
                   border-radius: var(--rad);
-                  max-height: 220px;
+                  height: 260px;
+                  min-height: 80px;
+                  resize: vertical;
                 "
               >
                 <table class="dtable" id="pkTable">
@@ -3785,6 +3817,8 @@
                   <tbody id="pkTableBody"></tbody>
                 </table>
               </div>
+              </div>
+              <!-- /Results collapse row -->
             </div>
 
             <!-- ── Selections: amplitude detections + manual temporal

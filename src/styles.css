@@ -285,6 +285,47 @@
         color: var(--txt2);
         cursor: pointer;
         user-select: none;
+        /* Reads as a section header that can be clicked. */
+        padding: 3px 6px;
+        border-radius: var(--rad);
+        background: var(--bg2);
+        border: 1px solid var(--border);
+      }
+      .row-collapse-bar:hover {
+        border-color: var(--border2);
+        background: var(--bg3);
+      }
+      /* Show / Hide: a labelled button rather than a bare arrow. */
+      .row-collapse-btn {
+        flex: 0 0 auto;
+        padding: 1px 8px;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: none;
+        letter-spacing: 0;
+        border-radius: 4px;
+        border: 1px solid var(--border2);
+        background: var(--bg3);
+        color: var(--txt);
+        cursor: pointer;
+      }
+      .row-collapse-bar.folded .row-collapse-btn {
+        border-color: var(--accent2);
+        color: var(--accent2);
+      }
+      /* Under a folded bar: what the section holds, clickable to open it. */
+      .row-collapse-peek {
+        margin: -1px 0 4px 6px;
+        font-size: 10px;
+        color: var(--txt3);
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row-collapse-peek:hover {
+        color: var(--txt2);
+        text-decoration: underline;
       }
       .panel-head {
         display: flex;
@@ -952,6 +993,13 @@
       .pk-params > .panel {
         flex: 0 0 auto;
         min-width: 0 !important;
+      }
+      /* Temporal Analysis scrolls as one page. Without this the column
+         squeezed its sections to fit the window: the Detection parameters
+         row (overflow-x makes its minimum height 0) shrank to a sliver with
+         its own scrollbar once the results table appeared. */
+      #pkScroll > * {
+        flex-shrink: 0;
       }
       .pk-cols .row {
         flex-wrap: wrap;

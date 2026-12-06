@@ -357,21 +357,60 @@
             if (row.dataset.collapseReady === "true") return;
             const label = row.dataset.collapseRow;
 
+            const tr = (x) => (typeof window.t === "function" ? window.t(x) : x);
             const bar = document.createElement("div");
             bar.className = "row-collapse-bar";
+            // A labelled button, not a bare arrow: "Show" / "Hide" tells a
+            // first-time user that the bar opens something.
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "panel-toggle";
+            btn.className = "row-collapse-btn";
             const title = document.createElement("span");
             title.textContent = label;
             bar.append(btn, title);
 
+            // Folded, a faint line under the bar names the boxes inside
+            // ("Peak Detection · Grouping · …") so it is clear there is more
+            // to see; clicking it opens the row.
+            const boxNames = Array.from(row.querySelectorAll("h2"))
+              // Own text only: not the info-icon glyph or a live counter.
+              .map((h) =>
+                Array.from(h.childNodes)
+                  .filter((n) => n.nodeType === 3)
+                  .map((n) => n.nodeValue)
+                  .join("")
+                  .replace(/[ⓘ]/g, "")
+                  .replace(/\s+/g, " ")
+                  .trim(),
+              )
+              .filter(Boolean);
+            let peek = null;
+            if (boxNames.length) {
+              peek = document.createElement("div");
+              peek.className = "row-collapse-peek";
+              peek.textContent =
+                boxNames.join(" · ") + " — " + tr("click to show");
+              peek.addEventListener("click", () => set(false, true));
+            }
+
+            // Remembered per row, so the layout a user chose comes back.
+            const storeKey =
+              "rt_fold:" +
+              (row.closest("[id^='mainview-']")?.id || "") +
+              ":" +
+              label;
             // The row's own inline display (flex) must come back on expand.
             const shown = row.style.display || "";
-            const set = (collapsed) => {
+            const set = (collapsed, remember) => {
               row.style.display = collapsed ? "none" : shown;
-              btn.textContent = collapsed ? "▸" : "▾";
+              if (peek) peek.style.display = collapsed ? "" : "none";
+              btn.textContent = (collapsed ? "▸ " : "▾ ") + tr(collapsed ? "Show" : "Hide");
               btn.title = collapsed ? "Expand " + label : "Collapse " + label;
+              bar.classList.toggle("folded", collapsed);
+              if (remember)
+                try {
+                  localStorage.setItem(storeKey, collapsed ? "closed" : "open");
+                } catch (e) {}
               if (typeof pkDrawEnvelope === "function")
                 requestAnimationFrame(() => pkDrawEnvelope());
               // The Annotation tab's power spectrum fills the height the menus
@@ -379,7 +418,9 @@
               if (row.closest("#mainview-annotate") && typeof anRedraw === "function")
                 requestAnimationFrame(() => anRedraw());
             };
-            bar.addEventListener("click", () => set(row.style.display !== "none"));
+            bar.addEventListener("click", () =>
+              set(row.style.display !== "none", true),
+            );
 
             // Parameter Presets menu lives in the Detection parameters bar.
             const detectBar = $("pkDetectBarWrap");
@@ -405,13 +446,21 @@
             });
 
             row.parentNode.insertBefore(bar, row);
+            if (peek) row.parentNode.insertBefore(peek, row);
             row.dataset.collapseReady = "true";
-            // Temporal Analysis rows start folded, and so does anything marked
+            // The user's last choice wins. Otherwise Temporal Analysis rows
+            // start folded, and so does anything marked
             // data-collapse-default="closed" (the log); the rest start open.
+            let saved = null;
+            try {
+              saved = localStorage.getItem(storeKey);
+            } catch (e) {}
             set(
-              row.dataset.collapseDefault
-                ? row.dataset.collapseDefault === "closed"
-                : !!row.closest("#mainview-envpeaks"),
+              saved
+                ? saved === "closed"
+                : row.dataset.collapseDefault
+                  ? row.dataset.collapseDefault === "closed"
+                  : !!row.closest("#mainview-envpeaks"),
             );
           });
         setupPanelCollapse("mainview-preprocess");
@@ -701,8 +750,8 @@
       // ═══════════════════════════════════════════════════════════════════
       let currentAudioFileName = "";
       // Manually-entered specimen tag for the active recording — carried
-      // into every exported table (Envelope peaks/Pulses/Motifs/Spectral) as their
-      // first column, and used by Summarize to count individuals correctly
+      // into every exported table (Envelope peaks/Pulses/Motifs/Spectral) with
+      // the other metadata columns, on the right (metaColsRight), and used by Summarize to count individuals correctly
       // instead of guessing from file names.
       let currentSpecimenId = "";
       // The result tables copy the metadata in when they are computed, so an
@@ -774,9 +823,12 @@
           // Permission or API missing — the fallback is still correct enough
           // to identify the build, so this is not worth surfacing.
         }
+        appVersion = v;
         el.textContent = "v" + v;
         el.title = "Rthoptera Desk version " + v;
       }
+      // The running version, for the Parameters sheets of the exports.
+      let appVersion = APP_VERSION_FALLBACK;
 
       function setCurrentCountry(v) {
         currentCountry = v;
@@ -1090,6 +1142,26 @@
           o[col] = v === undefined || v === null || v === "" ? "" : metaNum(String(v));
         });
         return o;
+      }
+
+      // Result tables put the measurements first and the metadata (source
+      // file, recording and specimen fields) on the right. Columns follow the
+      // order of the row's keys, and deleting a key and setting it again puts
+      // it last, so this reorders rows in place — tables that are refreshed
+      // in place (refreshResultsMetadata) keep working.
+      function metaColsRight(rows) {
+        if (!rows || !rows.length) return;
+        const keys = ["source_file", ...Object.keys(metaRowFields())];
+        rows.forEach((r) => {
+          if (!r) return;
+          keys.forEach((k) => {
+            if (k in r) {
+              const v = r[k];
+              delete r[k];
+              r[k] = v;
+            }
+          });
+        });
       }
 
       // ── Recording metadata popup ───────────────────────────────────────
@@ -7553,6 +7625,8 @@
             fHi: nyq,
             label,
             id: nextAid++,
+            // Measured at the Temporal Analysis resolution for this level.
+            level: kind,
           });
           added++;
         });
@@ -7893,9 +7967,48 @@
       // as the Temporal Analysis rows (computeSpectralMetrics with a target
       // resolution), so a selection measured here and a pulse measured there
       // agree whenever the span and the resolution are the same.
+      //
+      // By default it FOLLOWS Temporal Analysis: the box shows, read-only,
+      // the resolution of the level chosen under "Apply as" there. Unticking
+      // Follow Temporal Analysis makes the typed value the override for
+      // every selection.
+      function measFollowsTemporal() {
+        return !!$("measFollowTemporal")?.checked;
+      }
+      function measApplyLevel() {
+        return $("pkApplySelectionType")?.value === "motif" ? "motif" : "pulse";
+      }
       function measRes() {
+        if (measFollowsTemporal()) return pkLevelSpecRes(measApplyLevel());
         return Math.max(1, parseFloat($("measFreqRes").value) || 10);
       }
+      // Resolution for one selection: its own level's when following.
+      function measResFor(level) {
+        return measFollowsTemporal()
+          ? pkLevelSpecRes(level) || measRes()
+          : measRes();
+      }
+      // Keep the box in step with Temporal Analysis while it follows.
+      function syncMeasResBox() {
+        const box = $("measFreqRes");
+        if (!box) return;
+        const follow = measFollowsTemporal();
+        box.disabled = follow;
+        if (follow) box.value = String(measRes());
+        box.title = follow
+          ? "From Temporal Analysis (" + measApplyLevel() + " resolution). Untick Follow Temporal Analysis to type your own."
+          : "";
+        if (rawSamples) $("measResInfo").textContent = measResText();
+      }
+      // Any edit to the Temporal settings it mirrors updates it at once.
+      ["pkSpecResEnvPeak", "pkSpecResPulse", "pkSpecResMotif", "pkApplySelectionType"].forEach(
+        (id) => {
+          const el = $(id);
+          if (!el) return;
+          el.addEventListener("input", syncMeasResBox);
+          el.addEventListener("change", syncMeasResBox);
+        },
+      );
       // Text for the resolution actually used: 1/T of the analysis window.
       function measResText() {
         const frame = pkFrameForRes(measRes());
@@ -7908,13 +8021,27 @@
         );
       }
       function onMeasResChange() {
-        if (rawSamples) $("measResInfo").textContent = measResText();
+        syncMeasResBox();
         if (detections.length && rawSamples) computeMeasurements();
       }
 
       // Compute spectral metrics for every selection (annotation) and export the
       // combined table (selection fields + spectral fields) as an Excel workbook.
       let spectralMetricsRows = null;
+      // Resolution settings when the spectral metrics were computed, for the
+      // export's Info sheet (a box changed afterwards did not measure them).
+      let specResUsed = null;
+      function specResSnapshot() {
+        return {
+          measure_res_hz: measRes(),
+          measure_res_mode: measFollowsTemporal()
+            ? "follow temporal (" + measApplyLevel() + ")"
+            : "override",
+          spec_res_env_peak_hz: pkEnvPeakSpecRes(),
+          spec_res_pulse_hz: pkPulseSpecRes(),
+          spec_res_motif_hz: pkMotifSpecRes(),
+        };
+      }
 
       function exportSelectionSpectra() {
         return saveSpectralMetricsExcel();
@@ -7972,12 +8099,19 @@
         // Compute per-selection spectral metrics and mirror them into the
         // measurements table so the Detections & measurements pane always shows
         // the results regardless of how selections were created.
+        specResUsed = specResSnapshot();
         spectralMetricsRows = sorted.map((a, i) => {
-          const m = computeSpectralMetrics(a.start, a.end);
+          // Following Temporal Analysis, selections that came from there
+          // (Apply, or the Pulse / Motif table import) are measured at their
+          // own level's resolution, so a pulse here gives the same numbers as
+          // its row in the Pulses table; the rest at the "Apply as" level's.
+          // With Follow off, the typed value measures every selection.
+          const level = measFollowsTemporal()
+            ? pkSelLevel(a.level) || measApplyLevel()
+            : null;
+          const m = computeSpectralMetrics(a.start, a.end, measResFor(level));
           const prev = i > 0 ? sorted[i - 1] : null;
           return {
-            source_file: pkSourceFile(),
-            ...metaRowFields(),
             selection: i + 1,
             label: a.label || "",
             start: Math.round(a.start * 1e6) / 1e6,
@@ -7986,42 +8120,27 @@
             gap_ms: prev ? Math.round((a.start - prev.end) * 1e5) / 1e2 : null,
             sel_low_freq_khz: Math.round(((a.fLo || 0) / 1000) * 1e3) / 1e3,
             sel_high_freq_khz: Math.round(((a.fHi || 0) / 1000) * 1e3) / 1e3,
-            peak_freq_khz: m.peak_freq_khz,
-            freq_min_20db_khz: m.freq_min_khz,
-            freq_max_20db_khz: m.freq_max_khz,
-            bw_20db_khz: m.bw_20db_khz,
-            bw_10db_khz: m.bw_10db_khz,
-            spec_centroid_khz: m.spec_centroid_khz,
-            iq_bw_khz: m.iq_bw_khz,
-            spec_entropy: m.spec_entropy,
-            spec_flatness: m.spec_flatness,
-            q_3db: m.q_3db,
-            q_10db: m.q_10db,
-            q_20db: m.q_20db,
+            // Whose resolution setting measured this row: env_peak, pulse,
+            // motif (Temporal Analysis settings) or override (the value typed
+            // with Follow Temporal Analysis off).
+            spec_level: level || "override",
+            // Same names, and the same order, as the spectral columns of the
+            // Temporal Analysis tables (see pkSpecCols).
+            ...m,
+            source_file: pkSourceFile(),
+            ...metaRowFields(),
           };
         });
 
         // Mirror into the measurement table format so the user sees results in
         // the Measurements pane (same columns as amplitude-detection measurements).
-        detMeasurements = spectralMetricsRows.map((r, idx) => ({
-          n: idx + 1,
-          start: r.start,
-          end: r.end,
-          dur_ms: r.dur_ms,
-          gap_ms: r.gap_ms,
-          peak_freq_khz: r.peak_freq_khz,
-          freq_min_khz: r.freq_min_20db_khz,
-          freq_max_khz: r.freq_max_20db_khz,
-          bw_20db_khz: r.bw_20db_khz,
-          bw_10db_khz: r.bw_10db_khz,
-          spec_centroid_khz: r.spec_centroid_khz,
-          iq_bw_khz: r.iq_bw_khz,
-          spec_entropy: r.spec_entropy,
-          spec_flatness: r.spec_flatness,
-          q_3db: r.q_3db,
-          q_10db: r.q_10db,
-          q_20db: r.q_20db,
-        }));
+        detMeasurements = spectralMetricsRows.map((r) => {
+          const o = { ...r };
+          delete o.label;
+          delete o.sel_low_freq_khz;
+          delete o.sel_high_freq_khz;
+          return o;
+        });
 
         renderMeasTable();
 
@@ -8068,7 +8187,8 @@
           built = await withBusy(
             "Building spectral workbook…",
             async (progress) => {
-          const frame = pkFrameForRes(measRes());
+          const used = specResUsed || specResSnapshot();
+          const frame = pkFrameForRes(used.measure_res_hz);
           // Choose the canonical rows source: prefer spectralMetricsRows (selections)
           // otherwise fall back to detMeasurements (amplitude-detection results).
           const rows =
@@ -8086,8 +8206,18 @@
               sample_rate_hz: sampleRate,
               // Requested window; a selection shorter than this uses its own
               // length, and its row's spec_res_hz says what it achieved.
+              measure_res_mode: used.measure_res_mode,
               measure_window_ms: Math.round((frame / sampleRate) * 1e5) / 1e2,
               freq_resolution_hz: Math.round((sampleRate / frame) * 1e3) / 1e3,
+              // Selections that came from Temporal Analysis are measured at
+              // that level's setting instead (spec_level on each row).
+              spec_res_env_peak_hz: used.spec_res_env_peak_hz,
+              spec_res_pulse_hz: used.spec_res_pulse_hz,
+              spec_res_motif_hz: used.spec_res_motif_hz,
+              spec_window: "Hann",
+              spec_overlap_pct: 75,
+              spec_pad_factor: SPEC_PAD_FACTOR,
+              app_version: appVersion,
             },
           ];
 
@@ -8391,18 +8521,15 @@
         }
         const iqBw = (q75b - q25b) * binHz;
 
+        // Key order is column order: the measures the Temporal Analysis
+        // tables share come in the same order there (pkSpecCols), and the
+        // window description goes last in both.
         return {
-          // Signal in one transform. This is what sets the real resolution,
-          // and it is the number to check when comparing recordings.
-          spec_signal_ms: Math.round((frameSamp / sampleRate) * 1e5) / 1e2,
-          // Real resolution, 1/T. Independent of sample rate.
-          spec_res_hz: Math.round((sampleRate / frameSamp) * 100) / 100,
-          // Bin spacing after zero-padding — interpolation density, NOT
-          // resolution. Finer than spec_res_hz by roughly SPEC_PAD_FACTOR.
-          spec_bin_hz: Math.round(binHz * 100) / 100,
           peak_freq_khz: khz3(peakFreq),
-          freq_min_khz: khz3(freqMin20),
-          freq_max_khz: khz3(freqMax20),
+          // _20db_ before the unit, as in bw_20db_khz: the threshold these
+          // edges were read at.
+          freq_min_20db_khz: khz3(freqMin20),
+          freq_max_20db_khz: khz3(freqMax20),
           bw_20db_khz: khz3(freqMax20 - freqMin20),
           bw_10db_khz: khz3(bw10),
           spec_centroid_khz: khz3(specCent),
@@ -8415,26 +8542,36 @@
           q_3db: q3db !== null ? Math.round(q3db * 100) / 100 : null,
           q_10db: q10db !== null ? Math.round(q10db * 100) / 100 : null,
           q_20db: q20db !== null ? Math.round(q20db * 100) / 100 : null,
+          // Signal in one transform. This is what sets the real resolution,
+          // and it is the number to check when comparing recordings.
+          spec_signal_ms: Math.round((frameSamp / sampleRate) * 1e5) / 1e2,
+          // Real resolution, 1/T. Independent of sample rate.
+          spec_res_hz: Math.round((sampleRate / frameSamp) * 100) / 100,
+          // Bin spacing after zero-padding — interpolation density, NOT
+          // resolution. Finer than spec_res_hz by roughly SPEC_PAD_FACTOR.
+          spec_bin_hz: Math.round(binHz * 100) / 100,
         };
       }
 
       function computeMeasurements() {
         if (!detections.length || !rawSamples) return;
         $("measResInfo").textContent = measResText();
+        specResUsed = specResSnapshot();
 
         detMeasurements = detections.map((d, idx) => {
           const tDur = d.end - d.start;
           const gap = idx > 0 ? d.start - detections[idx - 1].end : null;
           const m = computeSpectralMetrics(d.start, d.end);
+          // Same column names as the Temporal Analysis selection export.
           return {
-            source_file: pkSourceFile(),
-            ...metaRowFields(),
-            n: idx + 1,
+            selection: idx + 1,
             start: d.start,
             end: d.end,
             dur_ms: tDur * 1000,
             gap_ms: gap !== null ? gap * 1000 : null,
             ...m,
+            source_file: pkSourceFile(),
+            ...metaRowFields(),
           };
         });
         renderMeasTable();
@@ -8446,7 +8583,6 @@
       // up in the preview whether or not it is registered here. Anything
       // missing falls back to a humanised key and its raw value.
       const MEAS_COL_META = {
-        n: { lbl: "#" },
         selection: { lbl: "#" },
         source_file: { lbl: "Source file" },
         temp_c: { lbl: "Temp (°C)" },
@@ -8499,8 +8635,6 @@
         sel_low_freq_khz: { lbl: "Sel Low (kHz)", dec: 3 },
         sel_high_freq_khz: { lbl: "Sel High (kHz)", dec: 3 },
         peak_freq_khz: { lbl: "Peak Freq (kHz)", dec: 3 },
-        freq_min_khz: { lbl: "Freq Min -20dB (kHz)", dec: 3 },
-        freq_max_khz: { lbl: "Freq Max -20dB (kHz)", dec: 3 },
         freq_min_20db_khz: { lbl: "Freq Min -20dB (kHz)", dec: 3 },
         freq_max_20db_khz: { lbl: "Freq Max -20dB (kHz)", dec: 3 },
         bw_20db_khz: { lbl: "BW -20dB (kHz)", dec: 3 },
@@ -8512,6 +8646,12 @@
         iq_bw_khz: { lbl: "IQ BW (kHz)", dec: 3 },
         spec_entropy: { lbl: "Entropy", dec: 4 },
         spec_flatness: { lbl: "Flatness", dec: 4 },
+        spec_spread_khz: { lbl: "Spread (kHz)", dec: 3 },
+        spec_skew: { lbl: "Skewness", dec: 4 },
+        spec_kurt: { lbl: "Kurtosis", dec: 4 },
+        spec_signal_ms: { lbl: "Signal per transform (ms)", dec: 2 },
+        spec_res_hz: { lbl: "Resolution (Hz)", dec: 2 },
+        spec_bin_hz: { lbl: "Bin spacing (Hz)", dec: 2 },
       };
 
       // The rows the preview shows. Deliberately the SAME choice
@@ -8565,9 +8705,13 @@
         const cols = _measColumns(rows);
         const thead = $("measHead");
         thead.innerHTML = "";
+        // Header is the column name itself, as in the Temporal Analysis
+        // tables and in the export, so a metric reads the same everywhere;
+        // the readable label is the tooltip.
         cols.forEach((c) => {
           const th = document.createElement("th");
-          th.textContent = c.lbl;
+          th.textContent = c.k;
+          th.title = c.lbl;
           thead.appendChild(th);
         });
         const tbody = $("measBody");
@@ -8586,8 +8730,8 @@
           .map((m) => m.gap_ms)
           .filter((v) => v !== null);
         const envPeaks = detMeasurements.map((m) => m.peak_freq_khz);
-        const fmins = detMeasurements.map((m) => m.freq_min_khz);
-        const fmaxs = detMeasurements.map((m) => m.freq_max_khz);
+        const fmins = detMeasurements.map((m) => m.freq_min_20db_khz);
+        const fmaxs = detMeasurements.map((m) => m.freq_max_20db_khz);
         const ents = detMeasurements.map((m) => m.spec_entropy);
         const q3s = detMeasurements
           .map((m) => m.q_3db)
@@ -8686,14 +8830,14 @@
       function exportMeasTable() {
         if (!detMeasurements.length) return;
         const cols = [
-          "n",
+          "selection",
           "start",
           "end",
           "dur_ms",
           "gap_ms",
           "peak_freq_khz",
-          "freq_min_khz",
-          "freq_max_khz",
+          "freq_min_20db_khz",
+          "freq_max_20db_khz",
           "bw_20db_khz",
           "bw_10db_khz",
           "spec_centroid_khz",
@@ -10640,6 +10784,7 @@
         initMinimap();
         pkWatchCanvasResize();
         showAppVersion();
+        syncMeasResBox();
         _refreshPresetLabels();
         if (typeof _pkRefreshPresetLabels === "function")
           _pkRefreshPresetLabels();
@@ -12273,6 +12418,8 @@
         // Detection parameters take effect at once: re-run what has been run.
         if (pkHasDetected) pkScheduleRedetect(0);
         if (pkEnv) pkScheduleAmpRedetect();
+        // Spectral Analysis mirrors the spectral resolution settings.
+        syncMeasResBox();
       }
       function _pkRefreshPresetLabels() {
         const sel = $("pkPresetSelect");
@@ -15693,6 +15840,22 @@
       function pkMotifSpecRes() {
         return Math.max(1, parseFloat($("pkSpecResMotif")?.value) || 10);
       }
+      // A selection's level, from either naming (the selection types of
+      // Temporal Analysis, or the import / Apply kinds). Null when it is not
+      // one of the measured levels.
+      function pkSelLevel(u) {
+        if (u === "env_peak" || u === "envpeak") return "env_peak";
+        if (u === "pulse") return "pulse";
+        if (u === "motif" || u === "echeme") return "motif";
+        return null;
+      }
+      // Resolution for a level; undefined (Measure res.) for no level.
+      function pkLevelSpecRes(level) {
+        if (level === "env_peak") return pkEnvPeakSpecRes();
+        if (level === "pulse") return pkPulseSpecRes();
+        if (level === "motif") return pkMotifSpecRes();
+        return undefined;
+      }
 
       function pkEnvPeakSpectrum(envPeaks, i, resHz) {
         // Requested resolution implies a duration; the neighbours may allow
@@ -16171,6 +16334,8 @@
           dyn_exc_sd: round4(sd(pkPulseData.map((t) => t.dyn_exc))),
         };
 
+        pkMetaColsRight();
+        pkParamsUsed = pkParamSnapshot("envelope peaks");
         pkConfirmed = true;
         $("btnPkConfirm").disabled = false;
         // The report is now mostly temporal, so confirming unlocks it — it
@@ -16695,6 +16860,8 @@
           dyn_exc_sd: round4(sd(pkPulseData.map((t) => t.dyn_exc))),
         };
 
+        pkMetaColsRight();
+        pkParamsUsed = pkParamSnapshot("pulses");
         pkConfirmed = true;
         if ($("btnExportTextReport")) $("btnExportTextReport").disabled = false;
         $("pkResults").style.display = "";
@@ -16749,6 +16916,69 @@
         return a.length > 1
           ? Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1))
           : 0;
+      }
+
+      // ── Parameters sheet ─────────────────────────────────────────────────
+      // Every setting that shaped a Temporal Analysis result, as it was when
+      // the metrics were COMPUTED — not at export, since a box edited in
+      // between would otherwise be reported as if it had been used. One row,
+      // written to the workbook's Parameters sheet, so two workbooks can be
+      // checked for comparable settings. Summarize skips this sheet.
+      let pkParamsUsed = null;
+      function pkParamSnapshot(source) {
+        const num = (id) => {
+          const v = parseFloat($(id)?.value);
+          return isFinite(v) ? v : null;
+        };
+        const yes = (id) => ($(id)?.checked ? "yes" : "no");
+        const archMin = ($("pkArchMinDur")?.value || "").trim();
+        return {
+          computed_from: source,
+          computed_utc: new Date().toISOString(),
+          app_version: appVersion,
+          sample_rate_hz: sampleRate,
+          // Spectral: requested resolution per level. Each row's spec_res_hz
+          // says what it actually got (coarser when the span is shorter).
+          spec_res_env_peak_hz: pkEnvPeakSpecRes(),
+          spec_res_pulse_hz: pkPulseSpecRes(),
+          spec_res_motif_hz: pkMotifSpecRes(),
+          spec_window: "Hann",
+          spec_overlap_pct: 75,
+          spec_pad_factor: SPEC_PAD_FACTOR,
+          pulse_pad_ms: round4(pkPulsePadSec() * 1000),
+          // Peak detection and the local floor
+          smooth_ms: num("pkSmooth"),
+          env_peak_win_ms: num("pkWin"),
+          det_thr_pct: num("pkDetThr"),
+          det_thr_auto: yes("pkDetThrAuto"),
+          floor_win_ms: num("pkFloorWinMs"),
+          floor_in_peak_detection: yes("pkFloorUseEnv"),
+          floor_in_amp_detector: yes("pkFloorUseAmp"),
+          // Amplitude Detector
+          amp_min_dur_ms: num("pkAmpMinDurMs"),
+          amp_min_gap_ms: num("pkAmpMinGapMs"),
+          // Grouping
+          max_env_peak_gap_ms: num("pkMaxGap"),
+          max_amp_diff_pct: num("pkMaxDiff"),
+          min_env_peaks_per_pulse: num("pkMinEnvPeaks"),
+          arch_split: yes("pkArchEnable"),
+          arch_valley_depth_pct: num("pkArchDepth"),
+          // Blank means the app derives it from the recording.
+          arch_min_pulse_ms: archMin === "" ? "auto" : num("pkArchMinDur"),
+          max_pulse_gap_ms: num("pkMaxPulseGap"),
+          motif_seqs: yes("pkMotifSeq"),
+          max_motif_gap_ms: num("pkMaxMotifGap"),
+        };
+      }
+
+      // Metadata to the right of every Temporal Analysis table. Called once
+      // the tables are complete, after pkAddLevelCols has added its columns.
+      function pkMetaColsRight() {
+        metaColsRight(pkEnvPeakData);
+        metaColsRight(pkPulseData);
+        metaColsRight(pkMotifData);
+        metaColsRight(pkMotifSeqData);
+        if (pkSummaryData) metaColsRight([pkSummaryData]);
       }
 
       // ── Table rendering ──────────────────────────────────────────────────
@@ -16880,6 +17110,12 @@
           log("Nothing to export — compute the metrics first.", "warn");
           return;
         }
+        // The settings these tables were computed with.
+        if (pkParamsUsed)
+          sheets.push([
+            "Parameters",
+            [{ ...pkParamsUsed, source_file: pkSourceFile() }],
+          ]);
 
         // A Envelope peaks sheet routinely runs to tens of thousands of rows, and the
         // whole workbook is serialised to XML and zipped on this thread.
@@ -17644,6 +17880,9 @@
               spans.push({
                 start: it.start,
                 end: it.end,
+                // Detections are pulses; a drawn selection keeps its own type.
+                level:
+                  it.list === "det" ? "pulse" : pkSelLevel(it.unit) || kind,
                 label:
                   it.list === "det"
                     ? "detection " + it.n
@@ -17670,6 +17909,7 @@
               spans.push({
                 start: pkClampT(first.time - pad),
                 end: pkClampT(last.time + pad),
+                level: kind,
                 label: kind + " " + (i + 1),
               });
             });
@@ -17677,9 +17917,12 @@
           const ps = pkPulseSpans();
           if (kind === "motif")
             pkGroupPulseSpans(ps).motifs.forEach((mo, i) =>
-              spans.push({ ...pkMotifSpan(mo), label: "motif " + (i + 1) }),
+              spans.push({ ...pkMotifSpan(mo), level: "motif", label: "motif " + (i + 1) }),
             );
-          else ps.forEach((p, i) => spans.push({ ...p, label: "pulse " + (i + 1) }));
+          else
+            ps.forEach((p, i) =>
+              spans.push({ ...p, level: "pulse", label: "pulse " + (i + 1) }),
+            );
         }
         if (!spans.length) {
           const msg =
@@ -17713,6 +17956,8 @@
             fHi: nyq,
             label: sp.label,
             id: lastId,
+            // Measured at that level's Temporal Analysis resolution.
+            level: sp.level || null,
             // Spectral Analysis only: hidden from the Annotate module.
             fromTemporalSel: "sel",
           });
@@ -17918,7 +18163,8 @@
         if (nm.includes("spectral")) return "spectral";
         // startsWith, not equality: the merged workbook's own sheet is
         // Summary_Obs, and re-importing one must not treat it as data.
-        if (nm.startsWith("summary") || nm === "info") return null;
+        if (nm.startsWith("summary") || nm === "info" || nm === "parameters")
+          return null;
         if (!rows || !rows.length) return null;
         const cols = Object.keys(rows[0]).map((c) => c.toLowerCase());
         const has = (...ks) => ks.every((k) => cols.includes(k));
