@@ -380,8 +380,8 @@
         "Importar selecciones desde una tabla de selección de Raven (.txt/.csv).",
       "Import the Pulse or Motif table from a Temporal Analysis Excel export as selections.":
         "Importar la tabla de Pulsos o Motivos de una exportación de Excel de Análisis Temporal como selecciones.",
-      "Frequency resolution used to MEASURE spectral features in the table below. Independent of the display FFT, so you can use a small display FFT for temporal detail while still measuring frequency precisely. The FFT is auto-sized (next power of 2) to reach at least this resolution.":
-        "Resolución de frecuencia usada para MEDIR las características espectrales en la tabla de abajo. Independiente de la FFT de visualización, así puede usar una FFT de visualización pequeña para detalle temporal y aun así medir la frecuencia con precisión. La FFT se dimensiona automáticamente (siguiente potencia de 2) para alcanzar al menos esta resolución.",
+      "Frequency resolution used to MEASURE spectral features in the table below. Independent of the display FFT, so you can use a small display FFT for temporal detail while still measuring frequency precisely. The analysis window is exactly 1/resolution long (shorter only when the selection is), zero-padded 4×, the same method as the Temporal Analysis spec res. settings, so equal spans at equal resolution give equal numbers in both modules.":
+        "Resolución de frecuencia usada para MEDIR las características espectrales en la tabla de abajo. Independiente de la FFT de visualización, así puede usar una FFT de visualización pequeña para detalle temporal y aun así medir la frecuencia con precisión. La ventana de análisis mide exactamente 1/resolución (menos solo si la selección es más corta), con relleno de ceros 4×, el mismo método que la resolución espectral del Análisis Temporal, así que el mismo intervalo a la misma resolución da los mismos valores en ambos módulos.",
       "Clear the measurements table":
         "Borrar la tabla de mediciones",
       "Compute spectral metrics for selections or detections and prepare Excel output.":
@@ -963,8 +963,8 @@
         "Importa selezioni da una tabella di selezione Raven (.txt/.csv).",
       "Import the Pulse or Motif table from a Temporal Analysis Excel export as selections.":
         "Importa la tabella Impulsi o Motivi da un'esportazione Excel di Analisi Temporale come selezioni.",
-      "Frequency resolution used to MEASURE spectral features in the table below. Independent of the display FFT, so you can use a small display FFT for temporal detail while still measuring frequency precisely. The FFT is auto-sized (next power of 2) to reach at least this resolution.":
-        "Risoluzione in frequenza usata per MISURARE le caratteristiche spettrali nella tabella qui sotto. Indipendente dalla FFT di visualizzazione, quindi puoi usare una FFT di visualizzazione piccola per il dettaglio temporale pur misurando la frequenza con precisione. La FFT viene dimensionata automaticamente (potenza di 2 successiva) per raggiungere almeno questa risoluzione.",
+      "Frequency resolution used to MEASURE spectral features in the table below. Independent of the display FFT, so you can use a small display FFT for temporal detail while still measuring frequency precisely. The analysis window is exactly 1/resolution long (shorter only when the selection is), zero-padded 4×, the same method as the Temporal Analysis spec res. settings, so equal spans at equal resolution give equal numbers in both modules.":
+        "Risoluzione in frequenza usata per MISURARE le caratteristiche spettrali nella tabella qui sotto. Indipendente dalla FFT di visualizzazione, quindi puoi usare una FFT di visualizzazione piccola per il dettaglio temporale pur misurando la frequenza con precisione. La finestra di analisi è lunga esattamente 1/risoluzione (meno solo se la selezione è più corta), con zero-padding 4×, lo stesso metodo della risoluzione spettrale dell'Analisi Temporale, quindi lo stesso intervallo alla stessa risoluzione dà gli stessi valori in entrambi i moduli.",
       "Clear the measurements table":
         "Cancella la tabella delle misurazioni",
       "Compute spectral metrics for selections or detections and prepare Excel output.":
@@ -1546,8 +1546,8 @@
         "Importar seleções de uma tabela de seleção Raven (.txt/.csv).",
       "Import the Pulse or Motif table from a Temporal Analysis Excel export as selections.":
         "Importar a tabela de Pulsos ou Motivos de uma exportação Excel de Análise Temporal como seleções.",
-      "Frequency resolution used to MEASURE spectral features in the table below. Independent of the display FFT, so you can use a small display FFT for temporal detail while still measuring frequency precisely. The FFT is auto-sized (next power of 2) to reach at least this resolution.":
-        "Resolução de frequência usada para MEDIR os recursos espectrais na tabela abaixo. Independente da FFT de exibição, então você pode usar uma FFT de exibição pequena para detalhe temporal e ainda medir a frequência com precisão. A FFT é dimensionada automaticamente (próxima potência de 2) para alcançar pelo menos essa resolução.",
+      "Frequency resolution used to MEASURE spectral features in the table below. Independent of the display FFT, so you can use a small display FFT for temporal detail while still measuring frequency precisely. The analysis window is exactly 1/resolution long (shorter only when the selection is), zero-padded 4×, the same method as the Temporal Analysis spec res. settings, so equal spans at equal resolution give equal numbers in both modules.":
+        "Resolução de frequência usada para MEDIR os recursos espectrais na tabela abaixo. Independente da FFT de exibição, então você pode usar uma FFT de exibição pequena para detalhe temporal e ainda medir a frequência com precisão. A janela de análise tem exatamente 1/resolução (menos só quando a seleção é mais curta), com preenchimento de zeros 4×, o mesmo método da resolução espectral da Análise Temporal, então o mesmo intervalo na mesma resolução dá os mesmos valores nos dois módulos.",
       "Clear the measurements table":
         "Limpar a tabela de medições",
       "Compute spectral metrics for selections or detections and prepare Excel output.":

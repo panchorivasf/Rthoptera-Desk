@@ -7888,23 +7888,27 @@
       // ═══════════════════════════════════════════════════════════════════
       // MEASUREMENTS
       // ═══════════════════════════════════════════════════════════════════
-      // Choose the FFT size for MEASUREMENTS based on the target frequency
-      // resolution (Hz), independent of the display spectrogram. Frequency
-      // resolution of an FFT is sampleRate/fftN, so we pick the smallest power of
-      // two with fftN >= sampleRate/targetRes. Capped to keep it responsive.
-      function measFftSize() {
-        const targetRes = Math.max(1, parseFloat($("measFreqRes").value) || 10);
-        const need = sampleRate / targetRes;
-        let fftN = 256;
-        while (fftN < need && fftN < 1048576) fftN <<= 1;
-        return fftN;
+      // Frequency resolution (Hz) for MEASUREMENTS, independent of the display
+      // spectrogram. It goes through the same exact-length, zero-padded window
+      // as the Temporal Analysis rows (computeSpectralMetrics with a target
+      // resolution), so a selection measured here and a pulse measured there
+      // agree whenever the span and the resolution are the same.
+      function measRes() {
+        return Math.max(1, parseFloat($("measFreqRes").value) || 10);
+      }
+      // Text for the resolution actually used: 1/T of the analysis window.
+      function measResText() {
+        const frame = pkFrameForRes(measRes());
+        return (
+          "≈ " +
+          (sampleRate / frame).toFixed(2) +
+          " Hz (" +
+          ((frame / sampleRate) * 1000).toFixed(1) +
+          " ms window)"
+        );
       }
       function onMeasResChange() {
-        if (rawSamples) {
-          const fftN = measFftSize();
-          $("measResInfo").textContent =
-            "≈ " + (sampleRate / fftN).toFixed(2) + " Hz (FFT " + fftN + ")";
-        }
+        if (rawSamples) $("measResInfo").textContent = measResText();
         if (detections.length && rawSamples) computeMeasurements();
       }
 
@@ -8064,7 +8068,7 @@
           built = await withBusy(
             "Building spectral workbook…",
             async (progress) => {
-          const fftN = measFftSize();
+          const frame = pkFrameForRes(measRes());
           // Choose the canonical rows source: prefer spectralMetricsRows (selections)
           // otherwise fall back to detMeasurements (amplitude-detection results).
           const rows =
@@ -8080,8 +8084,10 @@
               generated: new Date().toISOString(),
               n_selections: rows.length,
               sample_rate_hz: sampleRate,
-              measure_fft: fftN,
-              freq_resolution_hz: Math.round((sampleRate / fftN) * 1e3) / 1e3,
+              // Requested window; a selection shorter than this uses its own
+              // length, and its row's spec_res_hz says what it achieved.
+              measure_window_ms: Math.round((frame / sampleRate) * 1e5) / 1e2,
+              freq_resolution_hz: Math.round((sampleRate / frame) * 1e3) / 1e3,
             },
           ];
 
@@ -8177,17 +8183,16 @@
 
         // frameSamp — how much signal goes into one transform (sets the real
         // resolution).  fftN — the padded transform length (sets bin spacing).
-        let frameSamp, fftN;
-        if (targetResHz) {
-          frameSamp = Math.min(span, pkFrameForRes(targetResHz));
-          fftN = SPEC_MIN_FFT;
-          const want = frameSamp * SPEC_PAD_FACTOR;
-          while (fftN < want && fftN < 65536) fftN <<= 1;
-        } else {
-          fftN = measFftSize();
-          while (fftN > SPEC_MIN_FFT && fftN > span) fftN >>= 1;
-          frameSamp = Math.min(span, fftN);
-        }
+        // Without a target, the Measure res. setting applies. Both modules
+        // now take this one path, so the same span at the same resolution
+        // gives the same numbers in either.
+        const frameSamp = Math.min(span, pkFrameForRes(targetResHz || measRes()));
+        let fftN = SPEC_MIN_FFT;
+        const want = frameSamp * SPEC_PAD_FACTOR;
+        while (fftN < want && fftN < 65536) fftN <<= 1;
+        // The pad cap must never cut the window itself short (a very fine
+        // resolution asks for a window longer than 65536 samples).
+        while (fftN < frameSamp) fftN <<= 1;
         const bins = fftN >> 1;
         const binHz = sampleRate / fftN;
         const win = hannWin(frameSamp);
@@ -8415,10 +8420,7 @@
 
       function computeMeasurements() {
         if (!detections.length || !rawSamples) return;
-        const fftN = measFftSize();
-        const binHz = sampleRate / fftN;
-        $("measResInfo").textContent =
-          "≈ " + binHz.toFixed(2) + " Hz (FFT " + fftN + ")";
+        $("measResInfo").textContent = measResText();
 
         detMeasurements = detections.map((d, idx) => {
           const tDur = d.end - d.start;
