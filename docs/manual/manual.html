@@ -1,10 +1,10 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Rthoptera Desk 0.9.10 — User Manual</title><style>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Rthoptera Desk 0.9.11 — User Manual</title><style>
 :root{--teal:#156082;--dark:#0c3347;--mid:#0e75a0;--pale:#e8f1f5;--line:#c9d8e0;--txt:#1b2a33;--muted:#5b6b75}
 @page{size:A4;margin:24mm 20mm 24mm 20mm;
- @top-right{content:"Rthoptera Desk 0.9.10 — User Manual";font:8pt 'Segoe UI',Arial,sans-serif;color:#7a8a94;padding-bottom:4mm;border-bottom:.4pt solid #c9d8e0;width:100%;text-align:right}
+ @top-right{content:"Rthoptera Desk 0.9.11 — User Manual";font:8pt 'Segoe UI',Arial,sans-serif;color:#7a8a94;padding-bottom:4mm;border-bottom:.4pt solid #c9d8e0;width:100%;text-align:right}
  @bottom-center{content:counter(page);font:9pt 'Segoe UI',Arial,sans-serif;color:#5b6b75}}
 @page :first{margin:0;@top-right{content:none;border:0}@bottom-center{content:none}}
-@page toc{@top-right{content:"Rthoptera Desk 0.9.10 — User Manual"}}
+@page toc{@top-right{content:"Rthoptera Desk 0.9.11 — User Manual"}}
 *{box-sizing:border-box}
 html{font-size:10pt}
 body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;color:var(--txt);line-height:1.5;margin:0;orphans:3;widows:3}
@@ -59,21 +59,22 @@ figcaption b{color:var(--teal)}
 </style></head><body><div class="cover"><div class="band"></div><img src="logo.png">
 <h1><b>Rthoptera</b> Desk</h1><div class="sub">User Manual</div>
 <div class="tag2">Desktop application for insect bioacoustics analysis</div>
-<div class="ver">Version 0.9.10 &nbsp;&middot;&nbsp; December 2026</div>
+<div class="ver">Version 0.9.11 &nbsp;&middot;&nbsp; December 2026</div>
 <div class="fine">Rthoptera Desk project &nbsp;&middot;&nbsp; github.com/panchorivasf/Rthoptera-Desk<br>PolyForm Noncommercial License 1.0.0</div></div><div class="toc"><h1 class="first" style="page-break-before:avoid">Contents</h1>
 <div class="row l1"><span class="t">1. Introduction</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.1 About this manual</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.2 Conventions used in this manual</span><span class="d"></span><span class="n">5</span></div>
-<div class="row l2"><span class="t">1.3 What changed in 0.9.10</span><span class="d"></span><span class="n">5</span></div>
-<div class="row l2"><span class="t">1.4 What changed in 0.9.9</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.5 What changed in 0.9.8</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.6 What changed in 0.9.7</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.7 What changed in 0.9.6</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.8 What changed in 0.9.5</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.9 What changed in 0.9.4</span><span class="d"></span><span class="n">8</span></div>
-<div class="row l2"><span class="t">1.10 What changed in 0.9.3</span><span class="d"></span><span class="n">8</span></div>
-<div class="row l2"><span class="t">1.11 What changed in 0.9.2 and 0.9.1</span><span class="d"></span><span class="n">8</span></div>
-<div class="row l2"><span class="t">1.12 What changed in 0.9.0</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.3 What changed in 0.9.11</span><span class="d"></span><span class="n">5</span></div>
+<div class="row l2"><span class="t">1.4 What changed in 0.9.10</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.5 What changed in 0.9.9</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.6 What changed in 0.9.8</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.7 What changed in 0.9.7</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.8 What changed in 0.9.6</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.9 What changed in 0.9.5</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.10 What changed in 0.9.4</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.11 What changed in 0.9.3</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.12 What changed in 0.9.2 and 0.9.1</span><span class="d"></span><span class="n">9</span></div>
+<div class="row l2"><span class="t">1.13 What changed in 0.9.0</span><span class="d"></span><span class="n">9</span></div>
 <div class="row l1"><span class="t">2. Installation</span><span class="d"></span><span class="n">10</span></div>
 <div class="row l1"><span class="t">3. A tour of the window</span><span class="d"></span><span class="n">11</span></div>
 <div class="row l2"><span class="t">3.1 Layout</span><span class="d"></span><span class="n">11</span></div>
@@ -94,12 +95,12 @@ figcaption b{color:var(--teal)}
 <div class="row l2"><span class="t">7.1 The song hierarchy used by the program</span><span class="d"></span><span class="n">25</span></div>
 <div class="row l2"><span class="t">7.2 The layout of the tab and the plot</span><span class="d"></span><span class="n">25</span></div>
 <div class="row l2"><span class="t">7.3 Detecting envelope peaks (route A)</span><span class="d"></span><span class="n">26</span></div>
-<div class="row l2"><span class="t">7.4 Editing by hand</span><span class="d"></span><span class="n">27</span></div>
-<div class="row l2"><span class="t">7.5 Amplitude Detector (route B)</span><span class="d"></span><span class="n">29</span></div>
+<div class="row l2"><span class="t">7.4 Editing by hand</span><span class="d"></span><span class="n">28</span></div>
+<div class="row l2"><span class="t">7.5 Amplitude Detector (route B)</span><span class="d"></span><span class="n">30</span></div>
 <div class="row l2"><span class="t">7.6 Computing metrics</span><span class="d"></span><span class="n">30</span></div>
 <div class="row l2"><span class="t">7.7 Importing earlier work</span><span class="d"></span><span class="n">31</span></div>
 <div class="row l2"><span class="t">7.8 Parameter presets</span><span class="d"></span><span class="n">31</span></div>
-<div class="row l2"><span class="t">7.9 Sending results on, and exporting</span><span class="d"></span><span class="n">31</span></div>
+<div class="row l2"><span class="t">7.9 Sending results on, and exporting</span><span class="d"></span><span class="n">32</span></div>
 <div class="row l1"><span class="t">8. Spectral Analysis</span><span class="d"></span><span class="n">33</span></div>
 <div class="row l2"><span class="t">8.1 Display</span><span class="d"></span><span class="n">33</span></div>
 <div class="row l2"><span class="t">8.2 Selections</span><span class="d"></span><span class="n">34</span></div>
@@ -139,7 +140,7 @@ figcaption b{color:var(--teal)}
 <div class="row l1"><span class="t">17. Tips, troubleshooting and known limits</span><span class="d"></span><span class="n">57</span></div>
 <div class="row l2"><span class="t">17.1 Good practice</span><span class="d"></span><span class="n">57</span></div>
 <div class="row l2"><span class="t">17.2 Common problems</span><span class="d"></span><span class="n">57</span></div>
-<div class="row l2"><span class="t">17.3 Known limits (version 0.9.10)</span><span class="d"></span><span class="n">58</span></div>
+<div class="row l2"><span class="t">17.3 Known limits (version 0.9.11)</span><span class="d"></span><span class="n">58</span></div>
 <div class="row l1"><span class="t">18. Citing the software and licence</span><span class="d"></span><span class="n">59</span></div>
 <div class="row l2"><span class="t">18.1 Licence</span><span class="d"></span><span class="n">59</span></div>
 <div class="row l1"><span class="t">Appendix A: Glossary</span><span class="d"></span><span class="n">60</span></div>
@@ -149,7 +150,7 @@ figcaption b{color:var(--teal)}
 <div class="row l2"><span class="t">Figure 2. Recording metadata window</span><span class="d"></span><span class="n">14</span></div>
 <div class="row l2"><span class="t">Figure 3. Preprocessing: Edit audio</span><span class="d"></span><span class="n">20</span></div>
 <div class="row l2"><span class="t">Figure 4. Temporal Analysis after peak detection</span><span class="d"></span><span class="n">25</span></div>
-<div class="row l2"><span class="t">Figure 5. The editing strip</span><span class="d"></span><span class="n">27</span></div>
+<div class="row l2"><span class="t">Figure 5. The editing strip</span><span class="d"></span><span class="n">28</span></div>
 <div class="row l2"><span class="t">Figure 6. Results tables and the Selections box</span><span class="d"></span><span class="n">29</span></div>
 <div class="row l2"><span class="t">Figure 7. Spectral Analysis</span><span class="d"></span><span class="n">33</span></div>
 <div class="row l2"><span class="t">Figure 8. Annotate</span><span class="d"></span><span class="n">35</span></div>
@@ -170,7 +171,7 @@ figcaption b{color:var(--teal)}
 </ul>
 
 <h2 id="s1-1">1.1 About this manual</h2>
-<p>This manual describes Rthoptera Desk version 0.9.10. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.12 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
+<p>This manual describes Rthoptera Desk version 0.9.11. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.13 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
 
 <h2 id="s1-2">1.2 Conventions used in this manual</h2>
 <table class="plain">
@@ -181,12 +182,21 @@ figcaption b{color:var(--teal)}
 <tr><td>Tooltips</td><td>Hovering the pointer over almost any control explains it. The information icon (ⓘ) next to some headings gives longer hints. Tooltips are the most detailed reference for individual parameters; this manual explains how the pieces fit together.</td></tr>
 </table>
 
-<h2 id="s1-3">1.3 What changed in 0.9.10</h2>
+<h2 id="s1-3">1.3 What changed in 0.9.11</h2>
+<ul>
+<li><b>Spectral Analysis measures the way Temporal Analysis does</b> (section 8.3): the analysis window is exactly 1/resolution long, zero-padded 4×, instead of the next power-of-two FFT. The same span at the same resolution now gives the same numbers in both modules. Spectral results differ from those of earlier versions.</li>
+<li><b>Measure res. follows Temporal Analysis</b> (section 8.3): with <b>Follow Temporal Analysis</b> ticked (the default), pulse and motif selections sent from Temporal Analysis are measured at their own level’s resolution, and other selections at the resolution of the level chosen under <b>Apply as</b>. Untick it to type a value that measures every selection. The new column <code>spec_level</code> says which setting measured each row.</li>
+<li><b>Same column names in both modules</b> (section 16): the spectral columns of Spectral Analysis have the names and order of those in Temporal Analysis; <code>freq_min_khz</code> and <code>freq_max_khz</code> are now <code>freq_min_20db_khz</code> and <code>freq_max_20db_khz</code>, and the row number of detections is <code>selection</code> (was <code>n</code>). Selection rows also report <code>spec_spread_khz</code>, <code>spec_skew</code>, <code>spec_kurt</code>, <code>spec_signal_ms</code>, <code>spec_res_hz</code> and <code>spec_bin_hz</code>. The recording metadata columns are now on the right of every table, after the measurements.</li>
+<li><b>Settings saved with the results</b>: Export All (Excel) in Temporal Analysis adds a <b>Parameters</b> sheet with every setting used, recorded when the metrics were computed; the Spectral Analysis <b>Info</b> sheet records the resolution settings and <code>measure_res_mode</code>. Summarize ignores both sheets.</li>
+<li><b>Temporal Analysis layout</b> (section 7.2): the tab scrolls as one page, so Detection parameters no longer shrinks when the results appear. Detection parameters, Envelope plot, Results and Selections each have a <b>Show</b> / <b>Hide</b> bar; folded, a line under the bar lists what the section holds. Each section remembers whether it was open. The results table can be made taller by dragging its lower edge.</li>
+</ul>
+
+<h2 id="s1-4">1.4 What changed in 0.9.10</h2>
 <ul>
 <li><b>Selection and Gain under the waveform</b> (section 6.2): in Preprocessing, the Selection tools and the Gain fader now sit in one row between the waveform and the spectrogram, next to what they act on, instead of in the Edit audio pane below. The hint for the current selection tool is shown as the tooltip of the tool buttons.</li>
 </ul>
 
-<h2 id="s1-4">1.4 What changed in 0.9.9</h2>
+<h2 id="s1-5">1.5 What changed in 0.9.9</h2>
 <ul>
 <li><b>Spectral selection in Preprocessing</b> (section 6.2): besides <b>Time</b>, the Selection box has <b>Rect</b>, <b>Lasso</b> (optionally anchored to 0 kHz, so the stroke is only the top edge), <b>Brush</b> and <b>Curve</b> (points that join into a smooth closed shape). <code>Shift</code> adds shapes; the <b>Hand</b> tool chooses, moves and deletes single shapes.</li>
 <li><b>Gain fader</b> (−60 to +12 dB) for the spectral selection, the time selection or the whole recording, and <b>Vanish</b> on a spectral selection: only that region of time × frequency becomes matched background noise.</li>
@@ -196,7 +206,7 @@ figcaption b{color:var(--teal)}
 <li><b>Plotting</b> (section 10): the single-recording tabs follow the active recording in Loaded Audio and Osc. Stack adds the checked ones, with no file list of their own. Multi-Mean Spectra can reorder its brushed selections and has a colour picker for every label (a recommended colour-blind-safe palette, R/G/B, hex, pick from screen, copy).</li>
 </ul>
 
-<h2 id="s1-5">1.5 What changed in 0.9.8</h2>
+<h2 id="s1-6">1.6 What changed in 0.9.8</h2>
 <ul>
 <li><b>More metadata columns from Rthoptera Field and File Explorer</b>, after the existing ones, in every exported table (section 5.2):
 <ul>
@@ -208,7 +218,7 @@ figcaption b{color:var(--teal)}
 <li><b>Sample rate of Broadcast WAV files.</b> The sample rate was read from a fixed place at the start of the file; Broadcast WAVs (Sound Devices, ZOOM) put another block there first, so a wrong rate could be read. The file's blocks are now walked to its real format.</li>
 </ul>
 
-<h2 id="s1-6">1.6 What changed in 0.9.7</h2>
+<h2 id="s1-7">1.7 What changed in 0.9.7</h2>
 <ul>
 <li><b>Works with Rthoptera Field and Rthoptera File Explorer.</b> Every exported table has twelve new metadata columns, taken from Rthoptera Field records: country code, start of the recording in UTC, UTC offset, humidity, cloud cover, weather, where the temperature and the elevation came from, GPS accuracy, the external recorder’s file name, the name of the Field record and the field notes. They come after the other metadata columns, so existing columns keep their places (section 5.2).</li>
 <li><b>From Rthoptera Field</b>, a new section of the Recording metadata window, shows these values for the active recording; they can be edited, and Save to file / Load from file keep them (section 5.2).</li>
@@ -216,7 +226,7 @@ figcaption b{color:var(--teal)}
 <li><b>Import Field records</b> pairs a record that names its audio file (the external recorder’s file saved by Field, or the WAV exported by File Explorer) with the loaded recording of that name, whatever the clocks say, and applies all of the record’s metadata (section 5.4).</li>
 </ul>
 
-<h2 id="s1-7">1.7 What changed in 0.9.6</h2>
+<h2 id="s1-8">1.8 What changed in 0.9.6</h2>
 <ul>
 <li><b>Multi-Mean Spectra: label classes from selection tables.</b> A new mode builds one mean spectrum for each label, pooled from one or more selection tables (Raven, CSV/TSV or Excel), from the same or from different recordings, including recordings with different sampling rates. Tables can be switched on or off, and a table that groups the selections of another (motifs, echemes) is pointed out (section 10.6).</li>
 <li><b>Selection viewer</b> for labelling: the waveform or envelope of the recording with every selection on a label track, time zoom, playback, and keys to step through the selections and label them with <code>1</code>–<code>9</code> (section 10.6).</li>
@@ -227,7 +237,7 @@ figcaption b{color:var(--teal)}
 <li>Manual: sections 10.5 (Habitus) and 10.6 (Multi-Mean Spectra) described each other’s tab; they are now correct.</li>
 </ul>
 
-<h2 id="s1-8">1.8 What changed in 0.9.5</h2>
+<h2 id="s1-9">1.9 What changed in 0.9.5</h2>
 <ul>
 <li><b>Voice Notes Protocol.</b> The new <b>Read as metadata…</b> button of the Voice notes pane reads the transcribed notes as recording metadata: date, time, coordinates, elevation, temperature, country, locality, equipment, specimen and species, spoken as a label followed by its value. You review what was heard before anything is saved (section 6.6).</li>
 <li><b>Place and elevation from coordinates.</b> When coordinates are read, the country, the locality and the elevation that were not spoken are looked up from them. <b>Check on map…</b> shows the point on a map; moving it updates the coordinates, the elevation and the place (section 6.6).</li>
@@ -235,13 +245,13 @@ figcaption b{color:var(--teal)}
 <li>The buttons at the bottom of the Recording metadata window wrap onto a second line instead of leaving the window.</li>
 </ul>
 
-<h2 id="s1-9">1.9 What changed in 0.9.4</h2>
+<h2 id="s1-10">1.10 What changed in 0.9.4</h2>
 <ul>
 <li>New <b>Voice notes</b> pane in Preprocessing: it finds the stretches where someone speaks, can transcribe them with Whisper (model downloaded once), and can vanish or delete them (section 6.5).</li>
 <li>Pressing Space while typing in a multi-line text box no longer starts playback.</li>
 </ul>
 
-<h2 id="s1-10">1.10 What changed in 0.9.3</h2>
+<h2 id="s1-11">1.11 What changed in 0.9.3</h2>
 <ul>
 <li>New <b>FFT filter</b> in Edit audio: a graphical equaliser on the power spectrum of the file or the selection, with frequency zoom, presets (in the program and as files) and <b>microphone correction</b> from an imported response curve (section 6.2).</li>
 <li>The <b>Bandpass filter</b> has a selectable <b>Slope</b> (12 to 96 dB per octave) and its cut-offs are now in kHz.</li>
@@ -250,7 +260,7 @@ figcaption b{color:var(--teal)}
 <li>Temporal Analysis: the Amplitude Detector pane moved under Peak Detection and its <b>Clear detections</b> button was removed (use <b>Clear pulses</b>).</li>
 </ul>
 
-<h2 id="s1-11">1.11 What changed in 0.9.2 and 0.9.1</h2>
+<h2 id="s1-12">1.12 What changed in 0.9.2 and 0.9.1</h2>
 <ul>
 <li>0.9.2: a <b>vertical navigation bar</b> on the right of the waveform and spectrogram when zoomed in vertically; the waveform can be panned up and down; <b>Floor win. (ms)</b> redraws the local floor curve as you type.</li>
 <li><b>Drag and drop</b> of audio files onto the window (section 5.1).</li>
@@ -260,7 +270,7 @@ figcaption b{color:var(--teal)}
 <li>Summary Analysis: <b>PERMANOVA</b>, <b>clustering</b> (k-means, DBSCAN, hierarchical), choosable <b>point labels</b>, a temperature adjustment limited to timing variables and the peak frequency, and the number of specimens and rows behind each mean (section 11.2).</li>
 </ul>
 
-<h2 id="s1-12">1.12 What changed in 0.9.0</h2>
+<h2 id="s1-13">1.13 What changed in 0.9.0</h2>
 <ul>
 <li>Three new modules: <b>Custom Workflow</b> (section 12), <b>Clustering</b> with Google Perch (section 13) and <b>STR</b> (section 14), including the STR fingerprint and the Representative STR.</li>
 <li>Preprocessing rewritten (section 6): Vanish, Delete, Fix DC Offset, Normalize, Noise padding and Fade in <b>Edit audio</b>. Every tool has its own <b>Apply to selected files</b> button, which replaces the Batch Edit pane.</li>
@@ -357,7 +367,7 @@ figcaption b{color:var(--teal)}
 <table>
 <thead><tr><th style="width:24%">Section</th><th>Fields</th></tr></thead>
 <tr><td>Recording session</td><td>Country, Locality, Date, Time, Temperature (°C), Elevation (m), Latitude and Longitude (optional), and equipment: Recorder, Microphone, Accessories.</td></tr>
-<tr><td>Specimen</td><td>Specimen ID, which is carried as the first column of every export and used by Summarize to count individuals correctly. Species.</td></tr>
+<tr><td>Specimen</td><td>Specimen ID, which is carried in every export (with the other metadata columns, on the right of each table) and used by Summarize to count individuals correctly. Species.</td></tr>
 <tr><td>From Rthoptera Field</td><td>The rest of a Rthoptera Field record: Country code (ISO3), Start (UTC), UTC offset (min), Humidity (%), Cloud cover (%), Weather, Temperature source, GPS accuracy (m), Elevation source, Recorder file (the name the external recorder gave the file), Field record (the record’s name) and Field notes; the sound file's Bit depth, Sample format and Channels (read from the WAV when it is loaded); the species' Order, Family and GBIF taxon key; and, for a captive animal, Captive and where it was collected: Collection event (with its date, footprint and uncertainty), Collection locality, country, latitude, longitude, date and Collector. They are filled in when a record is applied (section 5.4) and can be edited by hand. They belong to one recording only: <b>Apply session to all</b> does not copy them.</td></tr>
 </table>
 <p><b>Temperature</b> matters, because stridulation rate depends strongly on it. Free text is accepted (<code>22.5</code> or <code>~23</code>).</p>
@@ -513,7 +523,8 @@ figcaption b{color:var(--teal)}
 <h2 id="s7-2">7.2 The layout of the tab and the plot</h2>
 <figure><img src="shots/final/f04_temporal.png" alt=""><figcaption><b>Figure 4.</b> Temporal Analysis after <b>Detect envelope peaks</b>: the envelope with its peaks (orange dots), pulses and motifs, the editing strip, the synchronised spectrogram and the overview strip.</figcaption></figure>
 
-<p>From top to bottom the tab contains the <b>Detection parameters</b> bar and the run buttons, the zoom controls, the plot area, the results tables, and the <b>Selections</b> and <b>Manual Echemes</b> boxes at the bottom.</p>
+<p>From top to bottom the tab contains the <b>Detection parameters</b> bar and the run buttons, the zoom controls, the plot area, the results tables, and the <b>Selections</b> and <b>Manual Echemes</b> boxes at the bottom. The tab scrolls as one page.</p>
+<p>Detection parameters, the plot (<b>Envelope plot</b>), the results (<b>Results</b>) and <b>Selections</b> each sit under a bar with a <b>Show</b> / <b>Hide</b> button; clicking anywhere on the bar opens or folds the section. When a section is folded, a faint line under its bar names the boxes it holds (for example Peak Detection · Grouping · Spectral Parameters); clicking that line opens it. Each section remembers whether it was left open. The buttons in the Detection parameters bar (Detect, Apply, Import, Parameter Presets) stay usable while it is folded.</p>
 <ul>
 <li><b>Plot area.</b> The main canvas shows the envelope, with detections drawn as semi-transparent fills above the line. Below it is a small synchronised spectrogram (tick <b>Spectrogram</b> to show or hide it), which helps distinguish real impacts from noise. Between the two plots sits the <b>editing strip</b> (section 7.4). The overview strip at the bottom lets you click or drag to navigate. Motif and sequence lines are drawn live above the pulses.</li>
 <li><b>Navigation.</b> The mouse wheel zooms time, <code>Shift</code>+wheel zooms amplitude (or use <b>Zoom X</b>, <b>Amp Y</b> and <b>Fit</b>), and dragging pans.</li>
@@ -562,6 +573,7 @@ figcaption b{color:var(--teal)}
 
 <h3>Spectral parameters</h3>
 <p>These are target frequency resolutions for the spectra of envelope peaks, pulses and motifs. They are in Hz, so they are identical across sampling rates, and they do not affect detection or grouping. Keep them constant across a study. Where a unit is too short for the requested resolution, the coarser resolution actually achieved is reported in <code>spec_res_hz</code>.</p>
+<p>Each spectrum is computed over a window of exactly 1/resolution (for example 20 ms at 50 Hz), with a Hann taper, zero-padded to at least four times its length so that threshold crossings such as the −20 dB edges are read on a fine grid. Zero-padding does not improve resolution: <code>spec_bin_hz</code> is the grid spacing, <code>spec_res_hz</code> the resolution. A unit longer than the window is measured by averaging overlapping frames (75%). Each envelope peak’s window is also limited to half the distance to its neighbouring peaks, so adjacent impacts never share a transform. Spectral Analysis uses the same method and, by default, these same settings (section 8.3).</p>
 
 <h3>Learn from edits</h3>
 <ol>
@@ -673,7 +685,7 @@ figcaption b{color:var(--teal)}
 <ul>
 <li><b>Apply to Spectral Analysis</b> sends pulses or motifs (choose with <b>Apply as</b>) as selections to the Spectral tab, however they were found. If some detections are selected, only those are sent. A repeated Apply replaces the previous one.</li>
 <li><b>Apply motifs to Annotate</b> sends one selection per motif, labelled with the recording’s Species and delimited in frequency by the power-spectrum threshold.</li>
-<li><b>Export CSV</b> exports the current table. <b>Export All (Excel)</b> exports one workbook with the sheets Envelope peaks, Pulses, Motifs, MotifSeqs and Summary.</li>
+<li><b>Export CSV</b> exports the current table. <b>Export All (Excel)</b> exports one workbook with the sheets Envelope peaks, Pulses, Motifs, MotifSeqs and Summary, and a <b>Parameters</b> sheet: one row with every setting (spectral resolutions, edge pad, peak detection, local floor, Amplitude Detector and grouping), the sample rate and the program version, as they were when the metrics were computed.</li>
 <li><b>Export Temporal Selections</b> (Manual Echemes) exports the amplitude detections and manual annotations as one chronologically numbered list. It includes echeme statistics (TE/DE/PCI) from any Pulse (train) annotations.</li>
 </ul>
 <p>Short notices appear at the bottom-right of the window for problems such as no peaks detected, no pulses with enough peaks, or a failed import.</p>
@@ -714,7 +726,7 @@ figcaption b{color:var(--teal)}
 
 <h2 id="s8-3">8.3 Measuring</h2>
 <ol>
-<li>Set <b>Measure res. (Hz)</b>, the frequency resolution used for measurements, independent of the display FFT. The program picks the next power-of-two FFT that reaches at least this resolution.</li>
+<li>Check the resolution. With <b>Follow Temporal Analysis</b> ticked (the default), <b>Measure res. (Hz)</b> is greyed out and shows the Temporal Analysis setting of the level chosen under <b>Apply as</b>. Pulse and motif selections sent from Temporal Analysis (Apply, or Import Pulse/Motif table) are measured at their own level’s setting, so a pulse gives the same numbers here as in the Pulses table; other selections and amplitude detections use the Apply as level. Untick <b>Follow Temporal Analysis</b> to type a resolution that measures every selection. The method is the one described in section 7.3 (window of exactly 1/resolution, zero-padded), independent of the display FFT. The column <code>spec_level</code> records which setting measured each row (<code>pulse</code>, <code>motif</code>, <code>env_peak</code> or <code>override</code>).</li>
 <li>Press <b>Spectral Metrics</b>. A table of per-selection (or per-detection) values appears under Detections &amp; Measurements, with summary statistics.</li>
 <li>Save or inspect the results:
 <ul>
@@ -1134,8 +1146,8 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <thead><tr><th style="width:20%">Where</th><th style="width:24%">File</th><th>Contents</th></tr></thead>
 <tr><td>Recording metadata</td><td><code>.json</code></td><td>Session and specimen blocks (<code>rthoptera-recording-metadata</code>); records from Rthoptera Field add a <code>field_record</code> block</td></tr>
 <tr><td>Preprocessing</td><td><code>.wav</code>, Raven <code>.txt</code></td><td>Edited recordings, saved selections, merged recordings, piece boundaries</td></tr>
-<tr><td>Temporal Analysis</td><td>Excel workbook</td><td>Sheets Envelope peaks, Pulses, Motifs, MotifSeqs, Summary (plus Manual echemes and Info where applicable)</td></tr>
-<tr><td>Spectral Analysis</td><td>Excel workbook, DOCX report</td><td>Per-selection spectral metrics, summary statistics, narrative</td></tr>
+<tr><td>Temporal Analysis</td><td>Excel workbook</td><td>Sheets Envelope peaks, Pulses, Motifs, MotifSeqs, Summary and Parameters (plus Manual echemes where applicable)</td></tr>
+<tr><td>Spectral Analysis</td><td>Excel workbook, DOCX report</td><td>Per-selection spectral metrics, summary statistics, an Info sheet with the resolution settings, narrative</td></tr>
 <tr><td>Annotate</td><td><code>.txt</code>, <code>.json</code>, <code>.csv</code>, <code>.band.json</code></td><td>Raven, Xeno-canto and generic selections; saved bands</td></tr>
 <tr><td>Plotting</td><td>SVG, PNG, CSV, <code>.json</code></td><td>Figures, coloured-region intervals, mean spectra, presets</td></tr>
 <tr><td>Summarize</td><td>Excel workbook, DOCX, CSV, HTML, PNG/SVG</td><td>Merged workbook with statistics and temperature sheets, text report, PCA outputs, interactive 3D plot, knowledge base</td></tr>
@@ -1143,7 +1155,7 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Clustering</td><td>Excel workbook</td><td>One row per unit (recording, start, end, cluster, sample rate, species, 3D coordinates) and run information</td></tr>
 <tr><td>STR</td><td>Excel workbook, PNG</td><td><code>STR_summary</code>, <code>Pulses</code>, <code>STR_vectors</code>, <code>STR_fingerprint</code>, <code>STR_representative</code>, <code>STR_rep_fingerprint</code>, <code>Info</code></td></tr>
 </table>
-<p>Every table starts with the Specimen ID and carries the recording metadata columns listed in section 5.2.</p>
+<p>Every table starts with its measurements and carries the source file name and the recording metadata columns listed in section 5.2 on the right. A metric has the same column name in every module (for example <code>q_20db</code>, <code>bw_20db_khz</code>, <code>freq_min_20db_khz</code>). Since 0.9.11 the Spectral Analysis export uses <code>freq_min_20db_khz</code>, <code>freq_max_20db_khz</code> and <code>selection</code> instead of <code>freq_min_khz</code>, <code>freq_max_khz</code> and <code>n</code>, and its Info sheet has <code>measure_window_ms</code> instead of <code>measure_fft</code>; scripts that read the old names need updating.</p>
 <p>Columns containing <code>_pulse_mean</code> in the motif table are averages of that motif’s pulse rows, which contain no silence. Compare them with the whole-motif spectral values, which include the gaps and therefore tend to raise entropy and flatness on low duty-cycle songs. The pulse-based complexity columns are <code>pci_syl</code>, <code>props_ent_syl</code> and <code>props_cv_syl</code> in both the Motifs and Manual Echemes tables. Scripts of your own that read the old Manual Echemes names (<code>props_ent</code>, <code>props_cv</code>, <code>pci</code>) need updating.</p>
 <p>The acoustic features themselves are defined in Rivas et al. (2025) and in <b>Explain Metrics</b> (Spectral Analysis).</p>
 
@@ -1182,7 +1194,7 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Interface too small or too large</td><td>Preferences → Text Size.</td></tr>
 </table>
 
-<h2 id="s17-3">17.3 Known limits (version 0.9.10)</h2>
+<h2 id="s17-3">17.3 Known limits (version 0.9.11)</h2>
 <ul>
 <li>Pulses-only metrics (no peaks) omit temporal excursion and the per-peak columns.</li>
 <li>Boundary edits made by hand cannot be reset in one step; use Undo.</li>
