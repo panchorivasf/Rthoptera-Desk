@@ -511,22 +511,26 @@
   // all observations without being the same measurement, whereas two copies of
   // one measurement stay locked together inside every species.
   function saDropDuplicates() {
-    const { feats, X } = buildMatrix();
-    if (sa.samples.length < 4 || feats.length < 2) {
-      say("Need at least 4 observations and 2 ticked variables.", true);
+    const { feats, X, empty } = buildMatrix();
+    // observations with no value for any variable are all means: leave them out
+    const keep = empty.map((e) => !e);
+    const rows = [];
+    keep.forEach((k, i) => k && rows.push(i));
+    if (rows.length < 4 || feats.length < 2) {
+      say("Need at least 4 observations with values and 2 ticked variables.", true);
       return;
     }
     const thr = Math.min(0.999, Math.max(0.5, parseFloat($("saDupR")?.value) || 0.95));
     const cols = feats.map((f, j) => ({ f, raw: X.map((r) => r[j]) }));
     // best separator first; a motif-level variable wins a near-tie (within 0.02
     // of eta-squared) against the same measurement at a lower level
-    const order = relevance(cols)
+    const order = relevance(cols, keep)
       .map((r) => ({ id: r.id, k: r.eta2 + (r.id.startsWith("motifs::") ? 0.02 : 0) }))
       .sort((a, b) => b.k - a.k)
       .map((r) => r.id);
-    const groupOf = sa.samples.map((s) => s.species);
+    const groupOf = rows.map((i) => sa.samples[i].species);
     const nGroups = new Set(groupOf).size;
-    const within = sa.samples.length - nGroups >= 4; // enough replicates to centre on species
+    const within = rows.length - nGroups >= 4; // enough replicates to centre on species
     const centred = (raw) => {
       if (!within) return raw;
       const sum = new Map(),
@@ -537,7 +541,7 @@
       });
       return raw.map((v, i) => v - sum.get(groupOf[i]) / cnt.get(groupOf[i]));
     };
-    const by = new Map(cols.map((c) => [c.f.id, centred(c.raw)]));
+    const by = new Map(cols.map((c) => [c.f.id, centred(rows.map((i) => c.raw[i]))]));
     const corr = (a, b) => {
       const ma = mean(a),
         mb = mean(b);
@@ -2221,10 +2225,13 @@
 
   // The selected variables as a matrix, one row per observation, a missing
   // value replaced by that variable's mean. Variables with fewer than 3
-  // values are left out.
+  // values are left out. empty[i] marks an observation with no value for any
+  // of the variables: it would be all means, a fake point at the centre, so
+  // callers leave it out (see emptyNote).
   function buildMatrix() {
     const feats = [];
     const cols = [];
+    const has = sa.samples.map(() => false);
     sa.features
       .filter((f) => sa.selFeat.has(f.id))
       .forEach((f) => {
@@ -2233,11 +2240,21 @@
         if (ok.length < 3) return;
         const m = mean(ok);
         feats.push(f);
+        vals.forEach((v, i) => v != null && (has[i] = true));
         cols.push(vals.map((v) => (v == null ? m : v)));
       });
-    return { feats, X: sa.samples.map((_, i) => cols.map((c) => c[i])) };
+    return { feats, X: sa.samples.map((_, i) => cols.map((c) => c[i])), empty: has.map((h) => !h) };
   }
-  window.saInternals = { lab, sa, tempRule, adjustedVal, buildMatrix, specColor, svgEl, mean, sdev, say, num, saveSvg, savePng, legendInto };
+  // The status-line note for the observations a step left out as empty.
+  function emptyNote(idx) {
+    if (!idx.length) return "";
+    return (
+      " Left out " + idx.length + " observation(s) with no value for any selected variable: " +
+      idx.map((i) => sa.samples[i].label + " (" + sa.samples[i].species + ")").join("; ") + "." +
+      (sa.idWarn ? " " + sa.idWarn : "")
+    );
+  }
+  window.saInternals = { lab, sa, tempRule, adjustedVal, buildMatrix, emptyNote, specColor, svgEl, mean, sdev, say, num, saveSvg, savePng, legendInto };
 
   window.summSwitchPane = summSwitchPane;
   window.saScan = saScan;

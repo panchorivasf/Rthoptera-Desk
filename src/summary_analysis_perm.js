@@ -187,11 +187,20 @@
       I.say(t, true);
     };
     if (sa.repMode) return bad("PERMANOVA needs several recordings per species, but the STR rep. table gives one row per species. Untick STR rep. and use the STR table.");
-    const { feats, X } = buildMatrix();
+    const { feats, X, empty } = buildMatrix();
     if (feats.length < 2) return bad("Select at least 2 variables first.");
 
-    // observations: ticked species with a name, species with at least 2 observations
-    const groupOf = sa.samples.map((s) => (s.species === "(no species)" || !sa.selSp.has(s.species) ? null : s.species));
+    // observations: ticked species with a name, species with at least 2
+    // observations; one with no value for any variable is left out
+    const skipped = [];
+    const groupOf = sa.samples.map((s, i) => {
+      if (s.species === "(no species)" || !sa.selSp.has(s.species)) return null;
+      if (empty[i]) {
+        skipped.push(i);
+        return null;
+      }
+      return s.species;
+    });
     const specOf = sa.samples.map((s) => s.specimen || "");
     const counts = new Map();
     groupOf.forEach((g) => g && counts.set(g, (counts.get(g) || 0) + 1));
@@ -247,7 +256,7 @@
     pairs.forEach((q, i) => (q.padj = adj[i]));
 
     render({ nObs: ids.length, names, counts, p: keep.length, nperm, useSpec, glob, disp, pairs, dropped, nClusters: dAll.clusterLab.length, dAll });
-    I.say("PERMANOVA done: " + names.length + " species, " + ids.length + " observations, " + keep.length + " variables.");
+    I.say("PERMANOVA done: " + names.length + " species, " + ids.length + " observations, " + keep.length + " variables." + I.emptyNote(skipped), skipped.length > 0);
   }
 
   function render(R) {

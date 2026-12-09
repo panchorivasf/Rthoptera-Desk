@@ -162,13 +162,15 @@
   };
   async function saCvRun() {
     if (repRefused("The leave-one-out test")) return;
-    const { feats, X } = buildMatrix();
+    const { feats, X, empty } = buildMatrix();
     const status = (t, bad) => I.say(t, bad);
     if (feats.length < 2 || X.length < 4) {
       status("Select at least 2 variables and have at least 4 observations first.", true);
       return;
     }
-    const labels = sa.samples.map((s) => (s.species === "(no species)" ? null : s.species));
+    // an observation with no value for any variable is all means: neither
+    // trained on nor tested
+    const labels = sa.samples.map((s, i) => (s.species === "(no species)" || empty[i] ? null : s.species));
     const leaveSpecimen = $("saCvLeave")?.value === "specimen";
     const names = [...new Set(labels.filter(Boolean))];
     if (names.length < 2) {
@@ -268,7 +270,7 @@
 
   function saProfilesExtract() {
     if (repRefused("Extracting species profiles")) return;
-    const { feats, X } = buildMatrix();
+    const { feats, X, empty } = buildMatrix();
     if (feats.length < 2) {
       I.say("Select at least 2 variables first.", true);
       return;
@@ -276,6 +278,7 @@
     const groups = new Map();
     sa.samples.forEach((s, i) => {
       if (s.species === "(no species)" || !sa.selSp.has(s.species)) return;
+      if (empty[i]) return; // no value for any variable: would pull the profile to the overall mean
       if (!groups.has(s.species)) groups.set(s.species, []);
       groups.get(s.species).push(i);
     });

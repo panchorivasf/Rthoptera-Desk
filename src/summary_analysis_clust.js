@@ -310,11 +310,14 @@
       I.say(t, true);
     };
     if (sa.repMode) return bad("Clustering needs several recordings per species, but the STR rep. table gives one row per species.");
-    const { feats, X } = buildMatrix();
+    const { feats, X, empty } = buildMatrix();
     if (feats.length < 2) return bad("Select at least 2 variables first.");
     const ids = [];
+    const skipped = []; // ticked, but no value for any variable
     sa.samples.forEach((s, i) => {
-      if (s.species !== "(no species)" && sa.selSp.has(s.species)) ids.push(i);
+      if (s.species === "(no species)" || !sa.selSp.has(s.species)) return;
+      if (empty[i]) skipped.push(i);
+      else ids.push(i);
     });
     if (ids.length < 4) return bad("Tick species so that at least 4 observations are included.");
     const keep = [];
@@ -370,7 +373,7 @@
     };
     if ($("saClustEps") && R.epsAuto) $("saClustEps").placeholder = "auto: " + epsSug.toFixed(2);
     render();
-    I.say("Clustering done: " + n + " observations, " + keep.length + " variables.");
+    I.say("Clustering done: " + n + " observations, " + keep.length + " variables." + I.emptyNote(skipped), skipped.length > 0);
   }
 
   // ── output ────────────────────────────────────────────────────────
