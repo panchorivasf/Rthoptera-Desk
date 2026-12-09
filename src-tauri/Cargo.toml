@@ -1,6 +1,6 @@
 [package]
 name = "rthoptera"
-version = "0.9.11"
+version = "0.9.12"
 description = "Desktop application for insect bioacoustics analysis"
 authors = ["Francisco Rivas"]
 license = "PolyForm-Noncommercial-1.0.0"

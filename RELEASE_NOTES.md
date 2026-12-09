@@ -1,3 +1,18 @@
+# Rthoptera Desk 0.9.12
+
+## Summary Analysis: no more empty observations
+
+- **Fixed:** an observation with no value for any ticked variable was filled with the mean of
+  every variable. It sat exactly at the centre of the PCA (2D and 3D) and was counted in every
+  result. It is now left out of the PCA, the variable ranking, **Drop near-duplicates**,
+  **PERMANOVA**, **clustering**, the **leave-one-out test** and the **species profiles**, and
+  the status line names it with its species. Results that included such observations differ from
+  those of earlier versions.
+- **New warning:** with observations by specimen, a recording whose sheets carry different
+  Specimen IDs (for example `CHOTAT_01` in Pulses and `CHATAT_N1` in Motifs) is split into
+  several observations, some without the ticked variables. Summary Analysis now lists each such
+  recording and its IDs. Correct them on the file cards in Summarize, or in the tables.
+
 # Rthoptera Desk 0.9.11
 
 ## Spectral Analysis and Temporal Analysis now agree

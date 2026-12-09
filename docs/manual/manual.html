@@ -1,10 +1,10 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Rthoptera Desk 0.9.11 — User Manual</title><style>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Rthoptera Desk 0.9.12 — User Manual</title><style>
 :root{--teal:#156082;--dark:#0c3347;--mid:#0e75a0;--pale:#e8f1f5;--line:#c9d8e0;--txt:#1b2a33;--muted:#5b6b75}
 @page{size:A4;margin:24mm 20mm 24mm 20mm;
- @top-right{content:"Rthoptera Desk 0.9.11 — User Manual";font:8pt 'Segoe UI',Arial,sans-serif;color:#7a8a94;padding-bottom:4mm;border-bottom:.4pt solid #c9d8e0;width:100%;text-align:right}
+ @top-right{content:"Rthoptera Desk 0.9.12 — User Manual";font:8pt 'Segoe UI',Arial,sans-serif;color:#7a8a94;padding-bottom:4mm;border-bottom:.4pt solid #c9d8e0;width:100%;text-align:right}
  @bottom-center{content:counter(page);font:9pt 'Segoe UI',Arial,sans-serif;color:#5b6b75}}
 @page :first{margin:0;@top-right{content:none;border:0}@bottom-center{content:none}}
-@page toc{@top-right{content:"Rthoptera Desk 0.9.11 — User Manual"}}
+@page toc{@top-right{content:"Rthoptera Desk 0.9.12 — User Manual"}}
 *{box-sizing:border-box}
 html{font-size:10pt}
 body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;color:var(--txt);line-height:1.5;margin:0;orphans:3;widows:3}
@@ -59,106 +59,107 @@ figcaption b{color:var(--teal)}
 </style></head><body><div class="cover"><div class="band"></div><img src="logo.png">
 <h1><b>Rthoptera</b> Desk</h1><div class="sub">User Manual</div>
 <div class="tag2">Desktop application for insect bioacoustics analysis</div>
-<div class="ver">Version 0.9.11 &nbsp;&middot;&nbsp; December 2026</div>
+<div class="ver">Version 0.9.12 &nbsp;&middot;&nbsp; December 2026</div>
 <div class="fine">Rthoptera Desk project &nbsp;&middot;&nbsp; github.com/panchorivasf/Rthoptera-Desk<br>PolyForm Noncommercial License 1.0.0</div></div><div class="toc"><h1 class="first" style="page-break-before:avoid">Contents</h1>
 <div class="row l1"><span class="t">1. Introduction</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.1 About this manual</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.2 Conventions used in this manual</span><span class="d"></span><span class="n">5</span></div>
-<div class="row l2"><span class="t">1.3 What changed in 0.9.11</span><span class="d"></span><span class="n">5</span></div>
-<div class="row l2"><span class="t">1.4 What changed in 0.9.10</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.5 What changed in 0.9.9</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.6 What changed in 0.9.8</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.7 What changed in 0.9.7</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.8 What changed in 0.9.6</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.9 What changed in 0.9.5</span><span class="d"></span><span class="n">8</span></div>
-<div class="row l2"><span class="t">1.10 What changed in 0.9.4</span><span class="d"></span><span class="n">8</span></div>
-<div class="row l2"><span class="t">1.11 What changed in 0.9.3</span><span class="d"></span><span class="n">8</span></div>
-<div class="row l2"><span class="t">1.12 What changed in 0.9.2 and 0.9.1</span><span class="d"></span><span class="n">9</span></div>
-<div class="row l2"><span class="t">1.13 What changed in 0.9.0</span><span class="d"></span><span class="n">9</span></div>
-<div class="row l1"><span class="t">2. Installation</span><span class="d"></span><span class="n">10</span></div>
-<div class="row l1"><span class="t">3. A tour of the window</span><span class="d"></span><span class="n">11</span></div>
-<div class="row l2"><span class="t">3.1 Layout</span><span class="d"></span><span class="n">11</span></div>
-<div class="row l2"><span class="t">3.2 Active recording vs. checked recordings</span><span class="d"></span><span class="n">11</span></div>
-<div class="row l2"><span class="t">3.3 Common interactions</span><span class="d"></span><span class="n">12</span></div>
-<div class="row l1"><span class="t">4. Quick start: from a recording to a table</span><span class="d"></span><span class="n">13</span></div>
-<div class="row l1"><span class="t">5. Loading audio and recording metadata</span><span class="d"></span><span class="n">14</span></div>
-<div class="row l2"><span class="t">5.1 Loading audio</span><span class="d"></span><span class="n">14</span></div>
-<div class="row l2"><span class="t">5.2 Recording metadata</span><span class="d"></span><span class="n">14</span></div>
-<div class="row l2"><span class="t">5.3 Xeno-canto upload helper</span><span class="d"></span><span class="n">15</span></div>
-<div class="row l2"><span class="t">5.4 Importing records from Rthoptera Field</span><span class="d"></span><span class="n">16</span></div>
-<div class="row l1"><span class="t">6. Preprocessing</span><span class="d"></span><span class="n">19</span></div>
-<div class="row l2"><span class="t">6.1 The viewer</span><span class="d"></span><span class="n">19</span></div>
-<div class="row l2"><span class="t">6.2 Edit audio</span><span class="d"></span><span class="n">20</span></div>
-<div class="row l2"><span class="t">6.3 Applying edits to several recordings</span><span class="d"></span><span class="n">23</span></div>
-<div class="row l2"><span class="t">6.4 Merge recordings</span><span class="d"></span><span class="n">23</span></div>
-<div class="row l2"><span class="t">6.5 Voice notes</span><span class="d"></span><span class="n">24</span></div>
-<div class="row l2"><span class="t">7.1 The song hierarchy used by the program</span><span class="d"></span><span class="n">25</span></div>
-<div class="row l2"><span class="t">7.2 The layout of the tab and the plot</span><span class="d"></span><span class="n">25</span></div>
-<div class="row l2"><span class="t">7.3 Detecting envelope peaks (route A)</span><span class="d"></span><span class="n">26</span></div>
-<div class="row l2"><span class="t">7.4 Editing by hand</span><span class="d"></span><span class="n">28</span></div>
-<div class="row l2"><span class="t">7.5 Amplitude Detector (route B)</span><span class="d"></span><span class="n">30</span></div>
-<div class="row l2"><span class="t">7.6 Computing metrics</span><span class="d"></span><span class="n">30</span></div>
-<div class="row l2"><span class="t">7.7 Importing earlier work</span><span class="d"></span><span class="n">31</span></div>
-<div class="row l2"><span class="t">7.8 Parameter presets</span><span class="d"></span><span class="n">31</span></div>
-<div class="row l2"><span class="t">7.9 Sending results on, and exporting</span><span class="d"></span><span class="n">32</span></div>
-<div class="row l1"><span class="t">8. Spectral Analysis</span><span class="d"></span><span class="n">33</span></div>
-<div class="row l2"><span class="t">8.1 Display</span><span class="d"></span><span class="n">33</span></div>
-<div class="row l2"><span class="t">8.2 Selections</span><span class="d"></span><span class="n">34</span></div>
-<div class="row l2"><span class="t">8.3 Measuring</span><span class="d"></span><span class="n">34</span></div>
-<div class="row l1"><span class="t">9. Annotate</span><span class="d"></span><span class="n">35</span></div>
-<div class="row l2"><span class="t">9.1 Defining a selection</span><span class="d"></span><span class="n">35</span></div>
-<div class="row l2"><span class="t">9.2 Saving bands</span><span class="d"></span><span class="n">36</span></div>
-<div class="row l2"><span class="t">9.3 Detect motifs in the band</span><span class="d"></span><span class="n">36</span></div>
-<div class="row l2"><span class="t">9.4 Managing selections</span><span class="d"></span><span class="n">36</span></div>
-<div class="row l2"><span class="t">9.5 Export</span><span class="d"></span><span class="n">36</span></div>
-<div class="row l1"><span class="t">10. Plotting</span><span class="d"></span><span class="n">37</span></div>
-<div class="row l2"><span class="t">10.1 Multiplot</span><span class="d"></span><span class="n">37</span></div>
-<div class="row l2"><span class="t">10.2 Osc. Stack</span><span class="d"></span><span class="n">38</span></div>
-<div class="row l2"><span class="t">10.3 Osc. Zoom</span><span class="d"></span><span class="n">38</span></div>
-<div class="row l2"><span class="t">10.4 Auto-coded Oscillogram (CETPE)</span><span class="d"></span><span class="n">38</span></div>
-<div class="row l2"><span class="t">10.5 Habitus</span><span class="d"></span><span class="n">39</span></div>
-<div class="row l2"><span class="t">10.6 Multi-Mean Spectra</span><span class="d"></span><span class="n">39</span></div>
-<div class="row l1"><span class="t">11. Summarize and Summary Analysis</span><span class="d"></span><span class="n">43</span></div>
-<div class="row l2"><span class="t">11.1 Summary sub-tab</span><span class="d"></span><span class="n">43</span></div>
-<div class="row l2"><span class="t">11.2 Summary Analysis sub-tab (compare species)</span><span class="d"></span><span class="n">44</span></div>
-<div class="row l1"><span class="t">12. Custom Workflow</span><span class="d"></span><span class="n">47</span></div>
-<div class="row l2"><span class="t">12.1 Recording a workflow</span><span class="d"></span><span class="n">47</span></div>
-<div class="row l2"><span class="t">12.2 Running a workflow</span><span class="d"></span><span class="n">48</span></div>
-<div class="row l1"><span class="t">13. Clustering</span><span class="d"></span><span class="n">49</span></div>
-<div class="row l2"><span class="t">13.1 Loading the model</span><span class="d"></span><span class="n">49</span></div>
-<div class="row l2"><span class="t">13.2 What gets clustered</span><span class="d"></span><span class="n">49</span></div>
-<div class="row l2"><span class="t">13.3 Running</span><span class="d"></span><span class="n">49</span></div>
-<div class="row l2"><span class="t">13.4 Reading the result</span><span class="d"></span><span class="n">50</span></div>
-<div class="row l1"><span class="t">14. STR (Simplified Temporal Representation)</span><span class="d"></span><span class="n">51</span></div>
-<div class="row l2"><span class="t">14.1 Parameters</span><span class="d"></span><span class="n">51</span></div>
-<div class="row l2"><span class="t">14.2 Running and reading the result</span><span class="d"></span><span class="n">52</span></div>
-<div class="row l2"><span class="t">14.3 Building an STR from a Temporal Analysis export</span><span class="d"></span><span class="n">53</span></div>
-<div class="row l2"><span class="t">14.4 The STR fingerprint</span><span class="d"></span><span class="n">53</span></div>
-<div class="row l2"><span class="t">14.5 The Representative STR</span><span class="d"></span><span class="n">53</span></div>
-<div class="row l1"><span class="t">15. Preferences, language and text size</span><span class="d"></span><span class="n">55</span></div>
-<div class="row l1"><span class="t">16. Output files and column names</span><span class="d"></span><span class="n">56</span></div>
-<div class="row l1"><span class="t">17. Tips, troubleshooting and known limits</span><span class="d"></span><span class="n">57</span></div>
-<div class="row l2"><span class="t">17.1 Good practice</span><span class="d"></span><span class="n">57</span></div>
-<div class="row l2"><span class="t">17.2 Common problems</span><span class="d"></span><span class="n">57</span></div>
-<div class="row l2"><span class="t">17.3 Known limits (version 0.9.11)</span><span class="d"></span><span class="n">58</span></div>
-<div class="row l1"><span class="t">18. Citing the software and licence</span><span class="d"></span><span class="n">59</span></div>
-<div class="row l2"><span class="t">18.1 Licence</span><span class="d"></span><span class="n">59</span></div>
-<div class="row l1"><span class="t">Appendix A: Glossary</span><span class="d"></span><span class="n">60</span></div>
-<div class="row l1"><span class="t">Appendix B: Reporting a problem</span><span class="d"></span><span class="n">62</span></div>
+<div class="row l2"><span class="t">1.3 What changed in 0.9.12</span><span class="d"></span><span class="n">5</span></div>
+<div class="row l2"><span class="t">1.4 What changed in 0.9.11</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.5 What changed in 0.9.10</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.6 What changed in 0.9.9</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.7 What changed in 0.9.8</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.8 What changed in 0.9.7</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.9 What changed in 0.9.6</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.10 What changed in 0.9.5</span><span class="d"></span><span class="n">8</span></div>
+<div class="row l2"><span class="t">1.11 What changed in 0.9.4</span><span class="d"></span><span class="n">9</span></div>
+<div class="row l2"><span class="t">1.12 What changed in 0.9.3</span><span class="d"></span><span class="n">9</span></div>
+<div class="row l2"><span class="t">1.13 What changed in 0.9.2 and 0.9.1</span><span class="d"></span><span class="n">9</span></div>
+<div class="row l2"><span class="t">1.14 What changed in 0.9.0</span><span class="d"></span><span class="n">9</span></div>
+<div class="row l1"><span class="t">2. Installation</span><span class="d"></span><span class="n">11</span></div>
+<div class="row l1"><span class="t">3. A tour of the window</span><span class="d"></span><span class="n">12</span></div>
+<div class="row l2"><span class="t">3.1 Layout</span><span class="d"></span><span class="n">12</span></div>
+<div class="row l2"><span class="t">3.2 Active recording vs. checked recordings</span><span class="d"></span><span class="n">12</span></div>
+<div class="row l2"><span class="t">3.3 Common interactions</span><span class="d"></span><span class="n">13</span></div>
+<div class="row l1"><span class="t">4. Quick start: from a recording to a table</span><span class="d"></span><span class="n">14</span></div>
+<div class="row l1"><span class="t">5. Loading audio and recording metadata</span><span class="d"></span><span class="n">15</span></div>
+<div class="row l2"><span class="t">5.1 Loading audio</span><span class="d"></span><span class="n">15</span></div>
+<div class="row l2"><span class="t">5.2 Recording metadata</span><span class="d"></span><span class="n">15</span></div>
+<div class="row l2"><span class="t">5.3 Xeno-canto upload helper</span><span class="d"></span><span class="n">16</span></div>
+<div class="row l2"><span class="t">5.4 Importing records from Rthoptera Field</span><span class="d"></span><span class="n">17</span></div>
+<div class="row l1"><span class="t">6. Preprocessing</span><span class="d"></span><span class="n">20</span></div>
+<div class="row l2"><span class="t">6.1 The viewer</span><span class="d"></span><span class="n">20</span></div>
+<div class="row l2"><span class="t">6.2 Edit audio</span><span class="d"></span><span class="n">21</span></div>
+<div class="row l2"><span class="t">6.3 Applying edits to several recordings</span><span class="d"></span><span class="n">24</span></div>
+<div class="row l2"><span class="t">6.4 Merge recordings</span><span class="d"></span><span class="n">24</span></div>
+<div class="row l2"><span class="t">6.5 Voice notes</span><span class="d"></span><span class="n">25</span></div>
+<div class="row l2"><span class="t">7.1 The song hierarchy used by the program</span><span class="d"></span><span class="n">26</span></div>
+<div class="row l2"><span class="t">7.2 The layout of the tab and the plot</span><span class="d"></span><span class="n">26</span></div>
+<div class="row l2"><span class="t">7.3 Detecting envelope peaks (route A)</span><span class="d"></span><span class="n">27</span></div>
+<div class="row l2"><span class="t">7.4 Editing by hand</span><span class="d"></span><span class="n">29</span></div>
+<div class="row l2"><span class="t">7.5 Amplitude Detector (route B)</span><span class="d"></span><span class="n">31</span></div>
+<div class="row l2"><span class="t">7.6 Computing metrics</span><span class="d"></span><span class="n">31</span></div>
+<div class="row l2"><span class="t">7.7 Importing earlier work</span><span class="d"></span><span class="n">32</span></div>
+<div class="row l2"><span class="t">7.8 Parameter presets</span><span class="d"></span><span class="n">32</span></div>
+<div class="row l2"><span class="t">7.9 Sending results on, and exporting</span><span class="d"></span><span class="n">33</span></div>
+<div class="row l1"><span class="t">8. Spectral Analysis</span><span class="d"></span><span class="n">34</span></div>
+<div class="row l2"><span class="t">8.1 Display</span><span class="d"></span><span class="n">34</span></div>
+<div class="row l2"><span class="t">8.2 Selections</span><span class="d"></span><span class="n">35</span></div>
+<div class="row l2"><span class="t">8.3 Measuring</span><span class="d"></span><span class="n">35</span></div>
+<div class="row l1"><span class="t">9. Annotate</span><span class="d"></span><span class="n">36</span></div>
+<div class="row l2"><span class="t">9.1 Defining a selection</span><span class="d"></span><span class="n">36</span></div>
+<div class="row l2"><span class="t">9.2 Saving bands</span><span class="d"></span><span class="n">37</span></div>
+<div class="row l2"><span class="t">9.3 Detect motifs in the band</span><span class="d"></span><span class="n">37</span></div>
+<div class="row l2"><span class="t">9.4 Managing selections</span><span class="d"></span><span class="n">37</span></div>
+<div class="row l2"><span class="t">9.5 Export</span><span class="d"></span><span class="n">37</span></div>
+<div class="row l1"><span class="t">10. Plotting</span><span class="d"></span><span class="n">38</span></div>
+<div class="row l2"><span class="t">10.1 Multiplot</span><span class="d"></span><span class="n">38</span></div>
+<div class="row l2"><span class="t">10.2 Osc. Stack</span><span class="d"></span><span class="n">39</span></div>
+<div class="row l2"><span class="t">10.3 Osc. Zoom</span><span class="d"></span><span class="n">39</span></div>
+<div class="row l2"><span class="t">10.4 Auto-coded Oscillogram (CETPE)</span><span class="d"></span><span class="n">39</span></div>
+<div class="row l2"><span class="t">10.5 Habitus</span><span class="d"></span><span class="n">40</span></div>
+<div class="row l2"><span class="t">10.6 Multi-Mean Spectra</span><span class="d"></span><span class="n">40</span></div>
+<div class="row l1"><span class="t">11. Summarize and Summary Analysis</span><span class="d"></span><span class="n">44</span></div>
+<div class="row l2"><span class="t">11.1 Summary sub-tab</span><span class="d"></span><span class="n">44</span></div>
+<div class="row l2"><span class="t">11.2 Summary Analysis sub-tab (compare species)</span><span class="d"></span><span class="n">45</span></div>
+<div class="row l1"><span class="t">12. Custom Workflow</span><span class="d"></span><span class="n">48</span></div>
+<div class="row l2"><span class="t">12.1 Recording a workflow</span><span class="d"></span><span class="n">48</span></div>
+<div class="row l2"><span class="t">12.2 Running a workflow</span><span class="d"></span><span class="n">49</span></div>
+<div class="row l1"><span class="t">13. Clustering</span><span class="d"></span><span class="n">50</span></div>
+<div class="row l2"><span class="t">13.1 Loading the model</span><span class="d"></span><span class="n">50</span></div>
+<div class="row l2"><span class="t">13.2 What gets clustered</span><span class="d"></span><span class="n">50</span></div>
+<div class="row l2"><span class="t">13.3 Running</span><span class="d"></span><span class="n">50</span></div>
+<div class="row l2"><span class="t">13.4 Reading the result</span><span class="d"></span><span class="n">51</span></div>
+<div class="row l1"><span class="t">14. STR (Simplified Temporal Representation)</span><span class="d"></span><span class="n">52</span></div>
+<div class="row l2"><span class="t">14.1 Parameters</span><span class="d"></span><span class="n">52</span></div>
+<div class="row l2"><span class="t">14.2 Running and reading the result</span><span class="d"></span><span class="n">53</span></div>
+<div class="row l2"><span class="t">14.3 Building an STR from a Temporal Analysis export</span><span class="d"></span><span class="n">54</span></div>
+<div class="row l2"><span class="t">14.4 The STR fingerprint</span><span class="d"></span><span class="n">54</span></div>
+<div class="row l2"><span class="t">14.5 The Representative STR</span><span class="d"></span><span class="n">54</span></div>
+<div class="row l1"><span class="t">15. Preferences, language and text size</span><span class="d"></span><span class="n">56</span></div>
+<div class="row l1"><span class="t">16. Output files and column names</span><span class="d"></span><span class="n">57</span></div>
+<div class="row l1"><span class="t">17. Tips, troubleshooting and known limits</span><span class="d"></span><span class="n">58</span></div>
+<div class="row l2"><span class="t">17.1 Good practice</span><span class="d"></span><span class="n">58</span></div>
+<div class="row l2"><span class="t">17.2 Common problems</span><span class="d"></span><span class="n">58</span></div>
+<div class="row l2"><span class="t">17.3 Known limits (version 0.9.12)</span><span class="d"></span><span class="n">59</span></div>
+<div class="row l1"><span class="t">18. Citing the software and licence</span><span class="d"></span><span class="n">60</span></div>
+<div class="row l2"><span class="t">18.1 Licence</span><span class="d"></span><span class="n">60</span></div>
+<div class="row l1"><span class="t">Appendix A: Glossary</span><span class="d"></span><span class="n">61</span></div>
+<div class="row l1"><span class="t">Appendix B: Reporting a problem</span><span class="d"></span><span class="n">63</span></div>
 <h2 style="margin-top:9mm;break-after:avoid">List of figures</h2>
-<div class="row l2"><span class="t">Figure 1. The main window</span><span class="d"></span><span class="n">11</span></div>
-<div class="row l2"><span class="t">Figure 2. Recording metadata window</span><span class="d"></span><span class="n">14</span></div>
-<div class="row l2"><span class="t">Figure 3. Preprocessing: Edit audio</span><span class="d"></span><span class="n">20</span></div>
-<div class="row l2"><span class="t">Figure 4. Temporal Analysis after peak detection</span><span class="d"></span><span class="n">25</span></div>
-<div class="row l2"><span class="t">Figure 5. The editing strip</span><span class="d"></span><span class="n">28</span></div>
-<div class="row l2"><span class="t">Figure 6. Results tables and the Selections box</span><span class="d"></span><span class="n">29</span></div>
-<div class="row l2"><span class="t">Figure 7. Spectral Analysis</span><span class="d"></span><span class="n">33</span></div>
-<div class="row l2"><span class="t">Figure 8. Annotate</span><span class="d"></span><span class="n">35</span></div>
-<div class="row l2"><span class="t">Figure 9. Plotting: Multiplot</span><span class="d"></span><span class="n">37</span></div>
-<div class="row l2"><span class="t">Figure 10. Summarize: Summary sub-tab</span><span class="d"></span><span class="n">43</span></div>
-<div class="row l2"><span class="t">Figure 11. Custom Workflow tab</span><span class="d"></span><span class="n">47</span></div>
-<div class="row l2"><span class="t">Figure 12. Clustering tab</span><span class="d"></span><span class="n">49</span></div>
-<div class="row l2"><span class="t">Figure 13. STR after computing</span><span class="d"></span><span class="n">52</span></div>
+<div class="row l2"><span class="t">Figure 1. The main window</span><span class="d"></span><span class="n">12</span></div>
+<div class="row l2"><span class="t">Figure 2. Recording metadata window</span><span class="d"></span><span class="n">15</span></div>
+<div class="row l2"><span class="t">Figure 3. Preprocessing: Edit audio</span><span class="d"></span><span class="n">21</span></div>
+<div class="row l2"><span class="t">Figure 4. Temporal Analysis after peak detection</span><span class="d"></span><span class="n">26</span></div>
+<div class="row l2"><span class="t">Figure 5. The editing strip</span><span class="d"></span><span class="n">29</span></div>
+<div class="row l2"><span class="t">Figure 6. Results tables and the Selections box</span><span class="d"></span><span class="n">30</span></div>
+<div class="row l2"><span class="t">Figure 7. Spectral Analysis</span><span class="d"></span><span class="n">34</span></div>
+<div class="row l2"><span class="t">Figure 8. Annotate</span><span class="d"></span><span class="n">36</span></div>
+<div class="row l2"><span class="t">Figure 9. Plotting: Multiplot</span><span class="d"></span><span class="n">38</span></div>
+<div class="row l2"><span class="t">Figure 10. Summarize: Summary sub-tab</span><span class="d"></span><span class="n">44</span></div>
+<div class="row l2"><span class="t">Figure 11. Custom Workflow tab</span><span class="d"></span><span class="n">48</span></div>
+<div class="row l2"><span class="t">Figure 12. Clustering tab</span><span class="d"></span><span class="n">50</span></div>
+<div class="row l2"><span class="t">Figure 13. STR after computing</span><span class="d"></span><span class="n">53</span></div>
 </div><h1 id="c1">1. Introduction</h1>
 
 <p>Rthoptera Desk is a cross-platform desktop application for analysing insect sounds (crickets, katydids, grasshoppers, cicadas and others). It is the graphical counterpart of the Rthoptera R package (Rivas et al. 2025): the temporal and spectral measurements and the acoustic metrics it reports are those defined in that paper. No R installation is needed. Everything runs locally on your computer and no audio leaves it. The only features that use the internet are the map, place-name and elevation lookups in Recording metadata. The Clustering module also runs its neural network locally, from a model file you supply.</p>
@@ -171,7 +172,7 @@ figcaption b{color:var(--teal)}
 </ul>
 
 <h2 id="s1-1">1.1 About this manual</h2>
-<p>This manual describes Rthoptera Desk version 0.9.11. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.13 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
+<p>This manual describes Rthoptera Desk version 0.9.12. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.14 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
 
 <h2 id="s1-2">1.2 Conventions used in this manual</h2>
 <table class="plain">
@@ -182,7 +183,13 @@ figcaption b{color:var(--teal)}
 <tr><td>Tooltips</td><td>Hovering the pointer over almost any control explains it. The information icon (ⓘ) next to some headings gives longer hints. Tooltips are the most detailed reference for individual parameters; this manual explains how the pieces fit together.</td></tr>
 </table>
 
-<h2 id="s1-3">1.3 What changed in 0.9.11</h2>
+<h2 id="s1-3">1.3 What changed in 0.9.12</h2>
+<ul>
+<li><b>No more empty observations in Summary Analysis</b> (section 11.2). An observation with no value for any ticked variable used to be filled with the mean of every variable, which put it exactly at the centre of the PCA and pulled it into every result. It is now left out of the PCA, the variable ranking, Drop near-duplicates, PERMANOVA, clustering, the leave-one-out test and the species profiles, and the status line names it with its species. Results of earlier versions that had such observations differ.</li>
+<li><b>Warning for a recording with more than one Specimen ID.</b> With observations by specimen, a recording whose sheets carry different Specimen IDs (for example <code>CHOTAT_01</code> in Pulses and <code>CHATAT_N1</code> in Motifs) is split into several observations, some of them without the ticked variables. Summary Analysis now lists each such recording and its IDs, so they can be corrected on the file cards (section 11.1) or in the tables.</li>
+</ul>
+
+<h2 id="s1-4">1.4 What changed in 0.9.11</h2>
 <ul>
 <li><b>Spectral Analysis measures the way Temporal Analysis does</b> (section 8.3): the analysis window is exactly 1/resolution long, zero-padded 4×, instead of the next power-of-two FFT. The same span at the same resolution now gives the same numbers in both modules. Spectral results differ from those of earlier versions.</li>
 <li><b>Measure res. follows Temporal Analysis</b> (section 8.3): with <b>Follow Temporal Analysis</b> ticked (the default), pulse and motif selections sent from Temporal Analysis are measured at their own level’s resolution, and other selections at the resolution of the level chosen under <b>Apply as</b>. Untick it to type a value that measures every selection. The new column <code>spec_level</code> says which setting measured each row.</li>
@@ -191,12 +198,12 @@ figcaption b{color:var(--teal)}
 <li><b>Temporal Analysis layout</b> (section 7.2): the tab scrolls as one page, so Detection parameters no longer shrinks when the results appear. Detection parameters, Envelope plot, Results and Selections each have a <b>Show</b> / <b>Hide</b> bar; folded, a line under the bar lists what the section holds. Each section remembers whether it was open. The results table can be made taller by dragging its lower edge.</li>
 </ul>
 
-<h2 id="s1-4">1.4 What changed in 0.9.10</h2>
+<h2 id="s1-5">1.5 What changed in 0.9.10</h2>
 <ul>
 <li><b>Selection and Gain under the waveform</b> (section 6.2): in Preprocessing, the Selection tools and the Gain fader now sit in one row between the waveform and the spectrogram, next to what they act on, instead of in the Edit audio pane below. The hint for the current selection tool is shown as the tooltip of the tool buttons.</li>
 </ul>
 
-<h2 id="s1-5">1.5 What changed in 0.9.9</h2>
+<h2 id="s1-6">1.6 What changed in 0.9.9</h2>
 <ul>
 <li><b>Spectral selection in Preprocessing</b> (section 6.2): besides <b>Time</b>, the Selection box has <b>Rect</b>, <b>Lasso</b> (optionally anchored to 0 kHz, so the stroke is only the top edge), <b>Brush</b> and <b>Curve</b> (points that join into a smooth closed shape). <code>Shift</code> adds shapes; the <b>Hand</b> tool chooses, moves and deletes single shapes.</li>
 <li><b>Gain fader</b> (−60 to +12 dB) for the spectral selection, the time selection or the whole recording, and <b>Vanish</b> on a spectral selection: only that region of time × frequency becomes matched background noise.</li>
@@ -206,7 +213,7 @@ figcaption b{color:var(--teal)}
 <li><b>Plotting</b> (section 10): the single-recording tabs follow the active recording in Loaded Audio and Osc. Stack adds the checked ones, with no file list of their own. Multi-Mean Spectra can reorder its brushed selections and has a colour picker for every label (a recommended colour-blind-safe palette, R/G/B, hex, pick from screen, copy).</li>
 </ul>
 
-<h2 id="s1-6">1.6 What changed in 0.9.8</h2>
+<h2 id="s1-7">1.7 What changed in 0.9.8</h2>
 <ul>
 <li><b>More metadata columns from Rthoptera Field and File Explorer</b>, after the existing ones, in every exported table (section 5.2):
 <ul>
@@ -218,7 +225,7 @@ figcaption b{color:var(--teal)}
 <li><b>Sample rate of Broadcast WAV files.</b> The sample rate was read from a fixed place at the start of the file; Broadcast WAVs (Sound Devices, ZOOM) put another block there first, so a wrong rate could be read. The file's blocks are now walked to its real format.</li>
 </ul>
 
-<h2 id="s1-7">1.7 What changed in 0.9.7</h2>
+<h2 id="s1-8">1.8 What changed in 0.9.7</h2>
 <ul>
 <li><b>Works with Rthoptera Field and Rthoptera File Explorer.</b> Every exported table has twelve new metadata columns, taken from Rthoptera Field records: country code, start of the recording in UTC, UTC offset, humidity, cloud cover, weather, where the temperature and the elevation came from, GPS accuracy, the external recorder’s file name, the name of the Field record and the field notes. They come after the other metadata columns, so existing columns keep their places (section 5.2).</li>
 <li><b>From Rthoptera Field</b>, a new section of the Recording metadata window, shows these values for the active recording; they can be edited, and Save to file / Load from file keep them (section 5.2).</li>
@@ -226,7 +233,7 @@ figcaption b{color:var(--teal)}
 <li><b>Import Field records</b> pairs a record that names its audio file (the external recorder’s file saved by Field, or the WAV exported by File Explorer) with the loaded recording of that name, whatever the clocks say, and applies all of the record’s metadata (section 5.4).</li>
 </ul>
 
-<h2 id="s1-8">1.8 What changed in 0.9.6</h2>
+<h2 id="s1-9">1.9 What changed in 0.9.6</h2>
 <ul>
 <li><b>Multi-Mean Spectra: label classes from selection tables.</b> A new mode builds one mean spectrum for each label, pooled from one or more selection tables (Raven, CSV/TSV or Excel), from the same or from different recordings, including recordings with different sampling rates. Tables can be switched on or off, and a table that groups the selections of another (motifs, echemes) is pointed out (section 10.6).</li>
 <li><b>Selection viewer</b> for labelling: the waveform or envelope of the recording with every selection on a label track, time zoom, playback, and keys to step through the selections and label them with <code>1</code>–<code>9</code> (section 10.6).</li>
@@ -237,7 +244,7 @@ figcaption b{color:var(--teal)}
 <li>Manual: sections 10.5 (Habitus) and 10.6 (Multi-Mean Spectra) described each other’s tab; they are now correct.</li>
 </ul>
 
-<h2 id="s1-9">1.9 What changed in 0.9.5</h2>
+<h2 id="s1-10">1.10 What changed in 0.9.5</h2>
 <ul>
 <li><b>Voice Notes Protocol.</b> The new <b>Read as metadata…</b> button of the Voice notes pane reads the transcribed notes as recording metadata: date, time, coordinates, elevation, temperature, country, locality, equipment, specimen and species, spoken as a label followed by its value. You review what was heard before anything is saved (section 6.6).</li>
 <li><b>Place and elevation from coordinates.</b> When coordinates are read, the country, the locality and the elevation that were not spoken are looked up from them. <b>Check on map…</b> shows the point on a map; moving it updates the coordinates, the elevation and the place (section 6.6).</li>
@@ -245,13 +252,13 @@ figcaption b{color:var(--teal)}
 <li>The buttons at the bottom of the Recording metadata window wrap onto a second line instead of leaving the window.</li>
 </ul>
 
-<h2 id="s1-10">1.10 What changed in 0.9.4</h2>
+<h2 id="s1-11">1.11 What changed in 0.9.4</h2>
 <ul>
 <li>New <b>Voice notes</b> pane in Preprocessing: it finds the stretches where someone speaks, can transcribe them with Whisper (model downloaded once), and can vanish or delete them (section 6.5).</li>
 <li>Pressing Space while typing in a multi-line text box no longer starts playback.</li>
 </ul>
 
-<h2 id="s1-11">1.11 What changed in 0.9.3</h2>
+<h2 id="s1-12">1.12 What changed in 0.9.3</h2>
 <ul>
 <li>New <b>FFT filter</b> in Edit audio: a graphical equaliser on the power spectrum of the file or the selection, with frequency zoom, presets (in the program and as files) and <b>microphone correction</b> from an imported response curve (section 6.2).</li>
 <li>The <b>Bandpass filter</b> has a selectable <b>Slope</b> (12 to 96 dB per octave) and its cut-offs are now in kHz.</li>
@@ -260,7 +267,7 @@ figcaption b{color:var(--teal)}
 <li>Temporal Analysis: the Amplitude Detector pane moved under Peak Detection and its <b>Clear detections</b> button was removed (use <b>Clear pulses</b>).</li>
 </ul>
 
-<h2 id="s1-12">1.12 What changed in 0.9.2 and 0.9.1</h2>
+<h2 id="s1-13">1.13 What changed in 0.9.2 and 0.9.1</h2>
 <ul>
 <li>0.9.2: a <b>vertical navigation bar</b> on the right of the waveform and spectrogram when zoomed in vertically; the waveform can be panned up and down; <b>Floor win. (ms)</b> redraws the local floor curve as you type.</li>
 <li><b>Drag and drop</b> of audio files onto the window (section 5.1).</li>
@@ -270,7 +277,7 @@ figcaption b{color:var(--teal)}
 <li>Summary Analysis: <b>PERMANOVA</b>, <b>clustering</b> (k-means, DBSCAN, hierarchical), choosable <b>point labels</b>, a temperature adjustment limited to timing variables and the peak frequency, and the number of specimens and rows behind each mean (section 11.2).</li>
 </ul>
 
-<h2 id="s1-13">1.13 What changed in 0.9.0</h2>
+<h2 id="s1-14">1.14 What changed in 0.9.0</h2>
 <ul>
 <li>Three new modules: <b>Custom Workflow</b> (section 12), <b>Clustering</b> with Google Perch (section 13) and <b>STR</b> (section 14), including the STR fingerprint and the Representative STR.</li>
 <li>Preprocessing rewritten (section 6): Vanish, Delete, Fix DC Offset, Normalize, Noise padding and Fade in <b>Edit audio</b>. Every tool has its own <b>Apply to selected files</b> button, which replaces the Batch Edit pane.</li>
@@ -953,6 +960,7 @@ figcaption b{color:var(--teal)}
 <li><b>Drop near-duplicates</b> (correlated above a threshold) keeps, of each group of correlated variables, the one that separates species best. <b>Suggested set</b>, <b>All</b> and <b>None</b> are shortcuts. <b>All spectral</b> / <b>all temporal</b> tick or untick every spectral (frequencies, bandwidths, Q, <code>spec_*</code>) or temporal variable at once, across all tables.</li>
 <li><b>Species shown</b> (All / First 6 / None), and <b>Names and labels</b> to rename recordings or species.</li>
 <li><b>Adjust for temperature</b> to a reference °C, within species, optionally only for variables with a significant slope (p &lt; 0.05). Only the variables known to depend on temperature in orthopterans are adjusted: pulse, motif and echeme duration, gap, period and rate, duty cycle and peak frequency. Counts, levels, entropy and complexity indices are left alone. The variable ranking has a Temp. R² column.</li>
+<li><b>Observations without values.</b> An observation with no value for any ticked variable is left out of the analyses and named in the status line. With observations by specimen this usually means a recording whose sheets carry different Specimen IDs; Summary Analysis warns about each one.</li>
 <li><b>Point labels show</b> chooses what the labels on the PCA points say: name, species, specimen, country, locality, date, temperature, or any combination.</li>
 <li><b>Reload from merged data</b>, <b>Reset analysis</b>, <b>Save settings / Load settings…</b> (<code>.json</code>).</li>
 </ul>
@@ -1194,7 +1202,7 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Interface too small or too large</td><td>Preferences → Text Size.</td></tr>
 </table>
 
-<h2 id="s17-3">17.3 Known limits (version 0.9.11)</h2>
+<h2 id="s17-3">17.3 Known limits (version 0.9.12)</h2>
 <ul>
 <li>Pulses-only metrics (no peaks) omit temporal excursion and the per-peak columns.</li>
 <li>Boundary edits made by hand cannot be reset in one step; use Undo.</li>
