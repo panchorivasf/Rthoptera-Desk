@@ -506,7 +506,11 @@
 <tr><td><code>peak_dbfs</code></td><td>Pulses</td><td>The absolute peak in dB re full scale (0 = the loudest value the file can hold). A check for clipping only: it depends on gain and distance, so Summarize and Summary Analysis ignore it.</td></tr>
 <tr><td><code>level_sd_db</code></td><td>Motifs</td><td>How unevenly loud the motif’s pulses are: the standard deviation of their <code>rms_db_rel</code>. Empty for a motif of one pulse.</td></tr>
 <tr><td><code>level_range_db</code></td><td>Motifs</td><td>Loudest minus quietest pulse of the motif, in dB.</td></tr>
+<tr><td><code>crest_sd_db</code></td><td>Motifs</td><td>How much the pulses’ <code>crest_db</code> varies within the motif: the standard deviation, in dB. Empty below 4 pulses.</td></tr>
+<tr><td><code>crest_range_db</code></td><td>Motifs</td><td>Highest minus lowest <code>crest_db</code> of the motif’s pulses, in dB. Empty below 4 pulses.</td></tr>
+<tr><td><code>crest_trend_db</code></td><td>Motifs</td><td>The fitted change in <code>crest_db</code> from the first pulse of the motif to the last (least squares against pulse position), in dB. Positive = the pulses become more impulsive through the motif. Comparable between motifs of different lengths. Empty below 4 pulses.</td></tr>
 </table>
+<p><b>Reading the crest columns.</b> Crest factor depends on how the recording was made and processed: band-pass or high-pass filtering, lossy formats such as MP3, analog tape and clipping all change it. Compare absolute <code>crest_db</code> values only between recordings made and processed alike. The within-motif columns (<code>crest_sd_db</code>, <code>crest_range_db</code>, <code>crest_trend_db</code>) are less affected, because every pulse of a recording went through the same chain. Quiet pulses contain relatively more background noise, which lowers their crest, so in a motif that grows louder the crest columns partly follow the level: check them against <code>level_range_db</code> before reading them as a change in pulse shape.</p>
 
 <p><b>Why this is more robust than</b> <code>mean_amp</code> <b>and</b> <code>max_amp</code>:</p>
 <ul>

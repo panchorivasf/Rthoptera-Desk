@@ -16623,6 +16623,17 @@
       // and to every Motifs row, from the rms_db_rel of its pulses:
       //   level_sd_db     their spread (sample SD; null below 2 pulses)
       //   level_range_db  loudest minus quietest pulse
+      // and from the crest_db of its pulses (null below CREST_MIN_PULSES,
+      // since a spread of 2-3 values says little):
+      //   crest_sd_db     their spread (sample SD, in dB: crest is already a
+      //                   log ratio, so an SD in dB, not a CV)
+      //   crest_range_db  highest minus lowest crest
+      //   crest_trend_db  least-squares change from the first pulse to the
+      //                   last (crest against pulse position scaled 0..1), so
+      //                   echemes of different lengths compare: > 0 = pulses
+      //                   become more impulsive through the echeme
+      // Quiet pulses carry relatively more background noise, which lowers
+      // their crest: in a crescendo the crest columns partly echo the level.
       // Why a median reference: max_amp / mean_amp divide by the envelope's
       // single loudest point, so one click, a louder neighbour or the animal
       // moving closer lowers every pulse of the recording. The median of the
@@ -16631,6 +16642,7 @@
       // value because it uses every sample of the pulse, not the one a click
       // or a clipped sample would set. Unlike the envelope values it does not
       // depend on the Smoothing setting.
+      const CREST_MIN_PULSES = 4; // pulses needed for the crest_* motif columns
       function pkAddLevelCols() {
         if (!rawSamples || !pkPulseData.length) return;
         const n = rawSamples.length;
@@ -16690,9 +16702,36 @@
             const mu = v.reduce((a, b) => a + b, 0) / v.length;
             s = round4(Math.sqrt(v.reduce((a, b) => a + (b - mu) * (b - mu), 0) / (v.length - 1)));
           }
+          // crest, in time order
+          const c = pkPulseData
+            .filter((t) => t.motif_id === m.motif_id && t.crest_db != null)
+            .sort((a, b) => a.pulse_start - b.pulse_start)
+            .map((t) => t.crest_db);
+          let cSd = null,
+            cRange = null,
+            cTrend = null;
+          if (c.length >= CREST_MIN_PULSES) {
+            const n = c.length;
+            const mu = c.reduce((a, b) => a + b, 0) / n;
+            cSd = round4(Math.sqrt(c.reduce((a, b) => a + (b - mu) * (b - mu), 0) / (n - 1)));
+            cRange = round4(Math.max(...c) - Math.min(...c));
+            // slope of crest on position x = i/(n-1): the fitted first-to-last change
+            const xm = 0.5;
+            let sxy = 0,
+              sxx = 0;
+            c.forEach((y, i) => {
+              const x = i / (n - 1) - xm;
+              sxy += x * (y - mu);
+              sxx += x * x;
+            });
+            cTrend = sxx > 0 ? round4(sxy / sxx) : null;
+          }
           insertAfter(m, ["dyn_exc_mean"], {
             level_sd_db: s,
             level_range_db: v.length > 1 ? round4(Math.max(...v) - Math.min(...v)) : null,
+            crest_sd_db: cSd,
+            crest_range_db: cRange,
+            crest_trend_db: cTrend,
           });
         });
       }
