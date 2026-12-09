@@ -213,6 +213,10 @@
 
     const bySample = new Map(); // key -> { acc: Map(featId -> [sum,count]), sp: Map, n }
     const featMeta = new Map();
+    // recording -> the specimen IDs its rows carry: more than one (often a
+    // typo between the Pulses and Motifs sheets) splits it into several
+    // specimen observations, some of them without the chosen variables.
+    const fileSpecs = new Map();
     const touch = (key) => {
       let s = bySample.get(key);
       if (!s) {
@@ -241,6 +245,11 @@
         if (sp) s.sp.set(sp, (s.sp.get(sp) || 0) + 1);
         const sid = String(r.specimen_id || "").trim();
         if (sid) s.spec.set(sid, (s.spec.get(sid) || 0) + 1);
+        const file = String(r.source_file || r.source_workbook || "").trim();
+        if (file && cat !== "strRep") {
+          if (!fileSpecs.has(file)) fileSpecs.set(file, new Set());
+          fileSpecs.get(file).add(sid || "(none)");
+        }
         // descriptive fields for the point labels: the first one filled in
         [["country", "country"], ["locality", "locality"], ["date", "rec_date"]].forEach(([k, col]) => {
           if (!s.meta[k] && r[col] != null && String(r[col]).trim() !== "") s.meta[k] = String(r[col]).trim();
@@ -302,6 +311,13 @@
       return { key: s.key, raw: species, species, specimen, specimens: [...s.spec.keys()], meta: s.meta, n: s.n, vals, cnt, temp: s.tn ? s.tsum / s.tn : null };
     });
     applyLabels();
+    const split = [...fileSpecs].filter(([, ids]) => ids.size > 1);
+    sa.idWarn =
+      unit === "specimen" && split.length
+        ? "Warning: " + split.length + " recording(s) carry more than one specimen ID, so each is split into several observations: " +
+          split.map(([f, ids]) => f + " → " + [...ids].join(" / ")).join("; ") +
+          ". Fix specimen_id in the tables, or group by recording."
+        : "";
     // Keep a variable if any observation has a value for it. PCA and the
     // other multi-observation steps drop the ones with fewer than 3 values
     // themselves; comparing two recordings needs no more than one each.
@@ -342,7 +358,9 @@
         sa.species.length +
         " species, " +
         sa.features.length +
-        " usable variable(s). Choose the variables and press Run analysis.",
+        " usable variable(s). Choose the variables and press Run analysis." +
+        (sa.idWarn ? " " + sa.idWarn : ""),
+      !!sa.idWarn,
     );
   }
 
@@ -782,7 +800,7 @@
       const m = mean(ok),
         sd = sdev(ok);
       if (!(sd > 1e-12)) return; // a constant carries no information
-      cols.push({ f, raw: vals.map((v) => (v == null ? m : v)), m, sd });
+      cols.push({ f, raw: vals.map((v) => (v == null ? m : v)), has: vals.map((v) => v != null), m, sd });
     });
     const dropped = feats.length - cols.length;
     if (cols.length < 2) {
@@ -790,21 +808,34 @@
       return;
     }
     const p = cols.length;
-    const Z = Array.from({ length: n }, (_, i) => cols.map((c) => (c.raw[i] - c.m) / c.sd));
+    // An observation with no value for any of these variables would be all
+    // imputed means, i.e. a fake point at the exact origin: leave it out.
+    const keep = sa.samples.map((_, i) => cols.some((c) => c.has[i]));
+    const kept = [];
+    keep.forEach((k, i) => k && kept.push(i));
+    const empty = sa.samples.filter((_, i) => !keep[i]);
+    if (kept.length < 3) {
+      say("Fewer than 3 observations have values for the selected variables.", true);
+      return;
+    }
+    const nk = kept.length;
+    const Z = kept.map((i) => cols.map((c) => (c.raw[i] - c.m) / c.sd));
     // correlation matrix
     const C = Array.from({ length: p }, () => new Array(p).fill(0));
     for (let i = 0; i < p; i++)
       for (let j = i; j < p; j++) {
         let s = 0;
-        for (let k = 0; k < n; k++) s += Z[k][i] * Z[k][j];
-        C[i][j] = C[j][i] = s / (n - 1);
+        for (let k = 0; k < nk; k++) s += Z[k][i] * Z[k][j];
+        C[i][j] = C[j][i] = s / (nk - 1);
       }
     const eig = jacobiEigen(C, p);
     const kPC = Math.min(3, p);
     const total = eig.values.reduce((s, v) => s + Math.max(0, v), 0) || 1;
-    const scores = Z.map((row) =>
-      Array.from({ length: kPC }, (_, c) => row.reduce((s, z, j) => s + z * eig.vectors[j][c], 0)),
-    );
+    // one entry per observation; null for the ones left out
+    const scores = new Array(n).fill(null);
+    Z.forEach((row, r) => {
+      scores[kept[r]] = Array.from({ length: kPC }, (_, c) => row.reduce((s, z, j) => s + z * eig.vectors[j][c], 0));
+    });
     const loadings = cols.map((_, j) =>
       Array.from({ length: kPC }, (_, c) => eig.vectors[j][c] * Math.sqrt(Math.max(0, eig.values[c]))),
     );
@@ -815,14 +846,20 @@
       ratio: eig.values.slice(0, kPC).map((v) => Math.max(0, v) / total),
       kPC,
     };
-    sa.rel = relevance(cols);
+    sa.rel = relevance(cols, keep);
     fillAxisSelects(kPC);
     drawAll();
     say(
-      "PCA on " + n + " observations × " + p + " variables" +
+      "PCA on " + nk + " observations × " + p + " variables" +
         (dropped ? " (" + dropped + " constant/short variable(s) skipped)" : "") +
         ". PC1–" + kPC + " explain " +
-        (sa.pca.ratio.reduce((s, v) => s + v, 0) * 100).toFixed(0) + "% of the variance.",
+        (sa.pca.ratio.reduce((s, v) => s + v, 0) * 100).toFixed(0) + "% of the variance." +
+        (empty.length
+          ? " Left out " + empty.length + " observation(s) with no value for any selected variable: " +
+            empty.map((s) => s.label + " (" + s.species + ")").join("; ") + "."
+          : "") +
+        (sa.idWarn ? " " + sa.idWarn : ""),
+      empty.length > 0,
     );
   }
   // saRun re-reads the species selection after a rescan only if needed.
@@ -849,18 +886,20 @@
   // ── Which variables separate the species? (one-way ANOVA) ──────────
   // eta-squared = between-species sum of squares / total, the share of a
   // variable's variance that species explains; F is the usual ratio.
-  function relevance(cols) {
+  function relevance(cols, keep) {
     const groups = new Map();
+    let N = 0;
     sa.samples.forEach((s, i) => {
+      if (keep && !keep[i]) return;
       if (!groups.has(s.species)) groups.set(s.species, []);
       groups.get(s.species).push(i);
+      N++;
     });
     const k = groups.size;
-    const N = sa.samples.length;
     return cols
       .map((c) => {
         const x = c.raw;
-        const gm = mean(x);
+        const gm = mean([...groups.values()].flat().map((i) => x[i]));
         let ssb = 0,
           ssw = 0;
         groups.forEach((idx) => {
@@ -885,7 +924,10 @@
     drawRelevance();
   }
   const speciesIdx = (name) => sa.species.indexOf(name);
-  const shown = () => sa.samples.map((s, i) => ({ s, i })).filter((o) => sa.selSp.has(o.s.species));
+  const shown = () =>
+    sa.samples
+      .map((s, i) => ({ s, i }))
+      .filter((o) => sa.selSp.has(o.s.species) && (!sa.pca || sa.pca.scores[o.i]));
 
   function covEllipsePts(pts, nStd, steps) {
     // pts: array of [x, y]
@@ -2109,11 +2151,12 @@
     if (!sa.pca) return;
     const P = sa.pca;
     const head = ["observation", "source_key", "species", "n_rows", "temp_c"]
-      .concat(P.scores[0].map((_, i) => "PC" + (i + 1)))
+      .concat(Array.from({ length: P.kPC }, (_, i) => "PC" + (i + 1)))
       .concat(P.cols.map((c) => c.f.label));
     const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
     let csv = head.map(q).join(",") + "\n";
     sa.samples.forEach((s, i) => {
+      if (!P.scores[i]) return; // left out of the PCA: no value for any variable
       csv += [q(s.label), q(s.key), q(s.species), s.n, s.temp == null ? "" : s.temp.toFixed(2)]
         .concat(P.scores[i].map((v) => v.toFixed(5)))
         .concat(P.cols.map((c) => c.raw[i].toFixed(6)))
