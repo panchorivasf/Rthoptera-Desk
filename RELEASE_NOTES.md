@@ -1,3 +1,21 @@
+# Rthoptera Desk 0.9.13
+
+## Crest factor within each echeme
+
+- Three new columns on the **Motifs** sheet of Temporal Analysis, from the `crest_db` of the
+  motif's pulses:
+  - `crest_sd_db`: their standard deviation, in dB;
+  - `crest_range_db`: highest minus lowest crest;
+  - `crest_trend_db`: the fitted change from the first pulse to the last (least squares against
+    pulse position scaled 0–1, so motifs of different lengths compare). Positive = the pulses
+    become more impulsive through the motif.
+- Empty for motifs of fewer than 4 pulses. Recompute and export again to add them to existing
+  recordings. Summary Analysis offers them as Motifs variables; they are not temperature-adjusted
+  and not in the suggested set.
+- Crest factor depends on filtering, MP3, analog tape and clipping, so compare absolute
+  `crest_db` values only between recordings made and processed alike. The within-motif columns
+  are less affected. The manual (section 7) explains this.
+
 # Rthoptera Desk 0.9.12
 
 ## Summary Analysis: no more empty observations

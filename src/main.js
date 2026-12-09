@@ -810,7 +810,7 @@
       // This literal is what a plain browser (no Tauri) shows instead, and is
       // the one place in src/ that has to be bumped alongside the three build
       // files.
-      const APP_VERSION_FALLBACK = "0.9.12";
+      const APP_VERSION_FALLBACK = "0.9.13";
 
       async function showAppVersion() {
         const el = $("appVersion");
