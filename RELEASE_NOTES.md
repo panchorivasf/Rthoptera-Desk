@@ -1,3 +1,62 @@
+# Rthoptera Desk 0.9.14
+
+## Fixed: selection tables matched to the wrong recording
+
+- In Multi-Mean Spectra (label classes from selection tables), a recording name containing a dot,
+  such as `Ch. intermedius Khabarovsky Krai…`, was cut at the dot when tables were matched to
+  recordings. A loose fallback could then put the table's selections on another recording whose
+  name started the same way, so their spectra were measured on the wrong audio. **Class spectra
+  made in 0.9.13 from several tables should be checked.**
+- Names now match when identical apart from the extension, capitals, spaces and punctuation; a
+  partial match is used only when exactly one loaded recording fits. The table card names the
+  recordings each table was matched to, warns about names that match none, and its drop-down can
+  put a table on any recording.
+
+## Multi-Mean Spectra: power spectral densities
+
+- Each spectrum is now a Welch power spectral density (Hann windows overlapping by half, power per
+  Hz) instead of averaged magnitudes without overlap (seewave's `meanspec`). Recordings with
+  different sampling rates can be averaged and compared. Figures and CSV files differ from those
+  of earlier versions.
+- New settings: **Average windows** (mean or median), **Normalise** (unit area or peak, over the
+  frequency range shown), **Average over** (recordings, a table column such as a specimen ID, or
+  selections), **Scale** (linear or dB).
+
+## Difference PSD
+
+- A − B, frequency by frequency, below the spectra: in dB or linear, with a 95% interval for each
+  frequency (Welch t) and colour only where the interval excludes zero. A floor keeps background
+  noise from producing huge differences.
+- **Paired**: when A and B come from the same recordings or specimens (e.g. two sections of a
+  rivalry song), the difference is taken within each one and averaged, with a one-sample t
+  interval.
+- The interval is per frequency and not corrected for the number of frequencies: read broad bands,
+  not isolated spikes.
+
+## Label assistant
+
+- Labels the remaining selections from a few labelled by hand, using timing and envelope only
+  (never the spectrum, so spectral comparisons stay fair). Reports its leave-one-out accuracy,
+  leaves uncertain selections for you (key `U` steps to them), labels nothing below 80% accuracy,
+  and records the label source and confidence in the labelled table.
+
+## Also in Multi-Mean Spectra
+
+- **Order and groups**: move whole labels in the plotting order; pool labels into groups
+  (S1A, S2A → A), with a suggestion from the label names.
+- **Brushed stretches**: label buttons over the oscillogram; **Save as annotations** writes a Raven
+  selection table in one step, with optional **Label layers** (e.g. Specimen and Type columns);
+  optional legend on the waveform.
+- **Export**: one Download button with ticks for figures, formats (PNG, SVG, CSV) and
+  **Single figure** (the figures stacked in one file).
+- The selection viewer shows which recording of how many it displays, with buttons to step
+  through them.
+
+## Summary Analysis
+
+- The variable ranking adds ω² (η² corrected for small samples), the ANOVA F, its p value and the
+  Holm-corrected p value, with a tooltip for each.
+
 # Rthoptera Desk 0.9.13
 
 ## Crest factor within each echeme

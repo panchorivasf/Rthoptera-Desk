@@ -10,7 +10,7 @@
 </ul>
 
 <h2 id="s1-1">1.1 About this manual</h2>
-<p>This manual describes Rthoptera Desk version 0.9.13. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.15 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
+<p>This manual describes Rthoptera Desk version 0.9.14. Names of buttons and default values can change between versions: the notes of each release list what changed, and sections 1.3 to 1.16 summarise the recent versions. The screenshots were taken with a synthetic demonstration recording (a made-up song of seven echemes), so the numbers in them are illustrative only. Where the manual and the program differ, the program and its tooltips are the reference; to report a difference or a problem, see Appendix B.</p>
 
 <h2 id="s1-2">1.2 Conventions used in this manual</h2>
 <table class="plain">
@@ -21,19 +21,31 @@
 <tr><td>Tooltips</td><td>Hovering the pointer over almost any control explains it. The information icon (ⓘ) next to some headings gives longer hints. Tooltips are the most detailed reference for individual parameters; this manual explains how the pieces fit together.</td></tr>
 </table>
 
-<h2 id="s1-3">1.3 What changed in 0.9.13</h2>
+<h2 id="s1-3">1.3 What changed in 0.9.14</h2>
+<ul>
+<li><b>Multi-Mean Spectra uses power spectral densities</b> (section 10.6). Each spectrum is now a Welch PSD (Hann windows overlapping by half, power per Hz, mean or median of the windows) instead of averaged magnitudes without overlap (seewave’s <code>meanspec</code>), so recordings with different sampling rates can be averaged and compared. New settings: <b>Average windows</b> (mean or median), <b>Normalise</b> (to unit area or to a peak of 1, over the frequency range shown), <b>Average over</b> (recordings, a table column such as a specimen ID, or selections) and <b>Scale</b> (linear or dB). Figures and CSV files differ from those of earlier versions.</li>
+<li><b>Difference PSD</b> (section 10.6): A − B, frequency by frequency, in dB or linear, with a 95% interval for each frequency and colour only where it excludes zero. <b>Paired</b> compares A and B within each recording or specimen, so that differences between animals do not hide a consistent difference between sections of their songs.</li>
+<li><b>Label assistant</b> (section 10.6): after a few selections of each class are labelled by hand, it labels the rest from their timing and envelope (never their spectrum), reports its leave-one-out accuracy, leaves uncertain selections for you (<code>U</code> steps to them), labels nothing when its accuracy is below 80%, and marks its labels in the labelled table.</li>
+<li><b>Order and groups</b>: ▲ / ▼ move a whole label in the plotting order, and labels can be pooled into groups (S1A, S2A → A), with a suggestion from the label names. The Difference PSD then compares groups.</li>
+<li><b>Brushed stretches</b>: label buttons float over the oscillogram (brush a stretch, click its label); <b>Save as annotations</b> saves the stretches in one step as a Raven selection table, with optional <b>Label layers</b> as extra columns (e.g. Specimen and Type); an optional legend of the oscillogram’s labels.</li>
+<li><b>One Download button</b> in the Export panel, with ticks for the figures (spectra, difference), the formats (PNG, SVG, CSV) and <b>Single figure</b> to stack the figures in one file.</li>
+<li><b>Fixed: selection tables matched to the wrong recording.</b> A recording name with a dot in it (<code>Ch. intermedius …</code>) lost everything after the dot when tables were matched, and a loose fallback could then put the table on another recording whose name started the same way. Names are now compared in full (apart from the extension, capitals, spaces and punctuation), a partial match is used only when a single recording fits, and the table card names the recordings each table was matched to. Class spectra made in 0.9.13 from several tables should be checked.</li>
+<li><b>Summary Analysis</b> (section 11.2): the variable ranking adds ω² (η² corrected for small samples), the ANOVA F, its p value and the Holm-corrected p value, each explained in a tooltip.</li>
+</ul>
+
+<h2 id="s1-4">1.4 What changed in 0.9.13</h2>
 <ul>
 <li><b>Crest factor within each echeme</b> (section 7): three new columns on the Motifs sheet of Temporal Analysis, from the <code>crest_db</code> of the motif’s pulses. <code>crest_sd_db</code> is their standard deviation, <code>crest_range_db</code> the highest minus the lowest, and <code>crest_trend_db</code> the fitted change from the first pulse to the last (positive = the pulses become more impulsive through the motif). They are empty for motifs of fewer than 4 pulses. Recompute and export again to add them to existing recordings.</li>
 <li>The manual explains how filtering, MP3, analog tape, clipping and background noise affect crest factor, and why the within-motif columns are less affected than absolute values.</li>
 </ul>
 
-<h2 id="s1-4">1.4 What changed in 0.9.12</h2>
+<h2 id="s1-5">1.5 What changed in 0.9.12</h2>
 <ul>
 <li><b>No more empty observations in Summary Analysis</b> (section 11.2). An observation with no value for any ticked variable used to be filled with the mean of every variable, which put it exactly at the centre of the PCA and pulled it into every result. It is now left out of the PCA, the variable ranking, Drop near-duplicates, PERMANOVA, clustering, the leave-one-out test and the species profiles, and the status line names it with its species. Results of earlier versions that had such observations differ.</li>
 <li><b>Warning for a recording with more than one Specimen ID.</b> With observations by specimen, a recording whose sheets carry different Specimen IDs (for example <code>CHOTAT_01</code> in Pulses and <code>CHATAT_N1</code> in Motifs) is split into several observations, some of them without the ticked variables. Summary Analysis now lists each such recording and its IDs, so they can be corrected on the file cards (section 11.1) or in the tables.</li>
 </ul>
 
-<h2 id="s1-5">1.5 What changed in 0.9.11</h2>
+<h2 id="s1-6">1.6 What changed in 0.9.11</h2>
 <ul>
 <li><b>Spectral Analysis measures the way Temporal Analysis does</b> (section 8.3): the analysis window is exactly 1/resolution long, zero-padded 4×, instead of the next power-of-two FFT. The same span at the same resolution now gives the same numbers in both modules. Spectral results differ from those of earlier versions.</li>
 <li><b>Measure res. follows Temporal Analysis</b> (section 8.3): with <b>Follow Temporal Analysis</b> ticked (the default), pulse and motif selections sent from Temporal Analysis are measured at their own level’s resolution, and other selections at the resolution of the level chosen under <b>Apply as</b>. Untick it to type a value that measures every selection. The new column <code>spec_level</code> says which setting measured each row.</li>
@@ -42,12 +54,12 @@
 <li><b>Temporal Analysis layout</b> (section 7.2): the tab scrolls as one page, so Detection parameters no longer shrinks when the results appear. Detection parameters, Envelope plot, Results and Selections each have a <b>Show</b> / <b>Hide</b> bar; folded, a line under the bar lists what the section holds. Each section remembers whether it was open. The results table can be made taller by dragging its lower edge.</li>
 </ul>
 
-<h2 id="s1-6">1.6 What changed in 0.9.10</h2>
+<h2 id="s1-7">1.7 What changed in 0.9.10</h2>
 <ul>
 <li><b>Selection and Gain under the waveform</b> (section 6.2): in Preprocessing, the Selection tools and the Gain fader now sit in one row between the waveform and the spectrogram, next to what they act on, instead of in the Edit audio pane below. The hint for the current selection tool is shown as the tooltip of the tool buttons.</li>
 </ul>
 
-<h2 id="s1-7">1.7 What changed in 0.9.9</h2>
+<h2 id="s1-8">1.8 What changed in 0.9.9</h2>
 <ul>
 <li><b>Spectral selection in Preprocessing</b> (section 6.2): besides <b>Time</b>, the Selection box has <b>Rect</b>, <b>Lasso</b> (optionally anchored to 0 kHz, so the stroke is only the top edge), <b>Brush</b> and <b>Curve</b> (points that join into a smooth closed shape). <code>Shift</code> adds shapes; the <b>Hand</b> tool chooses, moves and deletes single shapes.</li>
 <li><b>Gain fader</b> (−60 to +12 dB) for the spectral selection, the time selection or the whole recording, and <b>Vanish</b> on a spectral selection: only that region of time × frequency becomes matched background noise.</li>
@@ -57,7 +69,7 @@
 <li><b>Plotting</b> (section 10): the single-recording tabs follow the active recording in Loaded Audio and Osc. Stack adds the checked ones, with no file list of their own. Multi-Mean Spectra can reorder its brushed selections and has a colour picker for every label (a recommended colour-blind-safe palette, R/G/B, hex, pick from screen, copy).</li>
 </ul>
 
-<h2 id="s1-8">1.8 What changed in 0.9.8</h2>
+<h2 id="s1-9">1.9 What changed in 0.9.8</h2>
 <ul>
 <li><b>More metadata columns from Rthoptera Field and File Explorer</b>, after the existing ones, in every exported table (section 5.2):
 <ul>
@@ -69,7 +81,7 @@
 <li><b>Sample rate of Broadcast WAV files.</b> The sample rate was read from a fixed place at the start of the file; Broadcast WAVs (Sound Devices, ZOOM) put another block there first, so a wrong rate could be read. The file's blocks are now walked to its real format.</li>
 </ul>
 
-<h2 id="s1-9">1.9 What changed in 0.9.7</h2>
+<h2 id="s1-10">1.10 What changed in 0.9.7</h2>
 <ul>
 <li><b>Works with Rthoptera Field and Rthoptera File Explorer.</b> Every exported table has twelve new metadata columns, taken from Rthoptera Field records: country code, start of the recording in UTC, UTC offset, humidity, cloud cover, weather, where the temperature and the elevation came from, GPS accuracy, the external recorder’s file name, the name of the Field record and the field notes. They come after the other metadata columns, so existing columns keep their places (section 5.2).</li>
 <li><b>From Rthoptera Field</b>, a new section of the Recording metadata window, shows these values for the active recording; they can be edited, and Save to file / Load from file keep them (section 5.2).</li>
@@ -77,7 +89,7 @@
 <li><b>Import Field records</b> pairs a record that names its audio file (the external recorder’s file saved by Field, or the WAV exported by File Explorer) with the loaded recording of that name, whatever the clocks say, and applies all of the record’s metadata (section 5.4).</li>
 </ul>
 
-<h2 id="s1-10">1.10 What changed in 0.9.6</h2>
+<h2 id="s1-11">1.11 What changed in 0.9.6</h2>
 <ul>
 <li><b>Multi-Mean Spectra: label classes from selection tables.</b> A new mode builds one mean spectrum for each label, pooled from one or more selection tables (Raven, CSV/TSV or Excel), from the same or from different recordings, including recordings with different sampling rates. Tables can be switched on or off, and a table that groups the selections of another (motifs, echemes) is pointed out (section 10.6).</li>
 <li><b>Selection viewer</b> for labelling: the waveform or envelope of the recording with every selection on a label track, time zoom, playback, and keys to step through the selections and label them with <code>1</code>–<code>9</code> (section 10.6).</li>
@@ -88,7 +100,7 @@
 <li>Manual: sections 10.5 (Habitus) and 10.6 (Multi-Mean Spectra) described each other’s tab; they are now correct.</li>
 </ul>
 
-<h2 id="s1-11">1.11 What changed in 0.9.5</h2>
+<h2 id="s1-12">1.12 What changed in 0.9.5</h2>
 <ul>
 <li><b>Voice Notes Protocol.</b> The new <b>Read as metadata…</b> button of the Voice notes pane reads the transcribed notes as recording metadata: date, time, coordinates, elevation, temperature, country, locality, equipment, specimen and species, spoken as a label followed by its value. You review what was heard before anything is saved (section 6.6).</li>
 <li><b>Place and elevation from coordinates.</b> When coordinates are read, the country, the locality and the elevation that were not spoken are looked up from them. <b>Check on map…</b> shows the point on a map; moving it updates the coordinates, the elevation and the place (section 6.6).</li>
@@ -96,13 +108,13 @@
 <li>The buttons at the bottom of the Recording metadata window wrap onto a second line instead of leaving the window.</li>
 </ul>
 
-<h2 id="s1-12">1.12 What changed in 0.9.4</h2>
+<h2 id="s1-13">1.13 What changed in 0.9.4</h2>
 <ul>
 <li>New <b>Voice notes</b> pane in Preprocessing: it finds the stretches where someone speaks, can transcribe them with Whisper (model downloaded once), and can vanish or delete them (section 6.5).</li>
 <li>Pressing Space while typing in a multi-line text box no longer starts playback.</li>
 </ul>
 
-<h2 id="s1-13">1.13 What changed in 0.9.3</h2>
+<h2 id="s1-14">1.14 What changed in 0.9.3</h2>
 <ul>
 <li>New <b>FFT filter</b> in Edit audio: a graphical equaliser on the power spectrum of the file or the selection, with frequency zoom, presets (in the program and as files) and <b>microphone correction</b> from an imported response curve (section 6.2).</li>
 <li>The <b>Bandpass filter</b> has a selectable <b>Slope</b> (12 to 96 dB per octave) and its cut-offs are now in kHz.</li>
@@ -111,7 +123,7 @@
 <li>Temporal Analysis: the Amplitude Detector pane moved under Peak Detection and its <b>Clear detections</b> button was removed (use <b>Clear pulses</b>).</li>
 </ul>
 
-<h2 id="s1-14">1.14 What changed in 0.9.2 and 0.9.1</h2>
+<h2 id="s1-15">1.15 What changed in 0.9.2 and 0.9.1</h2>
 <ul>
 <li>0.9.2: a <b>vertical navigation bar</b> on the right of the waveform and spectrogram when zoomed in vertically; the waveform can be panned up and down; <b>Floor win. (ms)</b> redraws the local floor curve as you type.</li>
 <li><b>Drag and drop</b> of audio files onto the window (section 5.1).</li>
@@ -121,7 +133,7 @@
 <li>Summary Analysis: <b>PERMANOVA</b>, <b>clustering</b> (k-means, DBSCAN, hierarchical), choosable <b>point labels</b>, a temperature adjustment limited to timing variables and the peak frequency, and the number of specimens and rows behind each mean (section 11.2).</li>
 </ul>
 
-<h2 id="s1-15">1.15 What changed in 0.9.0</h2>
+<h2 id="s1-16">1.16 What changed in 0.9.0</h2>
 <ul>
 <li>Three new modules: <b>Custom Workflow</b> (section 12), <b>Clustering</b> with Google Perch (section 13) and <b>STR</b> (section 14), including the STR fingerprint and the Representative STR.</li>
 <li>Preprocessing rewritten (section 6): Vanish, Delete, Fix DC Offset, Normalize, Noise padding and Fade in <b>Edit audio</b>. Every tool has its own <b>Apply to selected files</b> button, which replaces the Batch Edit pane.</li>
@@ -711,15 +723,25 @@
 <ol>
 <li>Activate the recording in Loaded Audio, then choose the window length and the opacity. If brushed stretches are already added, the tab asks before replacing them.</li>
 <li>Drag on the oscillogram to brush a stretch.</li>
-<li>Name it (closing, opening, male, female or custom) and press <b>Add selection</b>.</li>
+<li>Name it (closing, opening, male, female or custom) and press <b>Add selection</b> (or <code>Enter</code> in the custom name box).</li>
 </ol>
+<p><b>Label buttons.</b> Once a label has been used, it appears as a button floating over the oscillogram, next to the brushed stretch. Brush the next stretch and click its label to add it at once, without choosing or typing the name again. <b>+ New</b> goes to the custom name box. The buttons are dimmed until a stretch is brushed, and are never part of an exported figure.</p>
+<p><b>Save as annotations</b> (under the list of selections) saves the brushed stretches with their labels in one step, as a Raven selection table named <code>&lt;recording&gt;_annotations_raven.selections.txt</code>. It is the same format Annotate exports, with <code>Begin File</code> and <code>File Offset (s)</code> columns, and it covers the full frequency range. Open it in Raven or Annotate, or import the files of several recordings in <b>Label classes from selection tables</b> mode to pool their stretches (the labels are in the <i>Annotation</i> column).</p>
+<p><b>Label layers</b> (under <b>Save as annotations</b>) add columns to that file, so that a label such as <code>S1A</code> can also be saved as its parts: a <i>Specimen</i> column with <code>S1</code> and a <i>Type</i> column with <code>A</code>. Each layer has a name (the column name) and a value for each label, typed or filled in:</p>
+<ul>
+<li><b>Split labels</b> fills the layers <i>Specimen</i> and <i>Type</i> by splitting each label after its last digit (<code>S1A</code> → <code>S1</code> and <code>A</code>; <code>M3_closing</code> → <code>M3</code> and <code>closing</code>). It fills only empty values, and every value can be edited, so labels that do not follow the pattern can be set by hand.</li>
+<li><b>+ Layer</b> adds an empty layer (for example <i>Temperature</i> or <i>Context</i>); click its name to rename it and × to remove it. A label without a value gets an empty cell, and the panel warns about it.</li>
+<li>The values belong to the labels, not to the recording, so they are kept when the next recording is opened; only new labels need filling.</li>
+</ul>
+<p>In <b>Label classes from selection tables</b> mode, every layer is a column of the imported tables: choose <i>Type</i> as the <b>Label column</b> to get the classes A and B directly, and <b>Average over: Column: Specimen</b> with <b>Paired</b> to compare them within each animal.</p>
+<p><b>Legend on the waveform</b> (Spectrum panel) adds a legend of the labels coloured on the oscillogram, on a row above it, in the figure and its export.</p>
 <ul>
 <li><b>Zooming in time.</b> The wheel over the oscillogram zooms around the pointer; the <b>Time zoom</b> buttons <b>+</b>/<b>−</b> zoom around the centre, <b>⤢ Sel</b> zooms to the brushed stretch (or the last selection) and <b>Fit</b> (or a double-click) shows the whole wave. <code>Shift</code>+wheel, Alt-drag or middle-drag pans. Brushing works at any zoom, so short strokes can be picked precisely. The exported figure shows the oscillogram as zoomed; press <b>Fit</b> first to export the whole wave.</li>
-<li><b>One colour per label.</b> Selections with the same label share a colour, and their spectra are pooled: the label’s spectrum is the mean, frequency by frequency, of its selections’ spectra (each scaled by its peak amplitude, as for a single selection). The legend shows the number of selections when there is more than one, e.g. <i>opening (n=3)</i>. A label keeps its colour even when all its selections are removed.</li>
+<li><b>One colour per label.</b> Selections with the same label share a colour, and their spectra are pooled: the label’s spectrum is the mean, frequency by frequency, of its selections’ spectra (each scaled by the square of its peak amplitude, as for a single selection, so a loud stroke draws a taller area than a quiet one). The legend shows the number of selections when there is more than one, e.g. <i>opening (n=3)</i>. A label keeps its colour even when all its selections are removed.</li>
 <li><b>Renaming.</b> Click the label of a selection in the list to edit it; <code>Enter</code> keeps it and <code>Esc</code> cancels. The selection takes the colour of its new label and is pooled with it.</li>
-<li><b>Plotting order.</b> Use ▲ and ▼ in the list to reorder the selections. Labels are plotted in the order they first appear in the list: the first is drawn underneath and the last on top, and the legend and the CSV columns follow the same order. Moving a selection past another with the same label changes nothing, since the two are pooled.</li>
+<li><b>Plotting order.</b> Use ▲ and ▼ in the list to reorder the selections. Labels are plotted in the order they first appear in the list: the first is drawn underneath and the last on top, and the legend and the CSV columns follow the same order. Moving a selection past another with the same label changes nothing, since the two are pooled. To move a whole label at once, however many selections it has, use the arrows of the <b>Order and groups</b> panel (below).</li>
 </ul>
-<p>Export a PNG, an SVG or the spectra as CSV (one column per label, named with the number of selections, e.g. <code>opening_n3</code>), and set a file prefix.</p>
+<p>Download the figure and the spectra as described under <i>Downloading</i> below; the CSV has one column per label (or group), named with the number of selections, e.g. <code>opening_n3</code>.</p>
 <p><b>Plot title</b> (both modes) accepts light Markdown: <code>*italic*</code> or <code>_italic_</code>, <code>**bold**</code> and <code>***bold italic***</code>, so that a scientific name can be set in italics, e.g. <code>*Chorthippus tatrae*, male 3</code>. <code>\*</code> writes a literal asterisk; an asterisk without a partner, or an underscore inside a word (as in <code>Ind3_HAA</code>), stays as typed.</p>
 
 <h3>Label classes from selection tables</h3>
@@ -727,7 +749,7 @@
 <ol>
 <li>Load the recordings in Loaded Audio.</li>
 <li><b>Import tables…</b> reads one or several selection tables: Raven <code>.txt</code> tables, CSV/TSV files or Excel workbooks (<code>.xlsx</code>). They need begin and end time columns in seconds: <code>Begin Time (s)</code>/<code>End Time (s)</code>, <code>start</code>/<code>end</code>, <code>begin_s</code>/<code>end_s</code>, or a pair such as <code>motif_start</code>/<code>motif_end</code>. In a workbook, every sheet with such a pair becomes a table of its own, so the Pulse and Motif sheets of a Temporal Analysis export can be read directly. Raven’s duplicate rows for the Waveform and Spectrogram views are read once.</li>
-<li>Each row is tied to a recording. When the table has a <b>Begin File</b> column, each row goes to the recording of that name; <b>File Offset (s)</b>, when present, gives the time inside that file. Otherwise the table goes to the recording whose name matches the table’s file name: <code>rec.Table.1.selections.txt</code>, <code>rec_annotations.csv</code> and <code>rec_temporal.xlsx</code> all go to <code>rec.wav</code>. The table’s drop-down chooses another recording. Rows that match no loaded recording are marked ⚠ and left out.</li>
+<li>Each row is tied to a recording. When the table has a <b>Begin File</b> column, each row goes to the recording of that name; <b>File Offset (s)</b>, when present, gives the time inside that file. Otherwise the table goes to the recording whose name matches the table’s file name: <code>rec.Table.1.selections.txt</code>, <code>rec_annotations.csv</code> and <code>rec_temporal.xlsx</code> all go to <code>rec.wav</code>. A name matches when it is the same apart from the extension, capitals, spaces and punctuation (<code>Ch. intermedius Krai</code> = <code>Ch_intermedius_Krai.wav</code>), or when one name starts the other and only one loaded recording fits; when two could fit, nothing is guessed. The table card names the recordings its rows were matched to and warns about names that match none. Its drop-down chooses another recording; for a table with a Begin File column, choosing one there puts all its rows on that recording. Rows that match no loaded recording are marked ⚠ and left out.</li>
 <li><b>Decide which tables to use before labelling.</b> The box at the left of each table card switches the table on or off. A table that is off is left out of the spectra, the classes, the Selections list and the viewer; its rows keep their own settings for when it is switched back on. Two warnings help here:
 <ul>
 <li><b>⊃ Groups the selections of …</b>: each selection of this table encloses two or more selections of another table. It is a grouping level, such as motifs over syllables or echemes over pulses. Using both levels counts the same sound twice, so normally use one or the other.</li>
@@ -739,7 +761,7 @@
 </ol>
 
 <h4>The selection viewer</h4>
-<p>Above the spectra, the viewer shows the recording of the current selection as a <b>Waveform</b> or an <b>Envelope</b>, shaded in the class colour wherever an included selection lies. The drop-down at its top switches recording. Under the waveform, a <b>label track</b> shows every selection as a bar with its label. It has a block of rows for each table, in import order, separated by a thin line; within a table, selections that overlap in time get extra rows. Selections left out are grey and dashed, marked <i>(out)</i>, and picked ones are outlined in black. Hover over a bar to see its label, source table and times.</p>
+<p>Above the spectra, the viewer shows the recording of the current selection as a <b>Waveform</b> or an <b>Envelope</b>, shaded in the class colour wherever an included selection lies. It shows one recording at a time, with only that recording’s selections: the drop-down at its top, or <b>⏮</b> / <b>⏭</b>, switch recording, and <i>recording 2 of 3</i> says how many there are. Stepping through the selections with ← / → also moves on to the next recording. Under the waveform, a <b>label track</b> shows every selection as a bar with its label. It has a block of rows for each table, in import order, separated by a thin line; within a table, selections that overlap in time get extra rows. Selections left out are grey and dashed, marked <i>(out)</i>, and picked ones are outlined in black. Hover over a bar to see its label, source table and times.</p>
 <ul>
 <li><b>Picking.</b> Click a bar to pick that selection; the list follows. A click on the waveform picks a selection there, preferring included ones, and clicking the same spot again steps to the next selection that overlaps it.</li>
 <li><b>Zooming in time.</b> Drag across the stretch to see, use the wheel, or press <b>+</b>/<b>−</b>. <b>⤢ Selection</b> zooms to the current selection and <b>Fit</b> (or a double-click) shows the whole recording. Alt-drag, middle-drag or <code>Shift</code>+wheel pans. The visible time range is shown above the viewer.</li>
@@ -751,21 +773,68 @@
 <tr><td><code>1</code>–<code>9</code></td><td>Give the picked selections the label of that class (the numbers of the Classes panel). After labelling a single selection, the next one is picked, so a whole table can be labelled from the keyboard.</td></tr>
 <tr><td><code>Space</code></td><td>Play the current selection</td></tr>
 <tr><td><code>+</code> / <code>−</code>, <code>Z</code>, <code>F</code></td><td>Zoom in / out, zoom to the selection, show the whole recording</td></tr>
+<tr><td><code>U</code></td><td>Pick the next selection the label assistant left for you</td></tr>
 </table>
+
+<h4>Label assistant</h4>
+<p>The <b>Label assistant</b> panel labels the remaining selections from a few you have labelled by hand. Use it when a song has sections or stroke types that recur many times, such as the A and B sections of a rivalry song.</p>
+<ol>
+<li>Label 5 to 10 selections of each class by hand, <b>in several recordings</b>. Every selection with a label you gave or imported is an example; unlabelled selections are the ones to label.</li>
+<li>Tick the features that can tell the classes apart, or leave them all ticked: <b>Duration</b>, <b>Level</b> (relative to the loud selections of the same recording, so distance and gain do not matter), <b>Pulse rate</b> (the strongest rhythm of the amplitude envelope, 2–500 Hz), <b>Modulation depth</b>, <b>Peak position</b> and <b>Temporal centroid</b> (where in the selection the sound is loudest, and where its energy is centred), <b>Envelope crest</b>, and the <b>Gap before</b> and <b>Gap after</b> the selection.</li>
+<li>Press <b>Suggest labels</b>. Each unlabelled selection gets the class whose nearest examples it resembles most. Features count in proportion to how well they separate your examples (ω²), so a feature that does not separate them has no say.</li>
+<li>Read the panel before trusting the result. <b>Accuracy</b> is estimated by labelling each example from all the others (leave-one-out), with the count for each class. The bars show how well each feature separates the examples.</li>
+<li>Selections labelled by the assistant show their label in <i>italics</i>. Those left for you show the suggestion as <i>? A</i> with an orange outline, and the tooltip gives the reason. <b>Next uncertain</b> (or <code>U</code>) picks the next one; label it with the number keys or by typing. A label you give by hand makes the selection an example for the next run.</li>
+</ol>
+<ul>
+<li>A selection is left for you when the confidence is below <b>Min. confidence</b> (0.5 means a tie between two classes, 1 means no doubt), or when it is unlike any example: further from the nearest example than three times the usual distance between examples of one class. This often happens in a recording without examples.</li>
+<li>When the accuracy is below 80%, <b>nothing is labelled</b>. The suggestions are still shown in the list.</li>
+<li><b>Suggest labels</b> again re-labels what the assistant labelled before (with the examples as they are now) and leaves your own labels alone. <b>Undo assistant</b> removes every label and suggestion it made.</li>
+<li><b>Download labelled table</b> records, for each selection, whether its label came from the table, from you or from the assistant, and the assistant’s confidence, so that the labelling can be described in a paper.</li>
+<li><b>Why only timing and envelope.</b> The assistant never looks at the spectrum. Labels chosen from spectra would make any spectral comparison of the classes circular: the spectra would differ because they were used to sort the selections. If your classes differ mainly in their spectrum, the assistant will report a low accuracy. Label those by ear and eye.</li>
+</ul>
 
 <h4>Colours</h4>
 <p>The colour swatch of a class (or, with brushed stretches, of a selection in the list) opens the colour picker. At the top are colour-blind-safe palettes: <b>Tableau Colorblind 10</b> (recommended; ten colours), <b>Okabe–Ito</b>, Paul Tol’s <b>Bright</b>, <b>Vibrant</b> and <b>Muted</b>, and six steps of <b>viridis</b>. Each colour shows its palette, name and hex code (for example <i>Okabe–Ito blue #0072B2</i>), so a figure can be described and reproduced exactly. Click a swatch to use it; <b>Apply to all</b> gives every label a palette’s colours in plotting order. Under <b>Custom colour</b>, type a hex code or R, G and B values (0–255), open the system colour dialog, or use <b>Pick from screen</b> to take a colour from anywhere on the screen; the preview shows the result, and <b>Apply</b> (or <code>Enter</code>) sets it. <b>Copy</b> puts the colour’s hex code on the clipboard, for use in another program. The colour belongs to the label: every selection with that label changes with it.</p>
 
 <h4>How a class spectrum is made</h4>
-<p>The mean spectrum of each selection (Hann window of the chosen length, no overlap) is normalised to a maximum of 1, so that a loud recording does not outweigh a quiet one. The spectra are averaged frequency by frequency, and the average is normalised to 1 again. Recordings with different sampling rates can be mixed: above the Nyquist frequency of a recording, its selections do not count, and a line stops where no selection reaches. <b>±1 SD band</b> shades the standard deviation of the selections’ spectra around each class mean. <b>Class spectra</b> draws each class as a line (the default, best for comparing classes) or as a filled area using the <b>Opacity</b> setting. A shorter window gives smoother curves.</p>
+<p>Each selection’s spectrum is a <b>power spectral density</b> (PSD, Welch’s method): Hann windows of the chosen length, overlapping by half, the power of each window expressed per Hz and averaged over the windows. <b>Average windows</b> takes their mean (the default) or their median, which a click, a gust or a neighbouring insect in a few windows does not pull up. Because the PSD is per Hz, recordings with different sampling rates can be mixed: they are put on one frequency grid, above the Nyquist frequency of a recording its selections do not count, and a line stops where no selection reaches.</p>
+<ul>
+<li><b>Normalise.</b> Before averaging, each selection’s PSD is scaled over the frequency range shown (and no higher than the lowest Nyquist frequency among the recordings): to <b>Area</b> 1 (the default: every selection has the same total energy, so only spectral shape is compared and recording level, distance and gain drop out) or to a <b>Peak</b> of 1. Set the frequency range to leave out, for example, low-frequency wind noise, which would otherwise take part of the area.</li>
+<li><b>Average over</b> <b>Recordings</b> (the default), a <b>Column</b> of the tables, or <b>Selections</b>. With recordings, the selections of each recording are averaged first and the class spectrum is the mean of those recording means, so twenty selections from one male count once. A column does the same by its value: choose a specimen ID column so that two recordings of the same animal count once too (rows where that cell is empty count by their recording). The legend shows both counts, e.g. <i>closing (3 rec, 41 sel)</i>, and the SD band and CSV count are across those units.</li>
+<li>The classes are drawn relative to the highest class mean in the range shown, so the tallest peak is 1 and the classes keep their relative levels. <b>Scale</b> shows this as linear relative power or in dB (down to −60 dB).</li>
+</ul>
+<p><b>±1 SD band</b> shades the standard deviation around each class mean. <b>Class spectra</b> draws each class as a line (the default, best for comparing classes) or as a filled area using the <b>Opacity</b> setting. A shorter window gives smoother curves. Up to version 0.9.13 this tab averaged magnitude spectra without overlap, as seewave’s <code>meanspec</code> in R; figures and CSV files from those versions differ, mostly in the height of secondary peaks on a linear scale.</p>
+
+<h3>Difference PSD</h3>
+<p>Tick <b>Show A − B below the spectra</b> in the <b>Difference PSD</b> panel to plot how two groups differ, frequency by frequency. Tick one or more labels as <b>A</b> and one or more as <b>B</b> (a label cannot be in both; several labels in a group are pooled). It works in both modes: with label classes, and with the labels of brushed stretches.</p>
+<ul>
+<li>Each group’s spectrum is made as above (normalised PSDs, averaged over recordings or selections). <b>Difference in dB</b> (the default) plots 10·log10(A / B): +6 means that A has four times the power of B at that frequency. <b>Linear</b> plots A − B as a share of the higher group’s peak, which shows mostly the strongest band.</li>
+<li>The grey band is an approximate <b>95% interval</b> for each frequency (Welch’s t, with the delta method in dB). A frequency is <b>coloured only where the interval excludes 0</b>: in A’s colour where A is higher, in B’s where B is. Elsewhere only the grey line is drawn: there the groups do not differ more than their own variation allows.</li>
+<li><b>Paired</b> (selection tables only; on by default). Use it when A and B come from the same animals, for example two sections of the rivalry song, each recording holding selections of both. The difference is taken within each recording (or specimen, with <b>Average over</b> set to a specimen column), from its own selections, and the curve is the mean of those differences, with a one-sample t interval over them. Each animal is its own control, so differences between animals in size, temperature or microphone distance do not widen the interval, and a small but consistent difference can show. Recordings or specimens with only one of the two groups are left out (the caption says how many); with fewer than 2 that have both, the plot falls back to the unpaired comparison and says so. Untick it when A and B are different animals, such as two species.</li>
+<li><b>Floor (dB)</b>: in dB, a group more than this far below the peak is raised to the floor, because its true level there is lost in background noise, and frequencies where both groups are below it are left blank. The difference therefore stays within ±floor.</li>
+<li>Hover over the plot for the difference, its interval and the number of units of each group at that frequency. The figure carries a caption stating the method. Its CSV (from the Export panel) has the frequency, the difference, the interval, which group is higher, both group means and their counts.</li>
+</ul>
+<p>Reading it correctly:</p>
+<ul>
+<li>The interval is computed for each frequency on its own. Across hundreds of frequencies a few short coloured stretches appear by chance (about 1 in 20 frequencies where the groups do not differ). Trust broad coloured bands, not isolated spikes.</li>
+<li>The interval assumes independent units. Use <b>Average over: Recordings</b> whenever a group has several recordings; with <b>Selections</b>, selections from the same animal are treated as independent and the interval is too narrow. With brushed stretches all selections come from one recording, so the interval reflects variation between selections of that recording only.</li>
+<li>A group needs at least 2 units (recordings, specimens or selections) for an interval, and a paired comparison at least 2 pairs; with fewer, the difference is drawn but nothing is coloured. With 2 the interval uses t with 1 degree of freedom (12.7 instead of about 2) and is very wide: about 4 to 5 animals or more are needed before it says much. With fewer, read the curve as a description of these animals.</li>
+<li>Because every selection is normalised, the plot compares spectral <i>shape</i>: where in frequency each group puts its energy, not how loud it is.</li>
+</ul>
 
 <h4>Figure and exports</h4>
 <p><b>Waveform above the spectra</b> adds the recording and time range shown in the viewer to the figure: the waveform (or envelope, following the viewer), coloured by class where included selections lie, with a label track and a time axis. Zoom or pan the viewer to choose the stretch; the figure follows. The viewer itself is never exported.</p>
 <ul>
-<li><b>Download PNG / SVG</b>: the figure, with the waveform panel when it is shown.</li>
-<li><b>Download spectra (CSV)</b>: for each class, the mean, the SD and the number of selections (<code>_n</code>) at each frequency.</li>
+<li>The spectra CSV gives, for each class (or group), the mean, the SD and the number of units (<code>_n</code>) at each frequency.</li>
 <li><b>Download labelled table</b>: every imported selection with its current label, as one Raven table with <code>Begin File</code>, <code>File Offset (s)</code>, the source table and whether the row was included. Import it again to continue labelling later; all its rows then start included.</li>
 </ul>
+
+<h3>Order and groups</h3>
+<p>The <b>Order and groups</b> panel (both modes) lists every label. Its <b>▲</b> / <b>▼</b> move a whole label one place earlier or later in the plotting order: the first label is drawn underneath and the last on top, and the legend and CSV columns follow. With brushed stretches this reorders the selection list too, keeping each label’s selections together; with selection tables it also renumbers the classes (and so the number keys of the viewer). With grouping on, a group is drawn where its first label is.</p>
+<p>With many labels the spectra become cluttered, for example sections A and B of several individuals labelled <code>S1A</code>, <code>S1B</code>, <code>S2A</code> and so on. The <b>Groups</b> panel (both modes) pools them. Type a group name next to each label (labels with the same name are pooled into one curve, as if they had one label; a label left empty stays on its own) and tick <b>Plot groups instead of labels</b>. <b>Suggest from label names</b> fills the empty names with what follows the last digit of each label (<code>S1A</code> → <code>A</code>, <code>M3_closing</code> → <code>closing</code>) and switches grouping on. A swatch next to each group changes its colour. With grouping on, the legend, the spectra CSV and the A/B choice of the Difference PSD use the groups; in table mode the class list still shows every label. Unticking the box brings the separate labels back and keeps the group names.</p>
+
+<h3>Downloading</h3>
+<p>The <b>Export</b> panel downloads everything with one button. Tick the <b>Figures</b> (<b>Spectra</b>, and <b>Difference</b> when the Difference PSD is shown) and the <b>Formats</b> (<b>PNG</b>, <b>SVG</b>, <b>CSV</b>), then press <b>Download</b>. With <b>Single figure</b> ticked, the ticked figures are put one above the other in one PNG or SVG (<code>prefix_figures.png</code>); unticked, each figure is a file of its own. CSV files are always one per figure. <b>File prefix</b> starts every file name.</p>
 
 <h1 id="c11">11. Summarize and Summary Analysis</h1>
 <p>This tab needs no audio. It pools the Excel exports of many recordings into species-level statistics.</p>
@@ -820,7 +889,15 @@
 <tr><td>PCA biplot</td><td>Choose the X/Y components, with optional 1σ/1.5σ/2σ ellipses and loadings. Labels are spread so they do not overlap each other or sit behind the axis labels, with leader lines where a label had to move. A menu shows only the 5, 10, 15 or 20 longest arrows. PNG/SVG.</td></tr>
 <tr><td>3D PCA</td><td>PC1–PC3 with 1.5σ ellipsoid outlines (needs 3+ variables). A species ellipsoid is drawn from 3 recordings, matching the 2D plot. Hover over or click points for recording IDs. Export a PNG or an interactive HTML page that works offline. The biplot and the 3D PCA sit side by side.</td></tr>
 <tr><td>Radar profiles</td><td>Each variable is scaled 0–1. The line is the species mean and the band is ±1 SD. <b>Radial labels</b> (also on the Compare radar) turns each variable name along its spoke, so long or many names do not overlap.</td></tr>
-<tr><td>Which variables separate the species?</td><td>η² (the share of variance explained by species, from a one-way ANOVA) and F for each variable. Variables are tested one at a time, so correlated variables rank similarly. The ranking sits to the right of the radar profiles and can be saved as a figure (PNG or SVG): a ranked bar chart of η² with F for each variable.</td></tr>
+<tr><td>Which variables separate the species?</td><td>A one-way ANOVA for each variable, with species as the groups, ranked by η². Each column has a tooltip:
+<ul>
+<li><b>η²</b>: the share of the variable’s variance explained by species (0–1). It overestimates with few observations: even when the species do not differ it averages about (k−1)/(N−1), where k is the number of species and N the number of observations.</li>
+<li><b>ω²</b>: the same share with that bias removed, and the better value to report. A negative estimate is shown as 0.</li>
+<li><b>F</b>: between-species variance divided by within-species variance.</li>
+<li><b>p</b>: the chance of an F this large if the species did not differ in this variable.</li>
+<li><b>p (Holm)</b>: p corrected (Holm’s method) for testing all the listed variables at once. Use this one to call a variable significant.</li>
+</ul>
+The p-values assume independent observations and a similar spread in every species. Several recordings of one specimen are not independent, so with observations by recording they can be too small; observations by specimen avoid this. Variables are tested one at a time, so correlated variables rank similarly. The ranking sits to the right of the radar profiles and can be saved as a figure (PNG or SVG): a ranked bar chart of η² with ω², F and the Holm p for each variable. The CSV export has the same columns.</td></tr>
 <tr><td>Compare recordings or species</td><td>Pick 2–6 items for a side-by-side radar and a table of real values and ratios, no taller than the radar and with its own scrollbar. Next to each mean the table gives the number of specimens and of rows (motifs, pulses…) behind it. PNG / SVG save the radar; <b>Table (Excel)</b> saves the table as <code>compare_table.xlsx</code>, with each item’s mean, SD and numbers of recordings, specimens and rows in separate columns at full precision, plus the ratio column and a sheet naming the items.</td></tr>
 <tr><td>Do the species differ? (PERMANOVA)</td><td>Tests whether the ticked species differ in the ticked variables, on the same data as the PCA (temperature-adjusted if ticked, each variable Z-scored). It gives pseudo-F, R² (the share of the distance variation explained by species) and a p-value from shuffling the species labels. <b>PERMDISP</b> checks that the species do not merely differ in spread. Every pair of species is also tested, with p corrected by Holm’s method. <b>Shuffle whole specimens</b> (on by default) keeps the recordings of one animal together when shuffling, since they are not independent. Choose 999, 9999 or 49999 <b>Permutations</b> and press <b>Run test</b>. A fixed random seed makes the p-values reproducible.</td></tr>
 <tr><td>Clustering (k-means, DBSCAN, hierarchical)</td><td>Groups the observations without looking at the species names, on the same data as the PCA. Set <b>k</b>, the <b>linkage</b> (Ward, average, complete, single) and DBSCAN’s <b>minPts</b> and <b>eps</b> (empty = suggested from the k-distance plot), then press <b>Run</b>. The output has silhouette widths for k = 2–8, a dendrogram, and a clusters × species table with the <b>adjusted Rand index</b> (1 = clusters equal species, about 0 = chance). It describes the data and is not a test: the result depends on k, eps and the linkage, so report the settings.</td></tr>
@@ -1050,7 +1127,7 @@ Undo, Delete and the editing keys of Temporal Analysis are fixed.</li>
 <tr><td>Interface too small or too large</td><td>Preferences → Text Size.</td></tr>
 </table>
 
-<h2 id="s17-3">17.3 Known limits (version 0.9.13)</h2>
+<h2 id="s17-3">17.3 Known limits (version 0.9.14)</h2>
 <ul>
 <li>Pulses-only metrics (no peaks) omit temporal excursion and the per-peak columns.</li>
 <li>Boundary edits made by hand cannot be reset in one step; use Undo.</li>
