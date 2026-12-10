@@ -7658,8 +7658,8 @@
                       <option value="fill">Filled areas</option>
                     </select>
                   </div>
-                  <label class="row" id="msOscLegendRow" style="font-size: 11px; color: var(--txt2); gap: 4px" title="A legend of the labels coloured on the oscillogram, above it, in the figure and its export">
-                    <input type="checkbox" id="msOscLegend" onchange="msDraw()" /> Legend on the waveform
+                  <label class="row" id="msOscLegendRow" style="font-size: 11px; color: var(--txt2); gap: 4px" title="Under the oscillogram, each selection as a bar in its label's colour with the label written in it, as in the class figure; in the figure and its export">
+                    <input type="checkbox" id="msOscLegend" onchange="msDraw()" /> Label bars under the waveform
                   </label>
                   <label class="row" id="msFigWaveRow" style="display: none; font-size: 11px; color: var(--txt2); gap: 4px" title="Put the recording and time range shown in the selection viewer above the spectra, coloured by class, in the figure and in its PNG/SVG export">
                     <input type="checkbox" id="msFigWave" onchange="msDraw()" /> Waveform above the spectra
@@ -8983,6 +8983,12 @@
           <button onclick="closeRecordingMeta()" style="font-size: 11px; padding: 2px 8px">✕</button>
         </div>
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; overflow-y: auto">
+          <!-- Metadata read back from earlier result tables (metaImportFromTables in main.js) -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--txt2)">
+            <input type="file" id="metaTableFile" multiple accept=".xlsx" style="display: none" onchange="metaImportFromTables(this)" />
+            <button type="button" onclick="document.getElementById('metaTableFile').click()" style="font-size: 11px; padding: 2px 8px" title="Read the metadata columns (Specimen ID, species, temperature, locality, date, equipment, Field metadata) of one or several earlier Temporal or Spectral Analysis exports. Each table goes to the loaded recording named in its source_file column (or matching its file name); a single table that matches none can go to the active recording. Empty cells never wipe a value.">⤓ From result tables…</button>
+            <span>Fill in the metadata from earlier exports (.xlsx) of the loaded recordings.</span>
+          </div>
           <!-- Recording session (on top) -->
           <div class="panel" style="display: flex; flex-direction: column; gap: 8px">
           <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap">

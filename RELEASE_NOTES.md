@@ -49,10 +49,21 @@
   optional legend on the waveform.
 - **Brushed stretches and label classes are drawn alike**: **Draw spectra as** lines or filled
   areas, and the **±1 SD band**, in both modes (brushed mode now starts with lines).
+- **Label bars**: one row per table in the viewer and the figure, overlapping selections drawn
+  on top of each other; brushed stretches can show the same labelled bars under the waveform.
 - **Export**: one Download button with ticks for figures, formats (PNG, SVG, CSV) and
   **Single figure** (the figures stacked in one file).
 - The selection viewer shows which recording of how many it displays, with buttons to step
   through them.
+
+## Recording metadata
+
+- **From result tables…** (Recording metadata window) reads the metadata of earlier Temporal or
+  Spectral Analysis exports back into the loaded recordings, matched by their `source_file`
+  column, so a recording analysed again keeps its Specimen ID, species, temperature and the rest,
+  including corrections made in Excel.
+- Importing a pulse, motif or envelope-peak table into a recording now offers to fill the
+  recording's metadata from that table, when it differs.
 
 ## Summary Analysis
 

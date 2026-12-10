@@ -797,14 +797,15 @@
       R = 22;
     const pw = W - L - R;
     const titleH = 34;
-    // Optional legend of the oscillogram's colours, one entry per label,
-    // on a row of its own above it.
-    const oscLabels = [];
-    msSels.forEach((s) => !oscLabels.some((o) => o.name === s.name) && oscLabels.push({ name: s.name, color: s.color }));
-    const oscLeg = !!$("msOscLegend")?.checked && oscLabels.length > 0;
-    const oscTop = titleH + (oscLeg ? 20 : 0),
+    // Optional label track under the oscillogram, as in the class figure:
+    // each selection a bar in its label's colour, with the label written in
+    // it; overlapping ones drawn in time order, the later on top.
+    const bars = !!$("msOscLegend")?.checked && msSels.length > 0;
+    const trackH = bars ? FIG_LANE_H + 4 : 0;
+    const oscTop = titleH,
       oscH = 150;
-    const legendY = oscTop + oscH + 56;
+    const axY = oscTop + oscH + trackH; // the time axis
+    const legendY = axY + 56;
     const specTop = legendY + 18,
       specH = 340;
     const H = specTop + specH + 52;
@@ -825,17 +826,6 @@
       svg.appendChild(
         mdTitle({ x: L, y: 22, "font-size": 17, fill: "#111", "font-weight": 600 }, title),
       );
-
-    if (oscLeg) {
-      let lx = L + pw;
-      const ly = titleH + 6;
-      for (let i = oscLabels.length - 1; i >= 0; i--) {
-        const o = oscLabels[i];
-        lx -= 30 + o.name.length * 6.4;
-        svg.appendChild(svgEl("line", { x1: lx, y1: ly, x2: lx + 14, y2: ly, stroke: o.color, "stroke-width": 2.5 }));
-        svg.appendChild(svgEl("text", { x: lx + 19, y: ly + 4, "font-size": 11, fill: "#222" }, o.name));
-      }
-    }
 
     // ── Oscillogram ── (the zoomed time range msBV0..msBV1)
     if (!(msBV1 > msBV0)) {
@@ -870,14 +860,28 @@
         );
     });
     // axes
-    svg.appendChild(svgEl("line", { x1: L, y1: oscTop + oscH, x2: L + pw, y2: oscTop + oscH, stroke: "#000" }));
+    if (bars) {
+      const yb = oscTop + oscH + 3;
+      msSels
+        .slice()
+        .sort((a, b) => a.t0 - b.t0 || a.t1 - b.t1)
+        .forEach((s) => {
+          if (s.t1 <= v0 || s.t0 >= v1) return;
+          const x0 = Math.max(L, tX(s.t0)),
+            x1 = Math.min(L + pw, tX(s.t1));
+          svg.appendChild(svgEl("rect", { x: x0.toFixed(1), y: yb, width: Math.max(1, x1 - x0).toFixed(1), height: FIG_LANE_H - 2, fill: s.color }));
+          if (x1 - x0 > s.name.length * 5.6 + 6)
+            svg.appendChild(svgEl("text", { x: (x0 + 3).toFixed(1), y: yb + FIG_LANE_H - 5, "font-size": 9.5, fill: "#fff" }, s.name));
+        });
+    }
+    svg.appendChild(svgEl("line", { x1: L, y1: axY, x2: L + pw, y2: axY, stroke: "#000" }));
     svg.appendChild(svgEl("line", { x1: L, y1: oscTop, x2: L, y2: oscTop + oscH, stroke: "#000" }));
     niceTicks(v0, v1, 8).forEach((t) => {
       const x = tX(t);
-      svg.appendChild(svgEl("line", { x1: x, y1: oscTop + oscH, x2: x, y2: oscTop + oscH + 4, stroke: "#000" }));
-      svg.appendChild(svgEl("text", { x, y: oscTop + oscH + 16, "text-anchor": "middle", "font-size": 11, fill: "#222" }, fmtTick(t)));
+      svg.appendChild(svgEl("line", { x1: x, y1: axY, x2: x, y2: axY + 4, stroke: "#000" }));
+      svg.appendChild(svgEl("text", { x, y: axY + 16, "text-anchor": "middle", "font-size": 11, fill: "#222" }, fmtTick(t)));
     });
-    svg.appendChild(svgEl("text", { x: L + pw / 2, y: oscTop + oscH + 32, "text-anchor": "middle", "font-size": 12, fill: "#222" }, "Time (s)"));
+    svg.appendChild(svgEl("text", { x: L + pw / 2, y: axY + 32, "text-anchor": "middle", "font-size": 12, fill: "#222" }, "Time (s)"));
     [-1, 0, 1].forEach((a) => {
       const y = aY(a);
       svg.appendChild(svgEl("line", { x1: L - 4, y1: y, x2: L, y2: y, stroke: "#000" }));
@@ -2851,18 +2855,12 @@
         .filter((r) => r.tableId === t.id && rowEntry(r) === e)
         .sort((a, b) => a.t0 - b.t0 || a.t1 - b.t1);
       if (!rows.length) return;
-      const ends = []; // last end time per lane
-      rows.forEach((r) => {
-        let k = ends.findIndex((x) => x <= r.t0 + 1e-9);
-        if (k < 0) {
-          k = ends.length;
-          ends.push(0);
-        }
-        ends[k] = r.t1;
-        lane.set(r.id, base + k);
-      });
+      // One row per table: labels are exclusive in time, so selections that
+      // overlap (by a slip when they were drawn) are drawn one behind the
+      // other, the later one on top, rather than pushed to a row of their own.
+      rows.forEach((r) => lane.set(r.id, base));
       tableStart.push({ lane: base, table: t });
-      base += ends.length;
+      base += 1;
     });
     return { lane, nLanes: Math.max(1, base), tableStart };
   }
@@ -2979,8 +2977,8 @@
     const dpr = window.devicePixelRatio || 1;
     const W = Math.max(300, cv.clientWidth || 800);
     // Layout, top to bottom: the waveform at full height, shaded where the
-    // included selections are; under it a label track, one lane per set of
-    // selections that overlap in time (each selection a bar with its label);
+    // included selections are; under it a label track, one row per table
+    // (each selection a bar with its label, later ones on top);
     // then the time axis.
     const LANE_H = 17;
     const lanes = e ? layoutLanes(e) : { lane: new Map(), nLanes: 1 };
@@ -3018,7 +3016,10 @@
       const dp = d < 0.1 ? 4 : d < 10 ? 3 : 2;
       spanEl.textContent = `${t0.toFixed(dp)}–${t1.toFixed(dp)} s` + (d < e.dur - 1e-6 ? ` (${(d < 1 ? (d * 1000).toFixed(0) + " ms" : d.toFixed(2) + " s")} of ${e.dur.toFixed(2)} s)` : "");
     }
-    const mine = liveRows().filter((r) => rowEntry(r) === e && r.t1 > t0 && r.t0 < t1);
+    // In time order, so a selection overlapping the previous one is drawn on top.
+    const mine = liveRows()
+      .filter((r) => rowEntry(r) === e && r.t1 > t0 && r.t0 < t1)
+      .sort((p, q) => p.t0 - q.t0 || p.t1 - q.t1);
     const xs = (r) => [Math.max(L, tX(r.t0)), Math.min(L + pw, tX(r.t1))];
 
     // Shading on the waveform: included selections only, full height.
@@ -3504,19 +3505,17 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     const rows = liveRows()
       .filter((r) => r.on && rowEntry(r) === e && r.t1 > t0 && r.t0 < t1)
       .sort((a, b) => a.t0 - b.t0 || a.t1 - b.t1);
-    // lanes for the label track: greedy, included selections only
-    const ends = [];
+    // The label track: one row per table (included selections only), the
+    // selections of a table drawn in time order, so one that overlaps the
+    // previous lies on top of it.
     const lane = new Map();
+    const tids = [];
     rows.forEach((r) => {
-      let k = ends.findIndex((x) => x <= r.t0 + 1e-9);
-      if (k < 0) {
-        k = ends.length;
-        ends.push(0);
-      }
-      ends[k] = r.t1;
-      lane.set(r.id, k);
+      if (!tids.includes(r.tableId)) tids.push(r.tableId);
     });
-    const nLanes = Math.min(6, ends.length);
+    tids.sort((a, b) => msTables.findIndex((t) => t.id === a) - msTables.findIndex((t) => t.id === b));
+    rows.forEach((r) => lane.set(r.id, tids.indexOf(r.tableId)));
+    const nLanes = Math.max(1, Math.min(6, tids.length));
     const oscTop = y0 + 22; // room for the recording name
     const trackTop = oscTop + FIG_OSC_H + 4;
     const axisTop = trackTop + nLanes * FIG_LANE_H + 2;
@@ -3539,9 +3538,11 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     const aY = env
       ? (v) => oscTop + FIG_OSC_H * (1 - v / 1.1) // 0..1.1
       : (v) => oscTop + FIG_OSC_H * (1 - (v + 1.2) / 2.4); // -1.2..1.2, as brush mode
-    // colour of each column: the first included selection covering it
+    // colour of each column: the selection covering it that starts last
+    // (the one drawn on top in the label track)
     const colorAt = (t) => {
-      const r = rows.find((q) => q.t0 <= t && q.t1 >= t);
+      let r = null;
+      for (const q of rows) if (q.t0 <= t && q.t1 >= t) r = q;
       return r ? colorOf(labelOf(r)) : "#000";
     };
     const paths = {};

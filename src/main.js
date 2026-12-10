@@ -1280,6 +1280,217 @@
         });
         log("Recording session applied to " + audioLibrary.length + " recording(s).", "ok");
       }
+      // ── Metadata from earlier result tables ─────────────────────────────
+      // Every Temporal / Spectral Analysis export carries the recording's
+      // metadata on the right of each row (metaRowFields). Reading those
+      // columns back fills the metadata of a recording that is analysed
+      // again, so Specimen ID, species, temperature and the rest need not be
+      // typed (or fixed in Excel) a second time. Each table goes to the loaded
+      // recording named in its source_file column, else to the one its file
+      // name matches; a single table that matches none can go to the active
+      // recording. Per column the most common non-empty value is taken, and
+      // empty cells never wipe a value.
+      const META_TABLE_COLS = {
+        temp_c: "tempC",
+        specimen_id: "specimenId",
+        species: "species",
+        country: "country",
+        locality: "locality",
+        rec_date: "date",
+        rec_time: "time",
+        latitude: "lat",
+        longitude: "lon",
+        elevation_m: "elev",
+        recorder: "recorder",
+        microphone: "microphone",
+        accessories: "accessories",
+      };
+      const _metaNorm = (s) =>
+        String(s || "").trim().replace(/\.[a-z0-9]{1,5}$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+      // A cell as text; Excel turns dates and times typed in a cell into
+      // serial numbers, which are turned back into YYYY-MM-DD and HH:MM.
+      function _metaCell(col, v) {
+        if (v === null || v === undefined) return "";
+        if (typeof v === "number" && isFinite(v)) {
+          if (col === "rec_date" && v > 20000 && v < 80000) {
+            const d = new Date(Math.round((v - 25569) * 86400000));
+            return d.toISOString().slice(0, 10);
+          }
+          if (col === "rec_time" && v >= 0 && v < 1) {
+            const m = Math.round(v * 1440);
+            return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+          }
+        }
+        return String(v).trim();
+      }
+      function _metaFromWorkbook(workbook) {
+        const counts = {}; // column -> Map(value -> n)
+        const files = new Map();
+        const fieldCols = new Set(FIELD_META_COLS.map(([c]) => c));
+        Object.values(workbook).forEach((rows) => {
+          (rows || []).forEach((row) => {
+            Object.keys(row).forEach((k) => {
+              const col = k.trim().toLowerCase();
+              if (col === "source_file") {
+                const f = _metaCell(col, row[k]);
+                if (f) files.set(f, (files.get(f) || 0) + 1);
+                return;
+              }
+              if (!(col in META_TABLE_COLS) && !fieldCols.has(col)) return;
+              const v = _metaCell(col, row[k]);
+              if (!v) return;
+              (counts[col] ||= new Map()).set(v, (counts[col].get(v) || 0) + 1);
+            });
+          });
+        });
+        const top = (m) => [...m.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        const vals = {};
+        Object.keys(counts).forEach((col) => (vals[col] = top(counts[col])));
+        return { vals, sourceFile: files.size ? top(files) : "" };
+      }
+      function _metaEntryFor(sourceFile, tableName) {
+        const lib = audioLibrary;
+        if (sourceFile) {
+          const n = _metaNorm(sourceFile);
+          const hit = lib.filter((e) => _metaNorm(e.name) === n);
+          if (hit.length === 1) return hit[0];
+        }
+        // The table's own name, without the export suffix
+        const stem = _metaNorm(
+          String(tableName).replace(/\.(xlsx|csv)$/i, "").replace(/_(temp|spec|spectral|annotations)\w*$/i, ""),
+        );
+        if (stem.length < 4) return null;
+        const exact = lib.filter((e) => _metaNorm(e.name) === stem);
+        if (exact.length === 1) return exact[0];
+        const pre = lib.filter((e) => {
+          const n = _metaNorm(e.name);
+          return n.length >= 4 && (n.startsWith(stem) || stem.startsWith(n));
+        });
+        return pre.length === 1 ? pre[0] : null;
+      }
+      function _metaApplyToEntry(entry, vals) {
+        const set = [];
+        Object.entries(META_TABLE_COLS).forEach(([col, key]) => {
+          if (vals[col] === undefined) return;
+          entry[key] = vals[col];
+          set.push(col);
+        });
+        const fm = {};
+        FIELD_META_COLS.forEach(([col]) => {
+          if (vals[col] !== undefined) fm[col] = vals[col];
+        });
+        if (Object.keys(fm).length) {
+          entry.fieldMeta = { ...(entry.fieldMeta || {}), ...fm };
+          set.push(...Object.keys(fm));
+        }
+        if (entry.id === audioLibActiveId && set.length) {
+          const pick = (kind) => {
+            const o = {};
+            META_FIELDS[kind].forEach(([k]) => {
+              if (k in entry) o[k] = entry[k];
+            });
+            return o;
+          };
+          metaFill("session", pick("session"));
+          metaFill("specimen", pick("specimen"));
+          currentFieldMeta = { ...(entry.fieldMeta || {}) };
+          fillFieldMetaInputs();
+          refreshResultsMetadata();
+        }
+        return set;
+      }
+      // After a pulse, motif or envelope-peak table is imported into the active
+      // recording: offer to fill the recording's metadata from that table.
+      // Asked only when the table has metadata that differs from what the
+      // recording already holds; the question lists the main values and warns
+      // when the table was made from a differently named audio file.
+      function metaOfferFromWorkbook(workbook, fileName) {
+        try {
+          const entry = audioLibrary.find((e) => e.id === audioLibActiveId);
+          if (!entry || !workbook) return;
+          const { vals, sourceFile } = _metaFromWorkbook(workbook);
+          const fieldCols = new Set(FIELD_META_COLS.map(([c]) => c));
+          const differs = Object.keys(vals).some((col) => {
+            const cur = col in META_TABLE_COLS ? entry[META_TABLE_COLS[col]] : fieldCols.has(col) ? (entry.fieldMeta || {})[col] : undefined;
+            return String(cur ?? "").trim() !== String(vals[col]).trim();
+          });
+          if (!Object.keys(vals).length || !differs) return;
+          const show = [
+            ["specimen_id", "Specimen ID"],
+            ["species", "Species"],
+            ["temp_c", "Temperature (°C)"],
+            ["country", "Country"],
+            ["locality", "Locality"],
+            ["rec_date", "Date"],
+          ]
+            .filter(([c]) => vals[c] !== undefined)
+            .map(([c, l]) => "  " + l + ": " + vals[c]);
+          const other = Object.keys(vals).length - show.length;
+          const mismatch =
+            sourceFile && _metaNorm(sourceFile) !== _metaNorm(entry.name)
+              ? "\n\nNote: the table was made from \"" + sourceFile + "\", not \"" + entry.name + "\"."
+              : "";
+          const ok = confirm(
+            "\"" + fileName + "\" carries recording metadata:\n\n" +
+              show.join("\n") +
+              (other > 0 ? "\n  (+ " + other + " more field" + (other === 1 ? "" : "s") + ")" : "") +
+              mismatch +
+              "\n\nFill the metadata of \"" + entry.name + "\" from it? Fields empty in the table are left as they are.",
+          );
+          if (!ok) return;
+          const set = _metaApplyToEntry(entry, vals);
+          if (typeof renderAudioLibraryPanel === "function") renderAudioLibraryPanel();
+          log("Metadata of \"" + entry.name + "\" filled from \"" + fileName + "\" (" + set.length + " field" + (set.length === 1 ? "" : "s") + ").", "ok");
+        } catch (err) {
+          log("Could not read the metadata of \"" + fileName + "\": " + err.message, "warn");
+        }
+      }
+      async function metaImportFromTables(input) {
+        const files = [...(input.files || [])];
+        input.value = "";
+        if (!files.length) return;
+        if (!audioLibrary.length) {
+          log("Load the recordings first, then import their metadata.", "warn");
+          return;
+        }
+        const done = [];
+        const unmatched = [];
+        for (const f of files) {
+          let wb;
+          try {
+            wb = await _readXlsx(new Uint8Array(await f.arrayBuffer()));
+          } catch (e) {
+            log('Could not read "' + f.name + '": ' + e.message, "err");
+            continue;
+          }
+          const { vals, sourceFile } = _metaFromWorkbook(wb);
+          if (!Object.keys(vals).length) {
+            log('"' + f.name + '" has no metadata columns.', "warn");
+            continue;
+          }
+          let entry = _metaEntryFor(sourceFile, f.name);
+          if (!entry && files.length === 1) {
+            const act = audioLibrary.find((e) => e.id === audioLibActiveId);
+            if (
+              act &&
+              confirm(
+                'No loaded recording matches "' + (sourceFile || f.name) + '".\n\nApply its metadata to the active recording, "' + act.name + '"?',
+              )
+            )
+              entry = act;
+          }
+          if (!entry) {
+            unmatched.push(sourceFile || f.name);
+            continue;
+          }
+          const set = _metaApplyToEntry(entry, vals);
+          done.push(entry.name + " (" + set.length + " field" + (set.length === 1 ? "" : "s") + (vals.specimen_id ? ", " + vals.specimen_id : "") + ")");
+        }
+        if (done.length) log("Metadata imported into " + done.length + " recording(s): " + done.join("; ") + ".", "ok");
+        if (unmatched.length)
+          log("No loaded recording matches: " + unmatched.join("; ") + ". Load it, or open its table on its own with that recording active.", "warn");
+        if (typeof renderAudioLibraryPanel === "function") renderAudioLibraryPanel();
+      }
       function openRecordingMeta() {
         if (!audioLibActiveId) {
           log("Load audio first.", "warn");
@@ -7536,6 +7747,7 @@
           }
         }
         _importXlsxSelections(workbook[chosen.name], chosen.kind, chosen.name);
+        metaOfferFromWorkbook(workbook, f.name);
       };
 
       // Modal asking which table (Pulse vs Motif) to import.
@@ -13760,6 +13972,7 @@
           "Imported " + pkEnvPeaks.length + ' envelope peaks from "' + file.name + '".',
           "ok",
         );
+        if (pkEnvPeaks.length) metaOfferFromWorkbook(workbook, file.name);
       }
 
       // ── Main detect ─────────────────────────────────────────────────────
@@ -16486,6 +16699,7 @@
           (outside ? ", " + outside + " beyond the end of this recording (is it the matching audio?)" : "");
         log(msg, added ? "ok" : "warn");
         showToast((added ? "✓ " : "⚠ ") + msg, added ? 3500 : 6000);
+        if (added) metaOfferFromWorkbook(workbook, file.name);
       }
 
       // Send the motifs to the Annotate module as selections labelled with the
