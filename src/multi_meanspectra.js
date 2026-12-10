@@ -536,11 +536,19 @@
     return [...byName.values()].map((g) => {
       const f = g.sels[0].spec.freqs;
       const amp = new Float64Array(f.length);
+      const sd = new Float64Array(f.length);
       g.sels.forEach((s) => {
         for (let b = 0; b < amp.length; b++) amp[b] += s.spec.amp[b];
       });
       for (let b = 0; b < amp.length; b++) amp[b] /= g.n;
-      g.spec = { freqs: f, amp };
+      // Sample SD across the label's selections (0 for a single one).
+      if (g.n > 1) {
+        g.sels.forEach((s) => {
+          for (let b = 0; b < sd.length; b++) sd[b] += (s.spec.amp[b] - amp[b]) ** 2;
+        });
+        for (let b = 0; b < sd.length; b++) sd[b] = Math.sqrt(sd[b] / (g.n - 1));
+      }
+      g.spec = { freqs: f, amp, sd };
       return g;
     });
   }
@@ -910,7 +918,20 @@
     const gName = (g) => (g.n > 1 ? `${g.name} (n=${g.n})` : g.name);
     const ys = yScale();
     const yLo = ys.lo;
-    const yMax = ys.db ? 3 : Math.max(1, ...groups.map((g) => Math.max(...g.spec.amp))) * 1.05;
+    // Same drawing options as the class spectra: lines or filled areas,
+    // and an optional ±1 SD band across each label's selections.
+    const showSd = !!$("msSd")?.checked;
+    const filled = ($("msClassStyle")?.value || "lines") === "fill";
+    let yTop = 1;
+    groups.forEach((g) => {
+      for (let b = 0; b < g.spec.amp.length; b++) {
+        const f = g.spec.freqs[b];
+        if (f < f0 || f > f1) continue;
+        const v = g.spec.amp[b] + (showSd ? g.spec.sd[b] : 0);
+        if (v > yTop) yTop = v;
+      }
+    });
+    const yMax = ys.db ? Math.max(3, ys.T(yTop) + 3) : yTop * 1.05;
     const fX = (f) => L + ((f - f0) / (f1 - f0)) * pw;
     const yPix = (v) => specTop + specH * (1 - (v - yLo) / (yMax - yLo)); // v on the axis scale
     const sY = (a) => yPix(Math.max(yLo, ys.T(a)));
@@ -944,19 +965,37 @@
       niceTicks(f0, f1, 10).forEach((f) => gl(fX(f), specTop, fX(f), specTop + specH));
       niceTicks(yLo, yMax, 5).forEach((a) => gl(L, yPix(a), L + pw, yPix(a)));
     }
+    // Each label drawn whole (band or fill, then its line) before the next.
+    const ptsOf = (freqs, val) => {
+      const out = [];
+      for (let b = 0; b < freqs.length; b++) {
+        const f = freqs[b];
+        if (f < f0 || f > f1) continue;
+        out.push(fX(f).toFixed(1) + "," + sY(val(b)).toFixed(1));
+      }
+      return out;
+    };
     groups.forEach((s) => {
       const line = area(s.spec);
       if (!line) return;
-      const x1 = fX(Math.min(f1, s.spec.freqs[s.spec.freqs.length - 1]));
-      const xs = fX(Math.max(f0, s.spec.freqs[0]));
-      svg.appendChild(
-        svgEl("path", {
-          d: line + `L${x1.toFixed(1)},${yPix(yLo).toFixed(1)}L${xs.toFixed(1)},${yPix(yLo).toFixed(1)}Z`,
-          fill: s.color,
-          "fill-opacity": alpha,
-          stroke: "none",
-        }),
-      );
+      const fr = s.spec.freqs;
+      if (showSd && s.n > 1) {
+        const up = ptsOf(fr, (b) => s.spec.amp[b] + s.spec.sd[b]);
+        const dn = ptsOf(fr, (b) => Math.max(0, s.spec.amp[b] - s.spec.sd[b])).reverse();
+        svg.appendChild(svgEl("path", { d: "M" + up.join("L") + "L" + dn.join("L") + "Z", fill: s.color, "fill-opacity": alpha * 0.4, stroke: "none" }));
+      } else if (filled) {
+        const x1 = fX(Math.min(f1, fr[fr.length - 1]));
+        const xs = fX(Math.max(f0, fr[0]));
+        svg.appendChild(
+          svgEl("path", {
+            d: line + `L${x1.toFixed(1)},${yPix(yLo).toFixed(1)}L${xs.toFixed(1)},${yPix(yLo).toFixed(1)}Z`,
+            fill: s.color,
+            "fill-opacity": alpha,
+            stroke: "none",
+          }),
+        );
+      }
+      svg.appendChild(svgEl("path", { d: line, fill: "none", stroke: s.color, "stroke-width": filled ? 1 : 1.4, "stroke-opacity": filled ? 1 : Math.max(0.5, alpha) }));
     });
     svg.appendChild(
       svgEl("path", { d: area(msFull), fill: "none", stroke: "#000", "stroke-width": 1.5 }),
@@ -986,10 +1025,10 @@
       const it = items[i];
       const w = 36 + it.name.length * 6.4;
       lx -= w;
-      if (it.line)
-        svg.appendChild(svgEl("line", { x1: lx, y1: legendY, x2: lx + 14, y2: legendY, stroke: it.color, "stroke-width": 2 }));
+      if (it.line || !(filled || showSd))
+        svg.appendChild(svgEl("line", { x1: lx, y1: legendY, x2: lx + 14, y2: legendY, stroke: it.color, "stroke-width": it.line ? 2 : 2.5 }));
       else
-        svg.appendChild(svgEl("rect", { x: lx, y: legendY - 5, width: 14, height: 10, fill: it.color, "fill-opacity": alpha }));
+        svg.appendChild(svgEl("rect", { x: lx, y: legendY - 5, width: 14, height: 10, fill: it.color, "fill-opacity": showSd ? alpha * 0.4 : alpha, stroke: it.color }));
       svg.appendChild(svgEl("text", { x: lx + 19, y: legendY + 4, "font-size": 11, fill: "#222" }, it.name));
     }
 
@@ -3429,11 +3468,11 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     show("msPanelTables", t);
     show("msPanelClasses", t);
     show("msPanelRows", t);
-    show("msSdRow", t);
+    show("msSdRow", true);
     show("msUnitsRow", t);
     show("msDiffPairedRow", t);
     show("msPanelAssist", t);
-    show("msClassStyleRow", t);
+    show("msClassStyleRow", true);
     show("msFigWaveRow", t);
     show("msOscLegendRow", !t);
     show("btnMsTableOut", t);

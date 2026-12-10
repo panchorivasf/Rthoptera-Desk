@@ -66,10 +66,10 @@ figcaption b{color:var(--teal)}
 <div class="row l2"><span class="t">1.2 Conventions used in this manual</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.3 What changed in 0.9.14</span><span class="d"></span><span class="n">5</span></div>
 <div class="row l2"><span class="t">1.4 What changed in 0.9.13</span><span class="d"></span><span class="n">6</span></div>
-<div class="row l2"><span class="t">1.5 What changed in 0.9.12</span><span class="d"></span><span class="n">6</span></div>
+<div class="row l2"><span class="t">1.5 What changed in 0.9.12</span><span class="d"></span><span class="n">7</span></div>
 <div class="row l2"><span class="t">1.6 What changed in 0.9.11</span><span class="d"></span><span class="n">7</span></div>
 <div class="row l2"><span class="t">1.7 What changed in 0.9.10</span><span class="d"></span><span class="n">7</span></div>
-<div class="row l2"><span class="t">1.8 What changed in 0.9.9</span><span class="d"></span><span class="n">7</span></div>
+<div class="row l2"><span class="t">1.8 What changed in 0.9.9</span><span class="d"></span><span class="n">8</span></div>
 <div class="row l2"><span class="t">1.9 What changed in 0.9.8</span><span class="d"></span><span class="n">8</span></div>
 <div class="row l2"><span class="t">1.10 What changed in 0.9.7</span><span class="d"></span><span class="n">8</span></div>
 <div class="row l2"><span class="t">1.11 What changed in 0.9.6</span><span class="d"></span><span class="n">9</span></div>
@@ -192,6 +192,7 @@ figcaption b{color:var(--teal)}
 <li><b>Label assistant</b> (section 10.6): after a few selections of each class are labelled by hand, it labels the rest from their timing and envelope (never their spectrum), reports its leave-one-out accuracy, leaves uncertain selections for you (<code>U</code> steps to them), labels nothing when its accuracy is below 80%, and marks its labels in the labelled table.</li>
 <li><b>Order and groups</b>: ▲ / ▼ move a whole label in the plotting order, and labels can be pooled into groups (S1A, S2A → A), with a suggestion from the label names. The Difference PSD then compares groups.</li>
 <li><b>Brushed stretches</b>: label buttons float over the oscillogram (brush a stretch, click its label); <b>Save as annotations</b> saves the stretches in one step as a Raven selection table, with optional <b>Label layers</b> as extra columns (e.g. Specimen and Type); an optional legend of the oscillogram’s labels.</li>
+<li><b>Same drawing options in both modes</b>: <b>Draw spectra as</b> lines or filled areas, and the <b>±1 SD band</b>, now also for brushed stretches (which start with lines).</li>
 <li><b>One Download button</b> in the Export panel, with ticks for the figures (spectra, difference), the formats (PNG, SVG, CSV) and <b>Single figure</b> to stack the figures in one file.</li>
 <li><b>Fixed: selection tables matched to the wrong recording.</b> A recording name with a dot in it (<code>Ch. intermedius …</code>) lost everything after the dot when tables were matched, and a loose fallback could then put the table on another recording whose name started the same way. Names are now compared in full (apart from the extension, capitals, spaces and punctuation), a partial match is used only when a single recording fits, and the table card names the recordings each table was matched to. Class spectra made in 0.9.13 from several tables should be checked.</li>
 <li><b>Summary Analysis</b> (section 11.2): the variable ranking adds ω² (η² corrected for small samples), the ANOVA F, its p value and the Holm-corrected p value, each explained in a tooltip.</li>
@@ -898,6 +899,7 @@ figcaption b{color:var(--teal)}
 <li>The values belong to the labels, not to the recording, so they are kept when the next recording is opened; only new labels need filling.</li>
 </ul>
 <p>In <b>Label classes from selection tables</b> mode, every layer is a column of the imported tables: choose <i>Type</i> as the <b>Label column</b> to get the classes A and B directly, and <b>Average over: Column: Specimen</b> with <b>Paired</b> to compare them within each animal.</p>
+<p>The spectra of the labels are drawn as in table mode: <b>Draw spectra as</b> <b>Lines</b> or <b>Filled areas</b>, and <b>±1 SD band</b> shades the standard deviation across a label’s selections (for labels with at least 2). The black line is always the mean spectrum of the whole recording.</p>
 <p><b>Legend on the waveform</b> (Spectrum panel) adds a legend of the labels coloured on the oscillogram, on a row above it, in the figure and its export.</p>
 <ul>
 <li><b>Zooming in time.</b> The wheel over the oscillogram zooms around the pointer; the <b>Time zoom</b> buttons <b>+</b>/<b>−</b> zoom around the centre, <b>⤢ Sel</b> zooms to the brushed stretch (or the last selection) and <b>Fit</b> (or a double-click) shows the whole wave. <code>Shift</code>+wheel, Alt-drag or middle-drag pans. Brushing works at any zoom, so short strokes can be picked precisely. The exported figure shows the oscillogram as zoomed; press <b>Fit</b> first to export the whole wave.</li>
@@ -967,7 +969,7 @@ figcaption b{color:var(--teal)}
 <li><b>Average over</b> <b>Recordings</b> (the default), a <b>Column</b> of the tables, or <b>Selections</b>. With recordings, the selections of each recording are averaged first and the class spectrum is the mean of those recording means, so twenty selections from one male count once. A column does the same by its value: choose a specimen ID column so that two recordings of the same animal count once too (rows where that cell is empty count by their recording). The legend shows both counts, e.g. <i>closing (3 rec, 41 sel)</i>, and the SD band and CSV count are across those units.</li>
 <li>The classes are drawn relative to the highest class mean in the range shown, so the tallest peak is 1 and the classes keep their relative levels. <b>Scale</b> shows this as linear relative power or in dB (down to −60 dB).</li>
 </ul>
-<p><b>±1 SD band</b> shades the standard deviation around each class mean. <b>Class spectra</b> draws each class as a line (the default, best for comparing classes) or as a filled area using the <b>Opacity</b> setting. A shorter window gives smoother curves. Up to version 0.9.13 this tab averaged magnitude spectra without overlap, as seewave’s <code>meanspec</code> in R; figures and CSV files from those versions differ, mostly in the height of secondary peaks on a linear scale.</p>
+<p><b>±1 SD band</b> shades the standard deviation around each class mean. <b>Draw spectra as</b> draws each class as a line (the default, best for comparing classes) or as a filled area using the <b>Opacity</b> setting. A shorter window gives smoother curves. Up to version 0.9.13 this tab averaged magnitude spectra without overlap, as seewave’s <code>meanspec</code> in R; figures and CSV files from those versions differ, mostly in the height of secondary peaks on a linear scale.</p>
 
 <h3>Difference PSD</h3>
 <p>Tick <b>Show A − B below the spectra</b> in the <b>Difference PSD</b> panel to plot how two groups differ, frequency by frequency. Tick one or more labels as <b>A</b> and one or more as <b>B</b> (a label cannot be in both; several labels in a group are pooled). It works in both modes: with label classes, and with the labels of brushed stretches.</p>

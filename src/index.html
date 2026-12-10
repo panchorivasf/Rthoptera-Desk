@@ -7651,8 +7651,8 @@
                     <input type="number" id="msFMax" placeholder="max" min="0" step="1" style="width: 50px" oninput="msDraw()" />
                   </div>
                   <div data-grid-host="msGrid" data-grid-on="0" data-grid-width="0.5" data-grid-color="#bbbbbb" data-grid-type="dashed" data-grid-redraw="msDraw"></div>
-                  <div class="row" id="msClassStyleRow" style="display: none">
-                    <span style="color: var(--txt2); font-size: 11px; width: 110px">Class spectra</span>
+                  <div class="row" id="msClassStyleRow">
+                    <span style="color: var(--txt2); font-size: 11px; width: 110px">Draw spectra as</span>
                     <select id="msClassStyle" onchange="msDraw()" style="width: 90px" title="Lines compare classes best; filled areas use the Opacity above">
                       <option value="lines" selected>Lines</option>
                       <option value="fill">Filled areas</option>
@@ -7664,7 +7664,7 @@
                   <label class="row" id="msFigWaveRow" style="display: none; font-size: 11px; color: var(--txt2); gap: 4px" title="Put the recording and time range shown in the selection viewer above the spectra, coloured by class, in the figure and in its PNG/SVG export">
                     <input type="checkbox" id="msFigWave" onchange="msDraw()" /> Waveform above the spectra
                   </label>
-                  <label class="row" id="msSdRow" style="display: none; font-size: 11px; color: var(--txt2); gap: 4px" title="Shade ±1 standard deviation of the selections' spectra around each class mean">
+                  <label class="row" id="msSdRow" style="font-size: 11px; color: var(--txt2); gap: 4px" title="Shade ±1 standard deviation of the selections' spectra around each label's (or class's) mean; needs at least 2 selections of the label">
                     <input type="checkbox" id="msSd" onchange="msDraw()" /> ±1 SD band
                   </label>
                   <div class="row">

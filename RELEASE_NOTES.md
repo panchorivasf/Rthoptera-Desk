@@ -47,6 +47,8 @@
 - **Brushed stretches**: label buttons over the oscillogram; **Save as annotations** writes a Raven
   selection table in one step, with optional **Label layers** (e.g. Specimen and Type columns);
   optional legend on the waveform.
+- **Brushed stretches and label classes are drawn alike**: **Draw spectra as** lines or filled
+  areas, and the **±1 SD band**, in both modes (brushed mode now starts with lines).
 - **Export**: one Download button with ticks for figures, formats (PNG, SVG, CSV) and
   **Single figure** (the figures stacked in one file).
 - The selection viewer shows which recording of how many it displays, with buttons to step
