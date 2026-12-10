@@ -7,13 +7,18 @@
 // e.g. the opening and closing strokes, or a male and a female, can be read
 // against each other.
 //
-// What carries over exactly from the Shiny app:
-//   - the mean spectrum is seewave::meanspec's: a Hann window of the chosen
-//     length, no overlap, the magnitude spectra of all windows averaged, then
-//     normalised to a maximum of 1;
+// The spectrum is a Welch power spectral density (see psdOf): Hann windows
+// overlapping by half, power per Hz, averaged over the windows (mean or
+// median). Up to 0.9.13 it was a port of seewave::meanspec (no overlap,
+// averaged magnitudes); power per Hz is what lets recordings at different
+// sampling rates be averaged and compared, and what the Difference PSD
+// below the spectra is built on.
+//
+// What carries over from the Shiny app:
 //   - the oscillogram is min-max scaled to -1..1;
-//   - a selection's spectrum is scaled by the largest (scaled) amplitude
-//     inside it, so a loud stroke draws a taller area than a quiet one;
+//   - a selection's spectrum is scaled by the square of the largest (scaled)
+//     amplitude inside it, so a loud stroke draws a taller area than a quiet
+//     one;
 //   - the selections' colours come from the same colour-blind-safe palette,
 //     and the brushed stretch is recoloured on the oscillogram.
 // Differences: the frequency axis is in kHz (meanspec returns kHz; the Shiny
@@ -39,6 +44,7 @@
   let msRate = 1;
   let msDur = 0;
   let msLabel = "";
+  let msFileName = ""; // the brushed wave's file name, with its extension
   let msMin = 0; // waveform extremes, for the -1..1 scaling
   let msMax = 1;
   let msFull = null; // { freqs (kHz), amp } of the whole wave, window = msFullWl
@@ -149,42 +155,89 @@
     return isFinite(v) ? v : fallback;
   }
 
-  // ── The mean spectrum itself ──────────────────────────────────────
-  // seewave::meanspec(wave, from, to, wl, ovlp = 0, norm = TRUE). A stretch
-  // shorter than one window is zero-padded into a single window rather than
-  // refused.
-  function meanSpectrum(i0, i1, wl) {
-    return meanSpectrumOf(msSamples, msRate, i0, i1, wl);
+  // ── The spectrum estimator ────────────────────────────────────────
+  // Welch's power spectral density: Hann windows of the chosen length,
+  // overlapping by half, each window's power |X(f)|² scaled to a one-sided
+  // density per Hz (1 / (fs · Σw²), doubled except at 0 Hz and Nyquist),
+  // then averaged over the windows: the mean, or the median (robust to a
+  // click or a gust in a few windows). A stretch shorter than one window is
+  // zero-padded into a single window rather than refused.
+  //
+  // Being a density (per Hz), the values do not depend on the sampling rate
+  // or the window length, so recordings at 44.1, 96 or 192 kHz can be put
+  // on one frequency grid and averaged or compared directly.
+  const MEDIAN_MAX_CELLS = 24_000_000; // windows × bins kept for a median
+
+  function avgMode() {
+    return $("msAvg")?.value === "median" ? "median" : "mean";
   }
 
-  function meanSpectrumOf(samples, rate, i0, i1, wl) {
+  function psdOf(samples, rate, i0, i1, wl, avg) {
     const n = Math.max(1, i1 - i0);
-    const frames = Math.max(1, Math.floor(n / wl));
+    const hop = wl / 2;
+    const frames = n <= wl ? 1 : Math.floor((n - wl) / hop) + 1;
     const bins = wl / 2 + 1;
-    const acc = new Float64Array(bins);
     const win = hann(wl);
+    let u = 0;
+    for (let k = 0; k < wl; k++) u += win[k] * win[k];
+    const scale = 1 / (rate * u);
+    const med = avg === "median" && frames > 2 && frames * bins <= MEDIAN_MAX_CELLS;
+    const store = med ? new Float32Array(frames * bins) : null;
+    const acc = new Float64Array(bins);
     const re = new Float32Array(wl);
     const im = new Float32Array(wl);
     for (let f = 0; f < frames; f++) {
       re.fill(0);
       im.fill(0);
-      const start = i0 + f * wl;
+      const start = i0 + f * hop;
       const len = Math.min(wl, i1 - start);
       for (let k = 0; k < len; k++) re[k] = samples[start + k] * win[k];
       fft(re, im, wl);
-      for (let b = 0; b < bins; b++) acc[b] += Math.hypot(re[b], im[b]);
+      for (let b = 0; b < bins; b++) {
+        const p = (re[b] * re[b] + im[b] * im[b]) * scale * (b > 0 && b < bins - 1 ? 2 : 1);
+        if (store) store[f * bins + b] = p;
+        else acc[b] += p;
+      }
     }
-    let mx = 0;
-    for (let b = 0; b < bins; b++) {
-      acc[b] /= frames;
-      if (acc[b] > mx) mx = acc[b];
-    }
+    if (store) {
+      const col = new Float32Array(frames);
+      const mid = frames >> 1;
+      for (let b = 0; b < bins; b++) {
+        for (let f = 0; f < frames; f++) col[f] = store[f * bins + b];
+        col.sort();
+        acc[b] = frames % 2 ? col[mid] : (col[mid - 1] + col[mid]) / 2;
+      }
+    } else for (let b = 0; b < bins; b++) acc[b] /= frames;
     const freqs = new Float64Array(bins);
-    for (let b = 0; b < bins; b++) {
-      freqs[b] = (b * rate) / wl / 1000;
-      if (mx > 0) acc[b] /= mx;
-    }
-    return { freqs, amp: acc };
+    for (let b = 0; b < bins; b++) freqs[b] = (b * rate) / wl / 1000;
+    return { freqs, psd: acc, dfHz: rate / wl, nyq: rate / 2000, median: !!store };
+  }
+
+  // Brush mode: the PSD of a stretch of the loaded wave, with `amp` the
+  // PSD scaled to a maximum of 1 for drawing.
+  function meanSpectrum(i0, i1, wl) {
+    const sp = psdOf(msSamples, msRate, i0, i1, wl, avgMode());
+    let mx = 0;
+    for (let b = 0; b < sp.psd.length; b++) if (sp.psd[b] > mx) mx = sp.psd[b];
+    sp.amp = new Float64Array(sp.psd.length);
+    if (mx > 0) for (let b = 0; b < sp.psd.length; b++) sp.amp[b] = sp.psd[b] / mx;
+    return sp;
+  }
+
+  // The y axis of the spectra: relative power (the tallest curve peaks at
+  // 1), or the same in dB, cut off DB_FLOOR below the peak.
+  const DB_FLOOR = -60;
+  function yScale() {
+    const db = $("msScale")?.value === "db";
+    return db
+      ? { db, lo: DB_FLOOR, label: "Relative power (dB)", T: (v) => (v > 0 ? 10 * Math.log10(v) : -Infinity) }
+      : { db, lo: 0, label: "Relative power", T: (v) => v };
+  }
+
+  // A class's size for the legend: recordings and selections, or selections.
+  function nText(c) {
+    const w = unitWord();
+    return w ? `${c.nUnits} ${w}, ${c.n} sel` : `n=${c.n}`;
   }
 
   function wl() {
@@ -196,8 +249,9 @@
     return r > 0 ? (2 * (a - msMin)) / r - 1 : 0;
   }
 
-  // Largest scaled amplitude in [t0, t1] — the factor the Shiny app
-  // multiplies a selection's normalised spectrum by.
+  // Largest scaled amplitude in [t0, t1]. A selection's spectrum (scaled to
+  // a maximum of 1) is multiplied by its square, so a loud stroke draws a
+  // taller area than a quiet one, in power as the spectrum is.
   function peakScaled(t0, t1) {
     const i0 = Math.max(0, Math.floor(t0 * msRate));
     const i1 = Math.min(msSamples.length, Math.ceil(t1 * msRate));
@@ -210,8 +264,8 @@
     const i0 = Math.max(0, Math.floor(t0 * msRate));
     const i1 = Math.min(msSamples.length, Math.ceil(t1 * msRate));
     const sp = meanSpectrum(i0, i1, wl());
-    const k = peakScaled(t0, t1);
-    for (let b = 0; b < sp.amp.length; b++) sp.amp[b] *= k;
+    const k = Math.max(0, peakScaled(t0, t1));
+    for (let b = 0; b < sp.amp.length; b++) sp.amp[b] *= k * k;
     return sp;
   }
 
@@ -276,8 +330,11 @@
           : "Its brushed selections will be lost.",
         load: (entry) => {
           const ok = entry.samples.length <= MAX_SAMPLES;
-          msSetWave(entry.samples, entry.rate, entry.name.replace(/\.[^/.]+$/, ""));
-          if (ok) msLibSelectedId = entry.id;
+          msSetWave(entry.samples, entry.rate, entry.name.replace(/\.[a-z0-9]{1,5}$/i, ""));
+          if (ok) {
+            msLibSelectedId = entry.id;
+            msFileName = entry.name;
+          }
           msRenderLibPicker();
         },
       });
@@ -298,7 +355,8 @@
   function msUpdateUi() {
     if (msMode === "tables") return msUpdateTablesUi();
     const has = !!msSamples;
-    ["btnMsAdd", "btnMsClear", "btnMsPng", "btnMsSvg", "btnMsCsv"].forEach((id) => {
+    renderLayers();
+    ["btnMsAdd", "btnMsClear", "btnMsExport"].forEach((id) => {
       const b = $(id);
       if (b) b.disabled = !has;
     });
@@ -312,6 +370,8 @@
     if (add) add.disabled = !has || !msPending;
     const clr = $("btnMsClear");
     if (clr) clr.disabled = !msSels.length;
+    const sv = $("btnMsSaveAnnot");
+    if (sv) sv.disabled = !msSels.length;
     const pend = $("msPendingInfo");
     if (pend)
       pend.textContent = msPending
@@ -419,9 +479,10 @@
     inp.select();
   }
 
-  async function msAddSelection() {
+  // nameGiven: from a label chip over the oscillogram.
+  async function msAddSelection(nameGiven) {
     if (!msSamples || !msPending) return;
-    let name = $("msSelName").value;
+    let name = typeof nameGiven === "string" ? nameGiven : $("msSelName").value;
     if (name === "Custom...") name = ($("msSelNameCustom").value || "").trim() || "selection";
     const t0 = Math.round(msPending.t0 * 1000) / 1000;
     const t1 = Math.round(msPending.t1 * 1000) / 1000;
@@ -463,10 +524,11 @@
   function brushGroups() {
     const byName = new Map();
     msSels.forEach((s) => {
-      let g = byName.get(s.name);
+      const key = groupOf(s.name);
+      let g = byName.get(key);
       if (!g) {
-        g = { name: s.name, color: s.color, n: 0, sels: [] };
-        byName.set(s.name, g);
+        g = { name: key, color: key === s.name ? s.color : brushColorOf(key), n: 0, sels: [] };
+        byName.set(key, g);
       }
       g.n++;
       g.sels.push(s);
@@ -481,6 +543,168 @@
       g.spec = { freqs: f, amp };
       return g;
     });
+  }
+
+  // ── Label layers (brush mode) ──
+  // Extra columns for the saved annotations: each layer has a name (e.g.
+  // Specimen, Section) and a value for each label (S1A → S1 and A). Values
+  // are set per label, by hand or with Split labels, so nothing is guessed
+  // at save time. Kept across waves: a new label only needs its values.
+  let msLayers = []; // { name, vals: { label: value } }
+
+  function brushLabels() {
+    const out = [];
+    msSels.forEach((s) => !out.includes(s.name) && out.push(s.name));
+    return out;
+  }
+
+  // "S1A" → ["S1", "A"], "M3_closing" → ["M3", "closing"]: split after the
+  // last digit; null for a label without a digit or with nothing after it.
+  function splitLabel(l) {
+    const m = /^(.*\d)(\D+)$/.exec(String(l).trim());
+    if (!m) return null;
+    const t = (x) => x.replace(/^[\s_.\-:]+|[\s_.\-:]+$/g, "");
+    const a = t(m[1]),
+      b = t(m[2]);
+    return a && b ? [a, b] : null;
+  }
+
+  function msLayerSplit() {
+    const labels = brushLabels();
+    if (!labels.some((l) => splitLabel(l))) {
+      alert("No label has a number followed by a type (as S1A or M3_closing), so there is nothing to split. Add the layers and type their values.");
+      return;
+    }
+    const want = ["Specimen", "Type"];
+    const layers = want.map((n, i) => {
+      let L = msLayers[i];
+      if (!L) msLayers.push((L = { name: n, vals: {} }));
+      return L;
+    });
+    labels.forEach((l) => {
+      const p = splitLabel(l);
+      if (!p) return;
+      layers.forEach((L, i) => !String(L.vals[l] || "").trim() && (L.vals[l] = p[i]));
+    });
+    renderLayers(true);
+  }
+
+  function msLayerAdd() {
+    let n = msLayers.length + 1;
+    while (msLayers.some((L) => L.name === "Layer " + n)) n++;
+    msLayers.push({ name: "Layer " + n, vals: {} });
+    renderLayers(true);
+  }
+
+  // Column names must not clash with each other or with the table's own.
+  const RAVEN_COLS = ["selection", "view", "channel", "begin time (s)", "end time (s)", "low freq (hz)", "high freq (hz)", "delta time (s)", "delta freq (hz)", "begin file", "file offset (s)", "annotation"];
+  function layerColumns() {
+    const used = new Set(RAVEN_COLS);
+    return msLayers.map((L, i) => {
+      let base = String(L.name || "").replace(/[\t\r\n]+/g, " ").trim() || `Layer ${i + 1}`;
+      let name = base,
+        k = 2;
+      while (used.has(name.toLowerCase())) name = `${base} ${k++}`;
+      used.add(name.toLowerCase());
+      return name;
+    });
+  }
+
+  function renderLayers(force) {
+    const box = $("msLayerList");
+    if (!box) return;
+    if (!force && box.contains(document.activeElement)) return;
+    box.innerHTML = "";
+    const labels = brushLabels();
+    if (!msLayers.length) {
+      box.appendChild(el("div", "color:var(--txt3);font-size:10px", "No extra layers: the file has the labels only."));
+      return;
+    }
+    const cell = "width:70px;flex-shrink:0;font-size:11px;min-width:0";
+    const head = el("div", "display:flex;gap:3px;align-items:center");
+    head.appendChild(el("span", "flex:1;min-width:40px;font-size:10px;color:var(--txt3)", "Label"));
+    msLayers.forEach((L, i) => {
+      const wrapH = el("span", "display:flex;align-items:center;" + cell);
+      const nm = document.createElement("input");
+      nm.type = "text";
+      nm.value = L.name;
+      nm.title = "Name of this layer: the column name in the saved file";
+      nm.style.cssText = "width:56px;font-size:10px;font-weight:600";
+      nm.onchange = () => {
+        L.name = nm.value.trim() || L.name;
+        renderLayers(true);
+      };
+      const x = document.createElement("button");
+      x.className = "xbtn";
+      x.textContent = "×";
+      x.title = "Remove this layer";
+      x.style.fontSize = "10px";
+      x.onclick = () => {
+        msLayers.splice(i, 1);
+        renderLayers(true);
+      };
+      wrapH.append(nm, x);
+      head.appendChild(wrapH);
+    });
+    box.appendChild(head);
+    if (!labels.length) {
+      box.appendChild(el("div", "color:var(--txt3);font-size:10px", "Add selections to fill in their values."));
+      return;
+    }
+    labels.forEach((l) => {
+      const row = el("div", "display:flex;gap:3px;align-items:center");
+      const name = el("span", "flex:1;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px", l);
+      name.title = l;
+      row.appendChild(name);
+      msLayers.forEach((L) => {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = L.vals[l] || "";
+        inp.style.cssText = cell;
+        inp.title = `${L.name} of “${l}”`;
+        inp.onchange = () => (L.vals[l] = inp.value.trim());
+        row.appendChild(inp);
+      });
+      box.appendChild(row);
+    });
+    const missing = msLayers.some((L) => labels.some((l) => !String(L.vals[l] || "").trim()));
+    if (missing) box.appendChild(el("div", "color:#d29922;font-size:10px", "Some values are empty; they are saved as empty cells."));
+  }
+
+  // One step: the brushed stretches, with their labels, saved as a Raven
+  // selection table, the same format as Annotate's export (with Begin File
+  // and File Offset), named <recording>_annotations_raven.selections.txt so
+  // that table mode matches it to its recording by name or by Begin File.
+  // Each label layer adds a column after Annotation.
+  async function msSaveAnnotations() {
+    if (!msSels.length) return;
+    // Begin File carries the full file name, extension included, so the
+    // table matches its recording exactly when imported again.
+    const file = String(msFileName || msLabel || "recording");
+    const base = file.replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[^\w.-]+/g, "_") || "recording";
+    const nyq = msRate / 2;
+    const f6 = (v) => v.toFixed(6);
+    const f2 = (v) => v.toFixed(2);
+    const clean = (t) => String(t).replace(/[\t\r\n]+/g, " ");
+    const rows = msSels.slice().sort((x, y) => x.t0 - y.t0 || x.t1 - y.t1);
+    const cols = layerColumns();
+    const txt =
+      "Selection\tView\tChannel\tBegin Time (s)\tEnd Time (s)\tLow Freq (Hz)\tHigh Freq (Hz)\tDelta Time (s)\tDelta Freq (Hz)\tBegin File\tFile Offset (s)\tAnnotation" +
+      cols.map((c) => "\t" + clean(c)).join("") +
+      "\n" +
+      rows
+        .map((r, i) =>
+          [i + 1, "Spectrogram 1", 1, f6(r.t0), f6(r.t1), f2(0), f2(nyq), f6(r.t1 - r.t0), f2(nyq), clean(file), f6(r.t0), clean(r.name)]
+            .concat(msLayers.map((L) => clean(L.vals[r.name] || "")))
+            .join("\t"),
+        )
+        .join("\n") +
+      "\n";
+    await dlFile(base + "_annotations_raven.selections.txt", txt, "text/plain", { exactName: true });
+    const msg = `Saved ${rows.length} selection${rows.length === 1 ? "" : "s"} of ${file} as annotations (Raven selection table).`;
+    if (typeof log === "function") log(msg);
+    const info = $("msPendingInfo");
+    if (info) info.textContent = msg;
   }
 
   function msClearSelections() {
@@ -542,7 +766,14 @@
     return { mins, maxs, nBins };
   }
 
+  // The main figure, then the difference figure below it.
   function msDraw() {
+    drawMain();
+    renderGroups();
+    msDrawDiff();
+  }
+
+  function drawMain() {
     if (msMode === "tables") return msDrawClasses();
     const wrap = $("msFigure");
     if (!wrap) return;
@@ -558,7 +789,12 @@
       R = 22;
     const pw = W - L - R;
     const titleH = 34;
-    const oscTop = titleH,
+    // Optional legend of the oscillogram's colours, one entry per label,
+    // on a row of its own above it.
+    const oscLabels = [];
+    msSels.forEach((s) => !oscLabels.some((o) => o.name === s.name) && oscLabels.push({ name: s.name, color: s.color }));
+    const oscLeg = !!$("msOscLegend")?.checked && oscLabels.length > 0;
+    const oscTop = titleH + (oscLeg ? 20 : 0),
       oscH = 150;
     const legendY = oscTop + oscH + 56;
     const specTop = legendY + 18,
@@ -581,6 +817,17 @@
       svg.appendChild(
         mdTitle({ x: L, y: 22, "font-size": 17, fill: "#111", "font-weight": 600 }, title),
       );
+
+    if (oscLeg) {
+      let lx = L + pw;
+      const ly = titleH + 6;
+      for (let i = oscLabels.length - 1; i >= 0; i--) {
+        const o = oscLabels[i];
+        lx -= 30 + o.name.length * 6.4;
+        svg.appendChild(svgEl("line", { x1: lx, y1: ly, x2: lx + 14, y2: ly, stroke: o.color, "stroke-width": 2.5 }));
+        svg.appendChild(svgEl("text", { x: lx + 19, y: ly + 4, "font-size": 11, fill: "#222" }, o.name));
+      }
+    }
 
     // ── Oscillogram ── (the zoomed time range msBV0..msBV1)
     if (!(msBV1 > msBV0)) {
@@ -658,16 +905,15 @@
     svg.appendChild(brushRect);
 
     // ── Spectrum ──
-    const fNyq = msRate / 2000;
-    let f0 = num("msFMin", 0);
-    let f1 = num("msFMax", fNyq);
-    f0 = Math.max(0, Math.min(f0, fNyq));
-    f1 = Math.max(f0 + 0.01, Math.min(f1, fNyq));
+    const [f0, f1] = freqRange(msRate / 2000);
     const groups = brushGroups(); // selections pooled by label
     const gName = (g) => (g.n > 1 ? `${g.name} (n=${g.n})` : g.name);
-    const yMax = Math.max(1, ...groups.map((g) => Math.max(...g.spec.amp))) * 1.05;
+    const ys = yScale();
+    const yLo = ys.lo;
+    const yMax = ys.db ? 3 : Math.max(1, ...groups.map((g) => Math.max(...g.spec.amp))) * 1.05;
     const fX = (f) => L + ((f - f0) / (f1 - f0)) * pw;
-    const sY = (a) => specTop + specH * (1 - a / yMax);
+    const yPix = (v) => specTop + specH * (1 - (v - yLo) / (yMax - yLo)); // v on the axis scale
+    const sY = (a) => yPix(Math.max(yLo, ys.T(a)));
 
     const area = (spec, color, alpha) => {
       let d = "";
@@ -696,7 +942,7 @@
           }),
         );
       niceTicks(f0, f1, 10).forEach((f) => gl(fX(f), specTop, fX(f), specTop + specH));
-      niceTicks(0, yMax, 5).forEach((a) => gl(L, sY(a), L + pw, sY(a)));
+      niceTicks(yLo, yMax, 5).forEach((a) => gl(L, yPix(a), L + pw, yPix(a)));
     }
     groups.forEach((s) => {
       const line = area(s.spec);
@@ -705,7 +951,7 @@
       const xs = fX(Math.max(f0, s.spec.freqs[0]));
       svg.appendChild(
         svgEl("path", {
-          d: line + `L${x1.toFixed(1)},${sY(0).toFixed(1)}L${xs.toFixed(1)},${sY(0).toFixed(1)}Z`,
+          d: line + `L${x1.toFixed(1)},${yPix(yLo).toFixed(1)}L${xs.toFixed(1)},${yPix(yLo).toFixed(1)}Z`,
           fill: s.color,
           "fill-opacity": alpha,
           stroke: "none",
@@ -724,12 +970,12 @@
       svg.appendChild(svgEl("text", { x, y: specTop + specH + 18, "text-anchor": "middle", "font-size": 11, fill: "#222" }, fmtTick(f)));
     });
     svg.appendChild(svgEl("text", { x: L + pw / 2, y: specTop + specH + 40, "text-anchor": "middle", "font-size": 12, fill: "#222" }, "Frequency (kHz)"));
-    niceTicks(0, yMax, 5).forEach((a) => {
-      const y = sY(a);
+    niceTicks(yLo, yMax, 5).forEach((a) => {
+      const y = yPix(a);
       svg.appendChild(svgEl("line", { x1: L - 4, y1: y, x2: L, y2: y, stroke: "#000" }));
       svg.appendChild(svgEl("text", { x: L - 7, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#222" }, fmtTick(a)));
     });
-    svg.appendChild(svgEl("text", { x: 14, y: specTop + specH / 2, "text-anchor": "middle", "font-size": 12, fill: "#222", transform: `rotate(-90 14 ${specTop + specH / 2})` }, "Amplitude"));
+    svg.appendChild(svgEl("text", { x: 14, y: specTop + specH / 2, "text-anchor": "middle", "font-size": 12, fill: "#222", transform: `rotate(-90 14 ${specTop + specH / 2})` }, ys.label));
 
     // Legend (right-aligned, above the spectrum): Mean, then each label
     const items = [{ name: "Mean", color: "#000", line: true }].concat(
@@ -758,9 +1004,10 @@
     svg.appendChild(hoverRect);
 
     wrap.appendChild(svg);
+    labelChips(wrap, svg, { L, pw, oscTop, tX, v0, v1 });
     msSvgEl = svg;
     msGeo = {
-      L, pw, oscTop, oscH, specTop, specH, f0, f1, yMax, fX, sY, tX,
+      L, pw, oscTop, oscH, specTop, specH, f0, f1, yMax, fX, sY, tX, T: ys.T,
       traces: [{ name: "Mean", color: "#000", spec: msFull }].concat(
         groups.map((g) => ({ name: gName(g), color: g.color, spec: g.spec })),
       ),
@@ -768,6 +1015,62 @@
 
     attachBrush(svg, brushRect);
     attachHover(svg, hoverRect);
+  }
+
+  // Floating buttons over the oscillogram, one per label already used: a
+  // click adds the brushed stretch with that label, so a repeated label is
+  // never typed again. Next to the brushed stretch while one is pending,
+  // otherwise at the left, dimmed. "+ New" goes to the custom name box.
+  // HTML over the SVG, so never part of an export.
+  function labelChips(wrap, svg, g) {
+    const names = [];
+    msSels.forEach((s) => !names.includes(s.name) && names.push(s.name));
+    if (!names.length) return;
+    wrap.style.position = "relative";
+    const k = svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width || 1) || 1; // CSS px per SVG unit
+    const on = !!msPending;
+    let x = g.L + 4;
+    if (on) x = Math.max(g.L, Math.min(g.tX(Math.max(g.v0, msPending.t0)), g.L + g.pw - 40));
+    const bar = el(
+      "div",
+      `position:absolute;left:${x * k}px;top:${(g.oscTop + 2) * k}px;max-width:${Math.max(160, (g.L + g.pw - x) * k)}px;` +
+        "display:flex;flex-wrap:wrap;gap:3px;z-index:2;pointer-events:auto" +
+        (on ? "" : ";opacity:0.45"),
+    );
+    bar.title = on ? "Add the brushed stretch with this label" : "Brush a stretch first, then click its label";
+    const chip = (text, color, onclick, title) => {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.title = title;
+      b.style.cssText =
+        "font-size:11px;line-height:14px;padding:1px 7px;border-radius:10px;cursor:pointer;" +
+        `border:1px solid ${color};background:rgba(255,255,255,0.92);color:#111;box-shadow:0 1px 2px rgba(0,0,0,0.25)`;
+      const dot = document.createElement("span");
+      dot.style.cssText = `display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:4px;vertical-align:-1px`;
+      b.prepend(dot);
+      b.onpointerdown = (ev) => ev.stopPropagation(); // not a brush start
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        onclick();
+      };
+      return b;
+    };
+    names.forEach((n) =>
+      bar.appendChild(chip(n, brushColorOf(n), () => on && msAddSelection(n), on ? `Add ${msPending.t0.toFixed(3)}–${msPending.t1.toFixed(3)} s as “${n}”` : "Brush a stretch first")),
+    );
+    bar.appendChild(
+      chip("+ New", "#888", () => {
+        const sel = $("msSelName");
+        if (sel) sel.value = "Custom...";
+        msOnNameChoice();
+        const c = $("msSelNameCustom");
+        if (c) {
+          c.value = "";
+          c.focus();
+        }
+      }, "Type a new label in the Selections panel"),
+    );
+    wrap.appendChild(bar);
   }
 
   function clientToSvgX(svg, clientX) {
@@ -922,7 +1225,10 @@
         const df = spec.freqs[1] - spec.freqs[0];
         return Math.max(0, Math.min(spec.freqs.length - 1, Math.round(f / df)));
       };
-      const rows = geo.traces.map((t) => ({ name: t.name, color: t.color, v: t.spec.amp[binOf(t.spec)] }));
+      const rows = geo.traces.map((t) => {
+        const v = t.spec.amp[binOf(t.spec)];
+        return { name: t.name, color: t.color, v: geo.T && isFinite(v) ? geo.T(v) : v };
+      });
       clear();
       g = svgEl("g", { class: "ms-ui", "pointer-events": "none" });
       g.appendChild(svgEl("line", { x1: x, y1: geo.specTop, x2: x, y2: geo.specTop + geo.specH, stroke: "#888", "stroke-dasharray": "3 3" }));
@@ -951,20 +1257,28 @@
   // can override. Each row takes its label from a chosen column, and labels
   // can be edited per row or for picked rows at once.
   //
-  // A class's spectrum: every selection's mean spectrum (meanspec, as above,
-  // normalised to a maximum of 1 so a loud recording does not outweigh a
-  // quiet one) is put on a common frequency grid by linear interpolation —
-  // recordings may differ in sampling rate — and averaged bin by bin; the
-  // average is then normalised to a maximum of 1. Above a recording's
-  // Nyquist frequency its selections simply do not contribute, so the
-  // per-bin count is exported with the CSV. The SD is the sample SD of the
-  // normalised spectra, scaled by the same factor as the mean.
+  // A class's spectrum: every selection's PSD is put on a common frequency
+  // grid by linear interpolation (recordings may differ in sampling rate),
+  // normalised to unit area or to a peak of 1 over the frequency range shown
+  // (up to the lowest Nyquist frequency among them), so a loud recording
+  // does not outweigh a quiet one, and averaged bin by bin: over recordings
+  // (each the mean of its selections) or over selections. All classes are
+  // then divided by the highest class mean in the range. Above a
+  // recording's Nyquist frequency its selections do not contribute, so the
+  // per-bin count is exported with the CSV. The SD is the sample SD across
+  // the units, scaled by the same factor as the mean.
   // ═══════════════════════════════════════════════════════════════════
   function libList() {
     return typeof audioLibrary !== "undefined" ? audioLibrary : [];
   }
 
-  const stemOf = (name) => String(name || "").replace(/\.[^/.]+$/, "").trim().toLowerCase();
+  // A file name without its extension. Only a real extension is removed
+  // (a dot and 1–5 letters or digits at the end): names such as
+  // "Ch. intermedius Khabarovsky Krai" or "rec_1.5hpf_cut" keep their dots.
+  const stemOf = (name) => String(name || "").trim().replace(/\.[a-z0-9]{1,5}$/i, "").trim().toLowerCase();
+  // Letters and digits only, for matching names that differ in spaces,
+  // dots or underscores ("Ch. intermedius" = "Ch_intermedius").
+  const normName = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
   const fileBase = (p) => String(p || "").split(/[\\/]/).pop().trim();
 
   // "rec.Table.1.selections.txt" or "rec_annotations_raven.selections.txt" → "rec"
@@ -982,18 +1296,21 @@
     const lib = libList();
     const exact = lib.find((x) => stemOf(x.name) === s);
     if (exact) return exact;
-    // A prefix either way (a recording saved as "rec_1hpf" for table "rec"),
-    // the longest one winning.
-    let best = null;
-    let bestLen = 2;
-    lib.forEach((x) => {
-      const xs = stemOf(x.name);
-      if ((s.startsWith(xs) || xs.startsWith(s)) && xs.length > bestLen) {
-        best = x;
-        bestLen = xs.length;
-      }
+    // The same name apart from spaces and punctuation.
+    const n = normName(s);
+    if (n.length < 4) return null;
+    const same = lib.filter((x) => normName(stemOf(x.name)) === n);
+    if (same.length === 1) return same[0];
+    if (same.length > 1) return null;
+    // A prefix either way (a recording saved as "rec_1hpf" for table
+    // "rec"), at least 4 characters, and only when exactly one recording
+    // fits: with two candidates the table is left for the user to assign,
+    // rather than guessed.
+    const fits = lib.filter((x) => {
+      const xn = normName(stemOf(x.name));
+      return xn.length >= 4 && (n.startsWith(xn) || xn.startsWith(n));
     });
-    return best;
+    return fits.length === 1 ? fits[0] : null;
   }
 
   const tableOf = (id) => msTables.find((t) => t.id === id);
@@ -1038,9 +1355,12 @@
     return matchEntry(t.stem) || (lib.length === 1 ? lib[0] : null);
   }
 
+  // A recording chosen on the table card overrides everything, Begin File
+  // included; otherwise Begin File, then the table's file name.
   function rowEntry(r) {
-    if (r.file) return matchEntry(stemOf(r.file));
     const t = tableOf(r.tableId);
+    if (t && t.libId != null) return libList().find((x) => x.id === t.libId) || null;
+    if (r.file) return matchEntry(stemOf(r.file));
     return t ? tableEntry(t) : null;
   }
 
@@ -1062,6 +1382,9 @@
     return msClassColor[label];
   }
 
+  // Classes in order of first appearance, or in the order set with the
+  // arrows of the Groups panel (msClassRank); classes not ranked yet follow.
+  let msClassRank = [];
   function classOrder() {
     const seen = [];
     const has = new Set();
@@ -1072,7 +1395,12 @@
         seen.push(l);
       }
     });
-    return seen;
+    if (!msClassRank.length) return seen;
+    const rk = (l) => {
+      const i = msClassRank.indexOf(l);
+      return i < 0 ? Infinity : i;
+    };
+    return seen.map((l, i) => [l, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map((x) => x[0]);
   }
 
   // ── Parsing ──
@@ -1238,6 +1566,7 @@
       sel.appendChild(o);
     });
     sel.value = msLabelColKey || "";
+    renderUnitsSelect();
   }
 
   async function msImportTables(input) {
@@ -1326,6 +1655,7 @@
     msRows.forEach((r) => {
       r.label = rawLabel(r);
       r.edited = false;
+      r.assist = null;
     });
     msRecompute();
   }
@@ -1364,24 +1694,32 @@
     msClassColor = {};
     msClassOff.clear();
     msClassSpecs = [];
+    msPlotSpecs = [];
     renderLabelColSelect();
     msRecompute();
   }
 
   // ── Computing the class spectra ──
   function rowSpec(r, entry, w) {
-    const key = `${entry.id}|${entry.samples.length}|${w}`;
+    const key = `${entry.id}|${entry.samples.length}|${avgMode()}|${w}`;
     if (r.specKey === key) return r.spec;
     const i0 = Math.max(0, Math.floor(r.t0 * entry.rate));
     const i1 = Math.min(entry.samples.length, Math.ceil(r.t1 * entry.rate));
-    r.spec = i1 - i0 >= 2 ? meanSpectrumOf(entry.samples, entry.rate, i0, i1, w) : null;
+    r.spec = i1 - i0 >= 2 ? psdOf(entry.samples, entry.rate, i0, i1, w, avgMode()) : null;
     r.specKey = key;
     return r.spec;
   }
 
+  // Every included selection's PSD on the common grid (msGridF, kHz; the
+  // finest bin spacing among the recordings), NaN above its recording's
+  // Nyquist frequency. Normalising and pooling happen at draw time
+  // (classStats), as they depend on the frequency range shown.
+  let msGridF = null;
+  let msUnits = []; // { label, rec, g, nyq, k }
+
   function computeClasses() {
     const w = wl();
-    const used = []; // { label, sp, df }
+    const used = []; // { label, rec, sp }
     liveRows().forEach((r) => {
       if (!r.on) return;
       const label = labelOf(r);
@@ -1389,55 +1727,378 @@
       const e = rowEntry(r);
       if (rowProblem(r, e)) return;
       const sp = rowSpec(r, e, w);
-      if (sp) used.push({ label, sp, df: e.rate / w / 1000 });
+      if (sp) used.push({ label, rec: e.id, row: r, sp });
     });
     msClassSpecs = [];
+    msPlotSpecs = [];
+    msUnits = [];
+    msGridF = null;
     if (!used.length) return;
-    const df = Math.min(...used.map((u) => u.df));
-    const fTop = Math.max(...used.map((u) => u.sp.freqs[u.sp.freqs.length - 1]));
+    let df = Infinity,
+      fTop = 0;
+    used.forEach((u) => {
+      df = Math.min(df, u.sp.dfHz / 1000);
+      fTop = Math.max(fTop, u.sp.nyq);
+    });
     const nb = Math.floor(fTop / df + 1e-9) + 1;
     const freqs = new Float64Array(nb);
     for (let b = 0; b < nb; b++) freqs[b] = b * df;
-    classOrder().forEach((label) => {
-      const mine = used.filter((u) => u.label === label);
-      if (!mine.length) return;
-      const sum = new Float64Array(nb);
-      const sq = new Float64Array(nb);
-      const cnt = new Uint32Array(nb);
-      mine.forEach((u) => {
-        const a = u.sp.amp;
-        const last = a.length - 1;
-        for (let b = 0; b < nb; b++) {
-          const x = freqs[b] / u.df;
-          if (x > last + 1e-9) break;
-          const i = Math.min(last, Math.floor(x));
-          const fr = x - i;
-          const v = i < last ? a[i] * (1 - fr) + a[i + 1] * fr : a[i];
-          sum[b] += v;
-          sq[b] += v * v;
-          cnt[b]++;
+    used.forEach((u) => {
+      const a = u.sp.psd;
+      const udf = u.sp.dfHz / 1000;
+      const last = a.length - 1;
+      const g = new Float64Array(nb).fill(NaN);
+      for (let b = 0; b < nb; b++) {
+        const x = freqs[b] / udf;
+        if (x > last + 1e-9) break;
+        const i = Math.min(last, Math.floor(x));
+        const fr = x - i;
+        g[b] = i < last ? a[i] * (1 - fr) + a[i + 1] * fr : a[i];
+      }
+      msUnits.push({ label: u.label, rec: u.rec, row: u.row, g, nyq: u.sp.nyq, k: 1 });
+    });
+    msGridF = freqs;
+    classStats();
+  }
+
+  function normMode() {
+    return $("msNorm")?.value === "peak" ? "peak" : "area";
+  }
+  // What the class spectra and the difference average over: each unit's
+  // selections are averaged first, then the units. A unit is a recording,
+  // the value of a chosen table column (e.g. a specimen ID, so that two
+  // recordings of one animal count once; rows with that cell empty fall
+  // back to their recording), or, without a key, each selection.
+  function unitsValue() {
+    if (msMode !== "tables") return "sel";
+    const v = $("msUnits")?.value || "rec";
+    if (v.startsWith("col:") && !(v.slice(4) in allCols())) return "rec";
+    return v;
+  }
+  function unitKeyFn() {
+    const v = unitsValue();
+    if (v === "sel") return null;
+    if (v.startsWith("col:")) {
+      const k = v.slice(4);
+      return (u) => {
+        const x = String((u.row && u.row.raw && u.row.raw[k]) ?? "").trim();
+        return x ? "c:" + x : "r:" + u.rec;
+      };
+    }
+    return (u) => "r:" + u.rec;
+  }
+  // The legend's word for a unit; "" for selections.
+  function unitWord() {
+    const v = unitsValue();
+    if (v === "sel") return "";
+    if (v.startsWith("col:")) return allCols()[v.slice(4)] || "units";
+    return "rec";
+  }
+  function renderUnitsSelect() {
+    const sel = $("msUnits");
+    if (!sel) return;
+    const cur = unitsValue();
+    const cols = allCols();
+    sel.innerHTML = "";
+    const add = (value, text) => {
+      const o = document.createElement("option");
+      o.value = value;
+      o.textContent = text;
+      sel.appendChild(o);
+    };
+    add("rec", "Recordings");
+    add("sel", "Selections");
+    Object.keys(cols).forEach((k) => add("col:" + k, "Column: " + cols[k]));
+    sel.value = cur;
+  }
+
+  // The frequency range shown, clamped to [0, fNyq] (kHz).
+  function freqRange(fNyq) {
+    let f0 = num("msFMin", 0);
+    let f1 = num("msFMax", fNyq);
+    f0 = Math.max(0, Math.min(f0, fNyq));
+    f1 = Math.max(f0 + 0.01, Math.min(f1, fNyq));
+    return [f0, f1];
+  }
+
+  // Scale every unit's PSD (u.k) to unit area, or to a peak of 1, over the
+  // band shown that all of them cover: [f0, min(f1, lowest Nyquist)]. Only
+  // spectral shape is left; recording level, distance and gain drop out.
+  // Restricting the band keeps e.g. low-frequency wind noise, or energy one
+  // recording cannot capture, from deciding the scaling. Returns the band.
+  function normaliseUnits(units, grid, f0, f1, mode) {
+    let fb = f1;
+    units.forEach((u) => (fb = Math.min(fb, u.nyq)));
+    const dfHz = (grid[1] - grid[0]) * 1000;
+    units.forEach((u) => {
+      let s = 0,
+        mx = 0;
+      for (let b = 0; b < grid.length; b++) {
+        const f = grid[b];
+        if (f < f0 - 1e-9) continue;
+        if (f > fb + 1e-9) break;
+        const v = u.g[b];
+        if (!isFinite(v)) continue;
+        s += v * dfHz;
+        if (v > mx) mx = v;
+      }
+      const d = mode === "peak" ? mx : s;
+      u.k = d > 0 ? 1 / d : 0;
+    });
+    return [f0, fb];
+  }
+
+  // Bin-by-bin mean, sample SD and count over the units — or, given keyOf,
+  // over the keys (recordings or specimens), each the mean of its own
+  // selections, so that many selections from one animal count once.
+  function poolStats(units, nb, keyOf) {
+    const groups = new Map();
+    units.forEach((u, i) => {
+      const key = keyOf ? keyOf(u) : i;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(u);
+    });
+    const vals = [...groups.values()].map((list) => {
+      const v = new Float64Array(nb);
+      for (let b = 0; b < nb; b++) {
+        let s = 0,
+          c = 0;
+        for (const m of list) {
+          const x = m.g[b];
+          if (isFinite(x)) {
+            s += x * m.k;
+            c++;
+          }
         }
+        v[b] = c ? s / c : NaN;
+      }
+      return v;
+    });
+    const mean = new Float64Array(nb);
+    const sd = new Float64Array(nb);
+    const cnt = new Uint32Array(nb);
+    for (let b = 0; b < nb; b++) {
+      let s = 0,
+        sq = 0,
+        c = 0;
+      for (const v of vals) {
+        const x = v[b];
+        if (!isFinite(x)) continue;
+        s += x;
+        sq += x * x;
+        c++;
+      }
+      cnt[b] = c;
+      if (!c) {
+        mean[b] = sd[b] = NaN;
+        continue;
+      }
+      const m = s / c;
+      mean[b] = m;
+      sd[b] = c > 1 ? Math.sqrt(Math.max(0, (sq - c * m * m) / (c - 1))) : 0;
+    }
+    return { mean, sd, cnt, nUnits: vals.length, nRec: new Set(units.map((u) => u.rec)).size };
+  }
+
+  // ── Groups ──
+  // Optionally the spectra are drawn by group instead of by label: each
+  // label can be given a group name (e.g. S1A, S2A, S3A → A), and labels
+  // with the same group are pooled into one curve, as if they had one label.
+  // A label without a group name stays on its own. The Difference PSD then
+  // picks groups instead of labels. Kept per label, in both modes.
+  let msGroupOf = {}; // label -> group name ("" = its own)
+
+  function groupsOn() {
+    return !!$("msGroupOn")?.checked;
+  }
+  function groupOf(label) {
+    if (!groupsOn()) return label;
+    const g = String(msGroupOf[label] || "").trim();
+    return g || label;
+  }
+  function groupColor(g) {
+    return msMode === "tables" ? colorOf(g) : brushColorOf(g);
+  }
+  // The labels that can be grouped, in plotting order.
+  function baseLabels() {
+    if (msMode === "tables") return classOrder().filter((l) => !msClassOff.has(l));
+    const seen = [];
+    msSels.forEach((s) => !seen.includes(s.name) && seen.push(s.name));
+    return seen;
+  }
+  // The groups in plotting order (first appearance of their labels).
+  function groupOrder() {
+    const out = [];
+    baseLabels().forEach((l) => {
+      const g = groupOf(l);
+      if (!out.includes(g)) out.push(g);
+    });
+    return out;
+  }
+
+  // Fill empty group names from the labels: what follows the last digit,
+  // so "S1A" → "A", "M3_closing" → "closing". Labels without a digit are
+  // left alone.
+  function msGroupSuggest() {
+    baseLabels().forEach((l) => {
+      if (String(msGroupOf[l] || "").trim()) return;
+      const m = /\d([^\d]+)$/.exec(l);
+      if (!m) return;
+      const g = m[1].replace(/^[\s_.\-:]+|[\s_.\-:]+$/g, "");
+      if (g) msGroupOf[l] = g;
+    });
+    const on = $("msGroupOn");
+    if (on) on.checked = true;
+    renderGroups(true);
+    msDraw();
+  }
+
+  // Move a label one place up (earlier: drawn underneath) or down in the
+  // plotting order. Brush mode reorders the selections, keeping each
+  // label's selections together; table mode ranks the classes.
+  function msMoveLabel(label, dir) {
+    const labels = baseLabels();
+    const i = labels.indexOf(label),
+      j = i + dir;
+    if (i < 0 || j < 0 || j >= labels.length) return;
+    [labels[i], labels[j]] = [labels[j], labels[i]];
+    if (msMode === "tables") {
+      const rest = classOrder().filter((l) => !labels.includes(l));
+      msClassRank = labels.concat(rest);
+      renderGroups(true);
+      msRecompute();
+      return;
+    }
+    const rank = (n) => labels.indexOf(n);
+    msSels = msSels.map((s, k) => [s, k]).sort((a, b) => rank(a[0].name) - rank(b[0].name) || a[1] - b[1]).map((x) => x[0]);
+    msUpdateUi();
+    renderGroups(true);
+    msDraw();
+  }
+
+  function renderGroups(force) {
+    const box = $("msGroupList");
+    if (!box) return;
+    if (!force && box.contains(document.activeElement)) return; // typing in it
+    box.innerHTML = "";
+    const labels = baseLabels();
+    if (!labels.length) {
+      box.appendChild(el("div", "color:var(--txt2);font-size:11px", "No labels yet."));
+      return;
+    }
+    const dl = $("msGroupNames");
+    if (dl) {
+      dl.innerHTML = "";
+      [...new Set(Object.values(msGroupOf).map((g) => String(g || "").trim()).filter(Boolean))].forEach((g) => {
+        const o = document.createElement("option");
+        o.value = g;
+        dl.appendChild(o);
       });
-      const amp = new Float64Array(nb);
-      const sd = new Float64Array(nb);
-      let mx = 0;
+    }
+    labels.forEach((l, idx) => {
+      const row = el("div", "display:flex;gap:4px;align-items:center;font-size:11px");
+      const name = el("span", "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", l);
+      name.title = l;
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = msGroupOf[l] || "";
+      inp.placeholder = "(own)";
+      inp.setAttribute("list", "msGroupNames");
+      inp.style.cssText = "width:64px;font-size:11px";
+      inp.title = "Group of this label: labels with the same group are pooled into one curve. Empty: the label stays on its own.";
+      inp.onchange = () => {
+        msGroupOf[l] = inp.value.trim();
+        renderGroups(true);
+        msDraw();
+      };
+      const mv = "font-size:9px;padding:0 4px;line-height:14px";
+      const up = document.createElement("button");
+      up.textContent = "▲";
+      up.style.cssText = mv;
+      up.disabled = idx === 0;
+      up.title = "Plot earlier (underneath)";
+      up.onclick = () => msMoveLabel(l, -1);
+      const dn = document.createElement("button");
+      dn.textContent = "▼";
+      dn.style.cssText = mv;
+      dn.disabled = idx === labels.length - 1;
+      dn.title = "Plot later (on top)";
+      dn.onclick = () => msMoveLabel(l, 1);
+      row.append(name, inp, up, dn);
+      box.appendChild(row);
+    });
+    if (!groupsOn()) return;
+    // The groups, with their colours (click to change).
+    const sum = el("div", "display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:11px;color:var(--txt2)");
+    groupOrder().forEach((g) => {
+      const n = labels.filter((l) => groupOf(l) === g).length;
+      const it = el("span", "display:flex;align-items:center;gap:3px");
+      const sw = document.createElement("button");
+      sw.style.cssText = `width:12px;height:12px;padding:0;border:1px solid #888;border-radius:3px;background:${groupColor(g)};cursor:pointer`;
+      sw.title = `${colorName(groupColor(g))}: colour of group “${g}”; click to change`;
+      sw.onclick = (ev) => {
+        ev.stopPropagation();
+        openColorPicker(sw, {
+          label: g,
+          get: () => groupColor(g),
+          setFor: (lab, hex) => (msMode === "tables" ? setClassColor(lab, hex) : setBrushColor(lab, hex)),
+          labels: groupOrder,
+          after: () => {
+            renderGroups(true);
+            msDraw();
+            if (msMode === "tables") msDrawViewer();
+          },
+        });
+      };
+      it.append(sw, el("span", "", n > 1 ? `${g} (${n})` : g));
+      sum.appendChild(it);
+    });
+    box.appendChild(sum);
+  }
+
+  // The class spectra for the range shown: units normalised, pooled per
+  // class (msClassSpecs, for the class counts) and per plotted curve
+  // (msPlotSpecs: the classes, or the groups), then all curves divided by
+  // the highest mean in the range (so the tallest peak is 1 and the curves
+  // keep their relative levels).
+  let msNormBand = null;
+  let msPlotSpecs = [];
+  function classStats() {
+    msClassSpecs = [];
+    msPlotSpecs = [];
+    if (!msGridF || !msUnits.length) return;
+    const grid = msGridF;
+    const nb = grid.length;
+    const [f0, f1] = freqRange(grid[nb - 1]);
+    msNormBand = normaliseUnits(msUnits, grid, f0, f1, normMode());
+    const keyOf = unitKeyFn();
+    const spec = (label, mine) => {
+      const st = poolStats(mine, nb, keyOf);
+      return { label, color: colorOf(label), n: mine.length, nRec: st.nRec, nUnits: st.nUnits, freqs: grid, amp: st.mean, sd: st.sd, cnt: st.cnt };
+    };
+    classOrder().forEach((label) => {
+      const mine = msUnits.filter((u) => u.label === label);
+      if (mine.length) msClassSpecs.push(spec(label, mine));
+    });
+    if (groupsOn())
+      groupOrder().forEach((g) => {
+        const mine = msUnits.filter((u) => groupOf(u.label) === g);
+        if (mine.length) msPlotSpecs.push(spec(g, mine));
+      });
+    else msPlotSpecs = msClassSpecs;
+    let top = 0;
+    msPlotSpecs.forEach((c) => {
       for (let b = 0; b < nb; b++) {
-        const n = cnt[b];
-        if (!n) {
-          amp[b] = sd[b] = NaN;
-          continue;
-        }
-        const m = sum[b] / n;
-        amp[b] = m;
-        sd[b] = n > 1 ? Math.sqrt(Math.max(0, (sq[b] - n * m * m) / (n - 1))) : 0;
-        if (m > mx) mx = m;
+        if (grid[b] < f0 || grid[b] > f1) continue;
+        if (c.amp[b] > top) top = c.amp[b];
       }
-      const k = mx > 0 ? 1 / mx : 1;
+    });
+    const k = top > 0 ? 1 / top : 1;
+    msPlotSpecs.forEach((c) => {
       for (let b = 0; b < nb; b++) {
-        amp[b] *= k;
-        sd[b] *= k;
+        c.amp[b] *= k;
+        c.sd[b] *= k;
       }
-      msClassSpecs.push({ label, color: colorOf(label), n: mine.length, freqs, amp, sd, cnt });
     });
   }
 
@@ -1518,15 +2179,29 @@
           `⚠ ${rep} selection${rep === 1 ? " repeats" : "s repeat"} one in another table (same recording and times); untick ${rep === 1 ? "it" : "them"} or remove a table so ${rep === 1 ? "it is" : "they are"} not counted twice`);
         card.appendChild(w);
       }
-      if (t.hasFile) {
-        card.appendChild(el("div", "color:var(--txt3)", "Recording: from the Begin File column"));
-      } else {
+      {
         const sel = document.createElement("select");
         sel.style.cssText = "font-size:11px;width:100%";
-        const auto = tableEntry({ ...t, libId: null });
         const o0 = document.createElement("option");
         o0.value = "";
-        o0.textContent = auto ? `Auto: ${auto.name}` : "Auto: no match — pick a recording";
+        if (t.hasFile) {
+          // Which recordings the Begin File names matched, and which not.
+          const names = new Map();
+          const miss = new Set();
+          rows.forEach((r) => {
+            const e = r.file ? matchEntry(stemOf(r.file)) : null;
+            if (e) names.set(e.id, e.name);
+            else if (r.file) miss.add(r.file);
+          });
+          o0.textContent = names.size
+            ? `Auto (Begin File): ${[...names.values()].join(", ")}` + (miss.size ? ` — ${miss.size} file name(s) unmatched` : "")
+            : "Auto (Begin File): no match — pick a recording";
+          if (miss.size && t.libId == null)
+            card.appendChild(el("div", "color:#d29922", `⚠ No loaded recording matches: ${[...miss].join("; ")}`));
+        } else {
+          const auto = tableEntry({ ...t, libId: null });
+          o0.textContent = auto ? `Auto: ${auto.name}` : "Auto: no match — pick a recording";
+        }
         sel.appendChild(o0);
         lib.forEach((e) => {
           const o = document.createElement("option");
@@ -1535,7 +2210,9 @@
           sel.appendChild(o);
         });
         sel.value = t.libId != null && lib.some((e) => e.id === t.libId) ? String(t.libId) : "";
-        sel.title = "The recording this table's times refer to";
+        sel.title = t.hasFile
+          ? "The recording this table's times refer to. Auto follows the Begin File column; choosing a recording here puts every row of the table on it."
+          : "The recording this table's times refer to";
         sel.onchange = () => {
           t.libId = sel.value ? parseInt(sel.value, 10) : null;
           msRecompute();
@@ -1659,6 +2336,7 @@
   function setClassColor(label, hex) {
     msClassColor[label] = hex;
     msClassSpecs.forEach((c) => c.label === label && (c.color = hex));
+    msPlotSpecs.forEach((c) => c.label === label && (c.color = hex));
   }
 
   function afterColorChange() {
@@ -1916,6 +2594,14 @@
       msClassOff.delete(from);
       msClassOff.add(to);
     }
+    [msDiffA, msDiffB].forEach((set) => {
+      if (set.delete(from)) set.add(to);
+    });
+    msClassRank = msClassRank.map((l) => (l === from ? to : l)).filter((l, i, a) => a.indexOf(l) === i);
+    if (from in msGroupOf) {
+      if (!msGroupOf[to]) msGroupOf[to] = msGroupOf[from];
+      delete msGroupOf[from];
+    }
     msRecompute();
   }
 
@@ -1976,10 +2662,21 @@
       lab.placeholder = UNLABELLED;
       lab.setAttribute("list", "msLabelList");
       lab.style.cssText = "width:78px;font-size:11px;flex-shrink:0";
+      if (r.assist && r.assist.applied && r.label) {
+        lab.style.fontStyle = "italic";
+        lab.title = `Labelled by the assistant (confidence ${r.assist.conf.toFixed(2)}). Type or press a number to label it by hand.`;
+      } else if (r.assist && !r.assist.applied && !r.label) {
+        lab.placeholder = `? ${r.assist.label}`;
+        lab.style.outline = "1px solid #d29922";
+        lab.title = r.assist.novel
+          ? `Unlike any example; nearest class ${r.assist.label} (confidence ${r.assist.conf.toFixed(2)}). Label it by hand.`
+          : `Uncertain: ${r.assist.label} (confidence ${r.assist.conf.toFixed(2)}). Label it by hand.`;
+      }
       lab.onclick = (ev) => ev.stopPropagation();
       lab.onchange = () => {
         r.label = lab.value.trim();
         r.edited = true;
+        r.assist = null;
         sw.style.background = colorOf(labelOf(r));
         msRecompute({ keepRows: true });
       };
@@ -1997,6 +2694,7 @@
     });
     box.appendChild(frag);
     box.scrollTop = scroll;
+    renderAssistInfo(); // keeps Next uncertain / Undo in step with the rows
   }
 
   function msPick(id, ev, opts) {
@@ -2150,8 +2848,8 @@
     const bar = el("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#333;margin-bottom:4px");
     const rec = document.createElement("select");
     rec.id = "msViewRec";
-    rec.style.cssText = "font-size:11px;max-width:220px";
-    rec.title = "The recording shown";
+    rec.style.cssText = "font-size:11px;max-width:320px";
+    rec.title = "The recording shown: the viewer shows one recording at a time, with only its own selections";
     rec.onchange = () => {
       const e = libList().find((x) => String(x.id) === rec.value);
       setViewEntry(e, false);
@@ -2175,8 +2873,22 @@
       b.onclick = fn;
       return b;
     };
+    // Step through the recordings, with "2 of 3" so it is plain that the
+    // viewer shows one recording at a time.
+    const stepRec = (d) => {
+      const list = viewerEntries();
+      if (list.length < 2) return;
+      const i = Math.max(0, list.indexOf(viewEntry()));
+      setViewEntry(list[(i + d + list.length) % list.length], false);
+      msDrawViewer();
+    };
+    const recN = el("span", "color:#333;font-weight:600;white-space:nowrap", "");
+    recN.id = "msViewRecN";
     bar.append(
+      btn("⏮", "Previous recording", () => stepRec(-1)),
       rec,
+      btn("⏭", "Next recording", () => stepRec(1)),
+      recN,
       sty,
       btn("◀", "Previous selection (←)", () => msStep(-1)),
       btn("▶", "Next selection (→)", () => msStep(1)),
@@ -2218,6 +2930,12 @@
       rec.appendChild(o);
     });
     if (e) rec.value = String(e.id);
+    const recN = $("msViewRecN");
+    if (recN) {
+      const i = entries.indexOf(e);
+      recN.textContent = entries.length > 1 ? `recording ${i + 1} of ${entries.length}` : "";
+    }
+    rec.style.fontWeight = entries.length > 1 ? "600" : "";
     const cv = $("msViewCanvas");
     const dpr = window.devicePixelRatio || 1;
     const W = Math.max(300, cv.clientWidth || 800);
@@ -2601,6 +3319,9 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     } else if (ev.key === "f" || ev.key === "F") {
       msZoomFit();
       ev.preventDefault();
+    } else if (ev.key === "u" || ev.key === "U") {
+      msAssistNext();
+      ev.preventDefault();
     } else if (/^[1-9]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
       const label = classOrder()[parseInt(ev.key, 10) - 1];
       if (label == null || !msPicked.size) return;
@@ -2609,6 +3330,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
         if (msPicked.has(r.id)) {
           r.label = label === UNLABELLED ? "" : label;
           r.edited = true;
+          r.assist = null;
         }
       });
       ev.preventDefault();
@@ -2664,6 +3386,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
       if (msPicked.has(r.id)) {
         r.label = label;
         r.edited = true;
+        r.assist = null;
       }
     });
     msRecompute();
@@ -2676,7 +3399,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
 
   function msUpdateTablesUi() {
     const has = msClassSpecs.length > 0;
-    ["btnMsPng", "btnMsSvg", "btnMsCsv"].forEach((id) => {
+    ["btnMsExport"].forEach((id) => {
       const b = $(id);
       if (b) b.disabled = !has;
     });
@@ -2707,8 +3430,12 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     show("msPanelClasses", t);
     show("msPanelRows", t);
     show("msSdRow", t);
+    show("msUnitsRow", t);
+    show("msDiffPairedRow", t);
+    show("msPanelAssist", t);
     show("msClassStyleRow", t);
     show("msFigWaveRow", t);
+    show("msOscLegendRow", !t);
     show("btnMsTableOut", t);
     msDrawViewer();
     if (t) {
@@ -2838,6 +3565,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     if (!wrap) return;
     wrap.innerHTML = "";
     msSvgEl = null;
+    classStats();
     if (!msClassSpecs.length) {
       const msg = !msTables.length
         ? "Import one or more selection tables on the left (Raven .txt, CSV or Excel, with begin and end times)."
@@ -2857,7 +3585,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     const showSd = !!$("msSd")?.checked;
 
     // Legend: one entry per class, wrapping onto more lines when needed.
-    const items = msClassSpecs.map((c) => ({ c, text: `${c.label} (n=${c.n})` }));
+    const items = msPlotSpecs.map((c) => ({ c, text: `${c.label} (${nText(c)})` }));
     const lines = [[]];
     let used = 0;
     items.forEach((it) => {
@@ -2889,23 +3617,21 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
       svg.appendChild(mdTitle({ x: L, y: 22, "font-size": 17, fill: "#111", "font-weight": 600 }, title));
     if (wf) drawFigWave(svg, wf, L, pw);
 
-    const grid = msClassSpecs[0].freqs;
-    const fNyq = grid[grid.length - 1];
-    let f0 = num("msFMin", 0);
-    let f1 = num("msFMax", fNyq);
-    f0 = Math.max(0, Math.min(f0, fNyq));
-    f1 = Math.max(f0 + 0.01, Math.min(f1, fNyq));
-    let top = 1;
-    msClassSpecs.forEach((c) => {
+    const grid = msPlotSpecs[0].freqs;
+    const [f0, f1] = freqRange(grid[grid.length - 1]);
+    const ys = yScale();
+    let top = ys.db ? -Infinity : 1;
+    msPlotSpecs.forEach((c) => {
       for (let b = 0; b < grid.length; b++) {
         if (grid[b] < f0 || grid[b] > f1) continue;
-        const v = c.amp[b] + (showSd ? c.sd[b] : 0);
+        const v = ys.T(c.amp[b] + (showSd ? c.sd[b] : 0));
         if (v > top) top = v;
       }
     });
-    const yMax = top * 1.05;
+    const yLo = ys.lo;
+    const yMax = ys.db ? Math.max(0, top) + 3 : top * 1.05;
     const fX = (f) => L + ((f - f0) / (f1 - f0)) * pw;
-    const sY = (a) => specTop + specH * (1 - a / yMax);
+    const sY = (a) => specTop + specH * (1 - (a - yLo) / (yMax - yLo));
 
     // Polyline through the in-range bins; NaN (no recording reaches that
     // frequency) breaks the line.
@@ -2921,7 +3647,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
           continue;
         }
         if (!cur) segs.push((cur = []));
-        cur.push([fX(f), sY(Math.max(0, v))]);
+        cur.push([fX(f), sY(Math.max(yLo, ys.T(v)))]);
       }
       return segs;
     };
@@ -2933,15 +3659,15 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
       const gl = (x1, y1, x2, y2) =>
         svg.appendChild(svgEl("line", { x1, y1, x2, y2, stroke: GRm.color || "#bbbbbb", "stroke-width": GRm.width, "stroke-dasharray": dash }));
       niceTicks(f0, f1, 10).forEach((f) => gl(fX(f), specTop, fX(f), specTop + specH));
-      niceTicks(0, yMax, 5).forEach((a) => gl(L, sY(a), L + pw, sY(a)));
+      niceTicks(yLo, yMax, 5).forEach((a) => gl(L, sY(a), L + pw, sY(a)));
     }
 
     // Each class drawn whole (band or fill, then its line) before the next,
     // so overlapping classes stack the same way everywhere. "Lines" draws no
     // fill under the mean, which reads best with several classes.
     const filled = ($("msClassStyle")?.value || "lines") === "fill";
-    const base = sY(0).toFixed(1);
-    msClassSpecs.forEach((c) => {
+    const base = sY(yLo).toFixed(1);
+    msPlotSpecs.forEach((c) => {
       if (showSd) {
         const up = segments((b) => c.amp[b] + c.sd[b]);
         const dn = segments((b) => c.amp[b] - c.sd[b]);
@@ -2979,12 +3705,12 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
       svg.appendChild(svgEl("text", { x, y: specTop + specH + 18, "text-anchor": "middle", "font-size": 11, fill: "#222" }, fmtTick(f)));
     });
     svg.appendChild(svgEl("text", { x: L + pw / 2, y: specTop + specH + 40, "text-anchor": "middle", "font-size": 12, fill: "#222" }, "Frequency (kHz)"));
-    niceTicks(0, yMax, 5).forEach((a) => {
+    niceTicks(yLo, yMax, 5).forEach((a) => {
       const y = sY(a);
       svg.appendChild(svgEl("line", { x1: L - 4, y1: y, x2: L, y2: y, stroke: "#000" }));
       svg.appendChild(svgEl("text", { x: L - 7, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#222" }, fmtTick(a)));
     });
-    svg.appendChild(svgEl("text", { x: 14, y: specTop + specH / 2, "text-anchor": "middle", "font-size": 12, fill: "#222", transform: `rotate(-90 14 ${specTop + specH / 2})` }, "Relative amplitude"));
+    svg.appendChild(svgEl("text", { x: 14, y: specTop + specH / 2, "text-anchor": "middle", "font-size": 12, fill: "#222", transform: `rotate(-90 14 ${specTop + specH / 2})` }, ys.label));
 
     // Legend, right-aligned line by line
     lines.forEach((line, li) => {
@@ -3004,24 +3730,953 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     wrap.appendChild(svg);
     msSvgEl = svg;
     msGeo = {
-      L, pw, specTop, specH, f0, f1, yMax, fX, sY,
-      traces: msClassSpecs.map((c) => ({ name: c.label, color: c.color, spec: c })),
+      L, pw, specTop, specH, f0, f1, yMax, fX, sY, T: ys.T,
+      traces: msPlotSpecs.map((c) => ({ name: c.label, color: c.color, spec: c })),
     };
     attachHover(svg, hoverRect);
   }
 
+  // ═══════════════════════════════════════════════════════════════════
+  // DIFFERENCE PSD — group A against group B, bin by bin
+  // A group is one or more labels (classes in table mode, brushed labels
+  // otherwise). Each group's spectrum is the mean of its units' normalised
+  // PSDs (as for the class spectra: units are recordings or selections).
+  // In dB the difference is 10·log10(mean A / mean B), with an approximate
+  // 95% interval from the delta method (SE of log mean ≈ SD / (√n · mean))
+  // and Welch's degrees of freedom; in linear units it is mean A − mean B
+  // (scaled so the higher of the two group means peaks at 1) with Welch's
+  // t interval. In dB, a group more than the floor below the peak is raised
+  // to the floor, and bins where both are are left blank.
+  // A bin is coloured only where its interval excludes 0: in A's
+  // colour where A is higher, in B's where B is. The interval is per bin, not
+  // corrected for the many bins shown, and assumes independent units.
+  // ═══════════════════════════════════════════════════════════════════
+  let msDiffA = new Set();
+  let msDiffB = new Set();
+  let msDiffSvg = null;
+  let msDiffRes = null;
+
+  function lgamma(x) {
+    const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    let y = x,
+      t = x + 5.5;
+    t -= (x + 0.5) * Math.log(t);
+    let ser = 1.000000000190015;
+    for (let j = 0; j < 6; j++) ser += c[j] / ++y;
+    return -t + Math.log((2.5066282746310005 * ser) / x);
+  }
+  function betacf(a, b, x) {
+    const qab = a + b,
+      qap = a + 1,
+      qam = a - 1;
+    let c = 1,
+      d = 1 - (qab * x) / qap;
+    if (Math.abs(d) < 1e-30) d = 1e-30;
+    d = 1 / d;
+    let h = d;
+    for (let m = 1; m <= 200; m++) {
+      const m2 = 2 * m;
+      let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+      d = 1 + aa * d;
+      if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c;
+      if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d;
+      h *= d * c;
+      aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+      d = 1 + aa * d;
+      if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c;
+      if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d;
+      const del = d * c;
+      h *= del;
+      if (Math.abs(del - 1) < 3e-12) break;
+    }
+    return h;
+  }
+  function ibeta(a, b, x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? (bt * betacf(a, b, x)) / a : 1 - (bt * betacf(b, a, 1 - x)) / b;
+  }
+  // Two-sided 97.5% quantile of Student's t, by bisection; cached per 0.1 df.
+  const tCache = new Map();
+  function tCrit(df) {
+    const key = Math.round(Math.min(df, 1e4) * 10);
+    if (tCache.has(key)) return tCache.get(key);
+    const v = key / 10;
+    let lo = 0,
+      hi = 1000;
+    for (let i = 0; i < 80; i++) {
+      const t = (lo + hi) / 2;
+      const p = ibeta(v / 2, 0.5, v / (v + t * t)); // two-sided p
+      if (p > 0.05) lo = t;
+      else hi = t;
+    }
+    const t = (lo + hi) / 2;
+    tCache.set(key, t);
+    return t;
+  }
+
+  // What the difference is computed from, in the current mode.
+  function diffSource() {
+    if (msMode === "tables") {
+      if (!msGridF || !msUnits.length) return null;
+      return {
+        grid: msGridF,
+        units: groupsOn() ? msUnits.map((u) => ({ ...u, label: groupOf(u.label) })) : msUnits,
+        labels: msPlotSpecs.map((c) => c.label),
+        color: colorOf,
+        keyOf: unitKeyFn(),
+        band: msNormBand,
+      };
+    }
+    if (!msFull || !msSels.length) return null;
+    const units = msSels.map((s) => ({ label: groupOf(s.name), rec: "wave", g: s.spec.psd, nyq: s.spec.nyq, k: 1 }));
+    const grid = msFull.freqs;
+    const [f0, f1] = freqRange(msRate / 2000);
+    const band = normaliseUnits(units, grid, f0, f1, normMode());
+    return {
+      grid,
+      units,
+      labels: brushGroups().map((g) => g.name),
+      color: brushColorOf,
+      keyOf: null,
+      band,
+    };
+  }
+
+  // Keep the A and B sets to labels that exist; default to the first two.
+  function syncDiffGroups(labels) {
+    const have = new Set(labels);
+    [msDiffA, msDiffB].forEach((set) => [...set].forEach((l) => !have.has(l) && set.delete(l)));
+    if (!msDiffA.size && !msDiffB.size && labels.length >= 2) {
+      msDiffA.add(labels[0]);
+      msDiffB.add(labels[1]);
+    }
+  }
+
+  function diffCompute(src, f0, f1) {
+    const nb = src.grid.length;
+    const ua = src.units.filter((u) => msDiffA.has(u.label));
+    const ub = src.units.filter((u) => msDiffB.has(u.label));
+    if (!ua.length || !ub.length) return null;
+    const A = poolStats(ua, nb, src.keyOf);
+    const B = poolStats(ub, nb, src.keyOf);
+    const db = ($("msDiffScale")?.value || "db") === "db";
+    const floorDb = Math.abs(num("msDiffFloor", 40));
+    let ref = 0;
+    for (let b = 0; b < nb; b++) {
+      const f = src.grid[b];
+      if (f < f0 || f > f1) continue;
+      if (A.mean[b] > ref) ref = A.mean[b];
+      if (B.mean[b] > ref) ref = B.mean[b];
+    }
+    if (!(ref > 0)) return null;
+    const cut = ref * Math.pow(10, -floorDb / 10);
+    const d = new Float64Array(nb).fill(NaN);
+    const lo = new Float64Array(nb).fill(NaN);
+    const hi = new Float64Array(nb).fill(NaN);
+    const sig = new Int8Array(nb); // +1 A higher, −1 B higher, 0 not shown as different
+    const masked = new Uint8Array(nb);
+    const C = 10 / Math.LN10;
+    let colA = src.color([...msDiffA][0]);
+    let colB = src.color([...msDiffB][0]);
+    if (colB === colA) colB = PALETTE.find((c) => c !== colA);
+    const out = {
+      grid: src.grid, d, lo, hi, sig, masked, db, floorDb,
+      mA: A.mean.map((v) => v / ref),
+      mB: B.mean.map((v) => v / ref),
+      nA: A.cnt, nB: B.cnt,
+      unitsA: A.nUnits, unitsB: B.nUnits,
+      selA: ua.length, selB: ub.length,
+      nameA: [...msDiffA].join(" + "),
+      nameB: [...msDiffB].join(" + "),
+      colA, colB,
+      keyed: !!src.keyOf,
+      word: src.keyOf ? unitWord() : "",
+      band: src.band,
+      paired: false,
+      pairNote: "",
+    };
+
+    // Paired: A and B measured on the same recordings (or specimens). The
+    // difference is taken within each one, from its own selections, and the
+    // curve is the mean of those differences, with a one-sample t interval
+    // over them: each animal is its own control, so differences between
+    // animals (size, temperature, distance) do not widen the interval.
+    if ($("msDiffPaired")?.checked && src.keyOf) {
+      const byKey = (list) => {
+        const m = new Map();
+        list.forEach((u) => {
+          const k = src.keyOf(u);
+          if (!m.has(k)) m.set(k, []);
+          m.get(k).push(u);
+        });
+        return m;
+      };
+      const kA = byKey(ua),
+        kB = byKey(ub);
+      const keys = [...kA.keys()].filter((k) => kB.has(k));
+      const lone = kA.size + kB.size - 2 * keys.length;
+      if (keys.length >= 2) {
+        const pa = keys.map((k) => poolStats(kA.get(k), nb, null).mean);
+        const pb = keys.map((k) => poolStats(kB.get(k), nb, null).mean);
+        const cnt = new Uint32Array(nb);
+        for (let b = 0; b < nb; b++) {
+          let s = 0,
+            sq = 0,
+            n = 0,
+            hid = 0;
+          for (let i = 0; i < keys.length; i++) {
+            const a = pa[i][b],
+              x = pb[i][b];
+            if (!isFinite(a) || !isFinite(x)) continue;
+            let v;
+            if (db) {
+              if (a < cut && x < cut) {
+                hid++;
+                continue;
+              }
+              v = C * Math.log(Math.max(a, cut) / Math.max(x, cut));
+            } else v = (a - x) / ref;
+            s += v;
+            sq += v * v;
+            n++;
+          }
+          cnt[b] = n;
+          if (!n) {
+            if (hid) masked[b] = 1;
+            continue;
+          }
+          const m = s / n;
+          d[b] = m;
+          if (n < 2) continue;
+          const sd = Math.sqrt(Math.max(0, (sq - n * m * m) / (n - 1)));
+          if (!(sd > 0)) continue;
+          const h = (tCrit(n - 1) * sd) / Math.sqrt(n);
+          lo[b] = m - h;
+          hi[b] = m + h;
+          sig[b] = lo[b] > 0 ? 1 : hi[b] < 0 ? -1 : 0;
+        }
+        out.paired = true;
+        out.pairs = keys.length;
+        out.nA = out.nB = cnt;
+        if (lone) out.pairNote = `${lone} ${out.word} with only one of the groups left out.`;
+        return out;
+      }
+      out.pairNote = `Not paired: fewer than 2 ${out.word} have both groups.`;
+    }
+
+    for (let b = 0; b < nb; b++) {
+      const nA = A.cnt[b],
+        nB = B.cnt[b];
+      const mA = A.mean[b],
+        mB = B.mean[b];
+      if (!nA || !nB || !isFinite(mA) || !isFinite(mB)) continue;
+      let vA, vB;
+      if (db) {
+        if (mA < cut && mB < cut) {
+          masked[b] = 1;
+          continue;
+        }
+        // A group below the floor is raised to it: its true level there is
+        // lost in background noise, so the difference stays within ±floor.
+        const a = Math.max(mA, cut),
+          bb = Math.max(mB, cut);
+        d[b] = C * Math.log(a / bb);
+        vA = mA < cut ? 0 : (C * C * A.sd[b] * A.sd[b]) / (nA * a * a);
+        vB = mB < cut ? 0 : (C * C * B.sd[b] * B.sd[b]) / (nB * bb * bb);
+      } else {
+        d[b] = (mA - mB) / ref;
+        vA = (A.sd[b] * A.sd[b]) / (nA * ref * ref);
+        vB = (B.sd[b] * B.sd[b]) / (nB * ref * ref);
+      }
+      if (nA < 2 || nB < 2 || !(vA + vB > 0)) continue;
+      const dfW = ((vA + vB) * (vA + vB)) / ((vA * vA) / (nA - 1) + (vB * vB) / (nB - 1));
+      const h = tCrit(dfW) * Math.sqrt(vA + vB);
+      lo[b] = d[b] - h;
+      hi[b] = d[b] + h;
+      sig[b] = lo[b] > 0 ? 1 : hi[b] < 0 ? -1 : 0;
+    }
+    return out;
+  }
+
+  // ── The A / B pickers ──
+  function renderDiffGroups(labels) {
+    const box = $("msDiffGroups");
+    if (!box) return;
+    box.innerHTML = "";
+    if (labels.length < 2) {
+      box.appendChild(el("div", "color:var(--txt2);font-size:11px", "Needs at least two labels."));
+      return;
+    }
+    const head = el("div", "display:flex;gap:4px;font-size:10px;color:var(--txt3)");
+    head.appendChild(el("span", "flex:1", "Label"));
+    head.appendChild(el("span", "width:18px;text-align:center", "A"));
+    head.appendChild(el("span", "width:18px;text-align:center", "B"));
+    box.appendChild(head);
+    labels.forEach((label) => {
+      const row = el("div", "display:flex;gap:4px;align-items:center;font-size:11px");
+      const name = el("span", "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", label);
+      name.title = label;
+      row.appendChild(name);
+      [
+        [msDiffA, msDiffB],
+        [msDiffB, msDiffA],
+      ].forEach(([mine, other]) => {
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.style.cssText = "width:18px;margin:0";
+        cb.checked = mine.has(label);
+        cb.onchange = () => {
+          if (cb.checked) {
+            mine.add(label);
+            other.delete(label);
+          } else mine.delete(label);
+          msDrawDiff();
+        };
+        row.appendChild(cb);
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function diffMessage(wrap, text) {
+    wrap.appendChild(el("div", "color:#666;font-size:12px;padding:12px 20px", text));
+  }
+
+  function msDrawDiff() {
+    const wrap = $("msDiffFigure");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    msDiffSvg = null;
+    msDiffRes = null;
+    const on = !!$("msDiffOn")?.checked;
+    const src = diffSource();
+    const labels = src ? src.labels : [];
+    syncDiffGroups(labels);
+    renderDiffGroups(labels);
+    wrap.style.display = on ? "" : "none";
+    if (!on) return;
+    if (!src || labels.length < 2) return diffMessage(wrap, "The difference needs selections with at least two labels.");
+    if (!msDiffA.size || !msDiffB.size) return diffMessage(wrap, "Tick one or more labels as A and one or more as B (Difference PSD panel).");
+    const [f0, f1] = freqRange(src.grid[src.grid.length - 1]);
+    const R = diffCompute(src, f0, f1);
+    if (!R) return diffMessage(wrap, "No power in the frequency range shown for these groups.");
+    msDiffRes = R;
+
+    const W = Math.max(620, wrap.clientWidth - 8);
+    const L = 64,
+      Rm = 22;
+    const pw = W - L - Rm;
+    const grid = R.grid;
+    const unit = R.paired ? "pairs" : R.keyed ? R.word : "sel";
+    const caption = diffCaption(R, f0);
+    const capLines = wrapText(caption, pw, 5.4);
+    const titleH = 34;
+    const legendY = titleH + 8;
+    const top = legendY + 16,
+      ph = 260;
+    const H = top + ph + 52 + capLines.length * 13;
+    const svg = svgEl("svg", {
+      xmlns: NS,
+      viewBox: `0 0 ${W} ${H}`,
+      width: W,
+      height: H,
+      style: "background:#fff;display:block;margin-top:14px",
+      "font-family": "Arial,sans-serif",
+    });
+    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }));
+    svg.appendChild(svgEl("text", { x: L, y: 22, "font-size": 15, fill: "#111", "font-weight": 600 }, `Difference PSD: ${R.nameA} − ${R.nameB}`));
+
+    // y range: symmetric about 0, from the difference and (within reason)
+    // its interval.
+    let mD = 0,
+      mC = 0;
+    for (let b = 0; b < grid.length; b++) {
+      if (grid[b] < f0 || grid[b] > f1 || !isFinite(R.d[b])) continue;
+      mD = Math.max(mD, Math.abs(R.d[b]));
+      if (isFinite(R.lo[b])) mC = Math.max(mC, Math.abs(R.lo[b]), Math.abs(R.hi[b]));
+    }
+    let m = Math.max(mD * 1.15, Math.min(mC, mD * 3));
+    m = Math.max(m, R.db ? 1 : 0.05);
+    const fX = (f) => L + ((f - f0) / (f1 - f0)) * pw;
+    const yP = (v) => top + ph * (1 - (Math.max(-m, Math.min(m, v)) + m) / (2 * m));
+
+    const GRm = gridRead("msGrid");
+    if (GRm && GRm.on) {
+      const dash = GRm.dash.map((v) => v * Math.max(1, GRm.width)).join(" ");
+      const gl = (x1, y1, x2, y2) =>
+        svg.appendChild(svgEl("line", { x1, y1, x2, y2, stroke: GRm.color || "#bbbbbb", "stroke-width": GRm.width, "stroke-dasharray": dash }));
+      niceTicks(f0, f1, 10).forEach((f) => gl(fX(f), top, fX(f), top + ph));
+      niceTicks(-m, m, 6).forEach((a) => gl(L, yP(a), L + pw, yP(a)));
+    }
+
+    const inRange = (b) => grid[b] >= f0 && grid[b] <= f1;
+    // Runs of consecutive in-range bins where pred(b) holds.
+    const runs = (pred) => {
+      const out = [];
+      let cur = null;
+      for (let b = 0; b < grid.length; b++) {
+        if (inRange(b) && pred(b)) {
+          if (!cur) out.push((cur = []));
+          cur.push(b);
+        } else cur = null;
+      }
+      return out;
+    };
+    const P = (x, y) => x.toFixed(1) + "," + y.toFixed(1);
+    // Interval band
+    runs((b) => isFinite(R.lo[b])).forEach((run) => {
+      const up = run.map((b) => P(fX(grid[b]), yP(R.hi[b])));
+      const dn = run.slice().reverse().map((b) => P(fX(grid[b]), yP(R.lo[b])));
+      svg.appendChild(svgEl("path", { d: "M" + up.join("L") + "L" + dn.join("L") + "Z", fill: "#000", "fill-opacity": 0.1, stroke: "none" }));
+    });
+    // Where the groups differ: filled from 0 to the difference
+    const z = yP(0);
+    [
+      [1, R.colA],
+      [-1, R.colB],
+    ].forEach(([s, col]) =>
+      runs((b) => R.sig[b] === s).forEach((run) => {
+        const pts = run.map((b) => P(fX(grid[b]), yP(R.d[b])));
+        const x0 = fX(grid[run[0]]),
+          x1 = fX(grid[run[run.length - 1]]);
+        svg.appendChild(svgEl("path", { d: `M${P(x0, z)}L` + pts.join("L") + `L${P(x1, z)}Z`, fill: col, "fill-opacity": 0.85, stroke: col, "stroke-width": 0.8 }));
+      }),
+    );
+    // Zero line, then the difference
+    svg.appendChild(svgEl("line", { x1: L, y1: z, x2: L + pw, y2: z, stroke: "#000", "stroke-width": 1 }));
+    runs((b) => isFinite(R.d[b])).forEach((run) =>
+      svg.appendChild(svgEl("path", { d: "M" + run.map((b) => P(fX(grid[b]), yP(R.d[b]))).join("L"), fill: "none", stroke: "#444", "stroke-width": 1.1 })),
+    );
+
+    // Axes
+    svg.appendChild(svgEl("line", { x1: L, y1: top + ph, x2: L + pw, y2: top + ph, stroke: "#000" }));
+    svg.appendChild(svgEl("line", { x1: L, y1: top, x2: L, y2: top + ph, stroke: "#000" }));
+    niceTicks(f0, f1, 10).forEach((f) => {
+      const x = fX(f);
+      svg.appendChild(svgEl("line", { x1: x, y1: top + ph, x2: x, y2: top + ph + 5, stroke: "#000" }));
+      svg.appendChild(svgEl("text", { x, y: top + ph + 18, "text-anchor": "middle", "font-size": 11, fill: "#222" }, fmtTick(f)));
+    });
+    svg.appendChild(svgEl("text", { x: L + pw / 2, y: top + ph + 38, "text-anchor": "middle", "font-size": 12, fill: "#222" }, "Frequency (kHz)"));
+    niceTicks(-m, m, 6).forEach((a) => {
+      const y = yP(a);
+      svg.appendChild(svgEl("line", { x1: L - 4, y1: y, x2: L, y2: y, stroke: "#000" }));
+      svg.appendChild(svgEl("text", { x: L - 7, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#222" }, fmtTick(a)));
+    });
+    const yl = R.db ? "A − B (dB)" : "A − B (relative power)";
+    svg.appendChild(svgEl("text", { x: 14, y: top + ph / 2, "text-anchor": "middle", "font-size": 12, fill: "#222", transform: `rotate(-90 14 ${top + ph / 2})` }, yl));
+    capLines.forEach((t, i) =>
+      svg.appendChild(svgEl("text", { x: L, y: top + ph + 56 + i * 13, "font-size": 10, fill: "#555" }, t)),
+    );
+
+    // Legend, right-aligned
+    const nTxt = (units, sel) => (R.paired ? `${sel} sel` : R.keyed ? `${units} ${R.word}, ${sel} sel` : `n=${sel}`);
+    const items = [
+      { color: R.colA, alpha: 0.85, text: `A higher: ${R.nameA} (${nTxt(R.unitsA, R.selA)})` },
+      { color: R.colB, alpha: 0.85, text: `B higher: ${R.nameB} (${nTxt(R.unitsB, R.selB)})` },
+      { color: "#000", alpha: 0.1, text: R.paired ? `95% interval, paired (${R.pairs} ${R.word})` : "95% interval" },
+    ];
+    let lx = L + pw;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      lx -= 30 + it.text.length * 6.1;
+      svg.appendChild(svgEl("rect", { x: lx, y: legendY - 5, width: 14, height: 10, fill: it.color, "fill-opacity": it.alpha }));
+      svg.appendChild(svgEl("text", { x: lx + 19, y: legendY + 4, "font-size": 11, fill: "#222" }, it.text));
+    }
+
+    const hover = svgEl("rect", { x: L, y: top, width: pw, height: ph, fill: "transparent", class: "ms-ui" });
+    svg.appendChild(hover);
+    wrap.appendChild(svg);
+    msDiffSvg = svg;
+    attachDiffHover(svg, hover, { L, pw, top, ph, f0, f1, R, unit });
+  }
+
+  function diffCaption(R, f0) {
+    const avg = avgMode() === "median" ? "median" : "mean";
+    const norm = normMode() === "peak" ? "a peak of 1" : "unit area";
+    const band = R.band ? `${fmtTick(R.band[0])}–${fmtTick(R.band[1])} kHz` : "";
+    const what = R.keyed ? `${R.word === "rec" ? "recordings" : R.word} (each the mean of its selections)` : "selections";
+    let t =
+      `Welch PSD (Hann, ${wl()} points, 50% overlap, ${avg} of windows), each selection normalised to ${norm} over ${band}; ` +
+      `groups are the mean of their ${what}. ` +
+      (R.paired
+        ? (R.db
+            ? `Paired: 10·log10(A / B) within each of ${R.pairs} ${R.word}, from its own selections; curve = their mean; shaded: 95% interval per bin (one-sample t, ${R.pairs - 1} df)`
+            : `Paired: A − B within each of ${R.pairs} ${R.word}, as a share of the higher group peak; curve = their mean; shaded: 95% interval per bin (one-sample t, ${R.pairs - 1} df)`)
+        : (R.db ? "Difference = 10·log10(mean A / mean B); " : "Difference = mean A − mean B, as a share of the higher group peak; ") +
+          "shaded: approximate 95% interval per bin (Welch t)") +
+      ", not corrected for the number of bins; coloured only where it excludes 0.";
+    if (R.db) t += ` A group more than ${R.floorDb} dB below the peak is raised to that floor; bins where both are below it are left blank.`;
+    if (R.pairNote) t += " " + R.pairNote;
+    if (!R.keyed && msMode === "brush") t += " All selections come from one recording, so the interval reflects variation between selections only.";
+    else if (!R.keyed) t += " Selections from the same recording are treated as independent, which makes the interval too narrow.";
+    if (!R.paired && Math.min(R.unitsA, R.unitsB) < 2) t += " A group with fewer than 2 units has no interval, so nothing is coloured.";
+    return t;
+  }
+
+  function wrapText(text, width, charW) {
+    const max = Math.max(20, Math.floor(width / charW));
+    const out = [];
+    let line = "";
+    text.split(" ").forEach((w) => {
+      if (line && (line + " " + w).length > max) {
+        out.push(line);
+        line = w;
+      } else line = line ? line + " " + w : w;
+    });
+    if (line) out.push(line);
+    return out;
+  }
+
+  function attachDiffHover(svg, rect, geo) {
+    let g = null;
+    const clear = () => {
+      if (g) g.remove();
+      g = null;
+    };
+    rect.addEventListener("pointerleave", clear);
+    rect.addEventListener("pointermove", (ev) => {
+      const R = geo.R;
+      const x = clientToSvgX(svg, ev.clientX);
+      const f = geo.f0 + ((x - geo.L) / geo.pw) * (geo.f1 - geo.f0);
+      const df = R.grid[1] - R.grid[0];
+      const b = Math.max(0, Math.min(R.grid.length - 1, Math.round(f / df)));
+      const fx = (v) => (isFinite(v) ? v.toFixed(R.db ? 1 : 3) : "–");
+      const u = R.db ? " dB" : "";
+      const rows = [
+        `${R.grid[b].toFixed(2)} kHz`,
+        R.masked[b] ? "below the floor" : `A − B: ${fx(R.d[b])}${u}`,
+        `95%: ${fx(R.lo[b])} to ${fx(R.hi[b])}${u}`,
+        R.paired ? `n: ${R.nA[b]} pairs` : `n: A ${R.nA[b]}, B ${R.nB[b]} ${geo.unit}`,
+      ];
+      clear();
+      g = svgEl("g", { class: "ms-ui", "pointer-events": "none" });
+      g.appendChild(svgEl("line", { x1: x, y1: geo.top, x2: x, y2: geo.top + geo.ph, stroke: "#888", "stroke-dasharray": "3 3" }));
+      const bw = 170,
+        bh = 8 + rows.length * 14;
+      let bx = x + 10;
+      if (bx + bw > geo.L + geo.pw) bx = x - 10 - bw;
+      const by = geo.top + 8;
+      g.appendChild(svgEl("rect", { x: bx, y: by, width: bw, height: bh, fill: "#fff", stroke: "#999", rx: 3 }));
+      rows.forEach((t, i) =>
+        g.appendChild(svgEl("text", { x: bx + 6, y: by + 15 + i * 14, "font-size": 11, fill: "#222", "font-weight": i ? 400 : 600 }, t)),
+      );
+      svg.appendChild(g);
+    });
+  }
+
+  // ── Difference exports ──
+  function diffBase() {
+    const s = (t) => t.replace(/[^\w.-]+/g, "_");
+    return `${baseName()}_diffpsd_${s(msDiffRes.nameA)}_vs_${s(msDiffRes.nameB)}`;
+  }
+  async function msExportDiffCsv() {
+    const R = msDiffRes;
+    if (!R) return;
+    const f = (v, d) => (isFinite(v) ? v.toFixed(d) : "");
+    const dc = R.db ? "diff_db" : "diff_rel";
+    const nc = R.paired ? "n_pairs" : "n_A,n_B";
+    let csv = `frequency_khz,${dc},ci95_low,ci95_high,differs,mean_A_rel,mean_B_rel,${nc}\n`;
+    for (let b = 0; b < R.grid.length; b++) {
+      csv +=
+        [
+          R.grid[b].toFixed(5),
+          f(R.d[b], 4),
+          f(R.lo[b], 4),
+          f(R.hi[b], 4),
+          R.sig[b] > 0 ? "A" : R.sig[b] < 0 ? "B" : "",
+          f(R.mA[b], 6),
+          f(R.mB[b], 6),
+          ...(R.paired ? [R.nA[b]] : [R.nA[b], R.nB[b]]),
+        ].join(",") + "\n";
+    }
+    await dlFile(diffBase() + ".csv", csv, "text/csv", { exactName: true });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // LABEL ASSISTANT — learns from the selections labelled so far
+  // Every included selection is measured on its timing and amplitude
+  // envelope only (never its spectrum: labels chosen from spectra would
+  // make any spectral comparison of the classes circular). The features are
+  // z-scored over all selections, and each unlabelled selection gets the
+  // class whose k nearest examples (k ≤ 3) are closest on average.
+  // Confidence = d(other) / (d(best) + d(other)), from 0.5 (a tie) to 1.
+  // Below the threshold, or far from every example ("unlike any example":
+  // more than 3× the typical distance between an example and its nearest
+  // classmate), the selection stays unlabelled with the suggestion shown.
+  // Leave-one-out on the examples estimates the accuracy.
+  // Labels it sets are marked (r.assist.applied) and are not examples;
+  // labelling a row by hand clears the mark and makes it one.
+  // ═══════════════════════════════════════════════════════════════════
+  const AS_FEATS = [
+    { id: "dur", name: "Duration" },
+    { id: "level", name: "Level" },
+    { id: "rate", name: "Pulse rate" },
+    { id: "modd", name: "Modulation depth" },
+    { id: "peak", name: "Peak position" },
+    { id: "cent", name: "Temporal centroid" },
+    { id: "crest", name: "Envelope crest" },
+    { id: "gapb", name: "Gap before" },
+    { id: "gapa", name: "Gap after" },
+  ];
+  let msAssistInfo = null; // last run: { acc, nEx, perClass, eta, k, applied, unsure, novel }
+
+  // Features of one selection that depend on it alone (cached).
+  function rowFeat(r, e) {
+    const key = `${e.id}|${e.samples.length}|${r.t0}|${r.t1}`;
+    if (r.featKey === key) return r.feat;
+    const i0 = Math.max(0, Math.floor(r.t0 * e.rate));
+    const i1 = Math.min(e.samples.length, Math.ceil(r.t1 * e.rate));
+    const f = { dur: Math.log10(Math.max(1e-4, r.t1 - r.t0)), rms: NaN, rate: NaN, modd: NaN, peak: NaN, cent: NaN, crest: NaN };
+    // RMS envelope at about 4 kHz
+    const blk = Math.max(1, Math.floor(e.rate / 4000));
+    const envRate = e.rate / blk;
+    const n = Math.floor((i1 - i0) / blk);
+    if (n >= 4) {
+      const env = new Float64Array(n);
+      let ss = 0;
+      for (let j = 0; j < n; j++) {
+        let s = 0;
+        const a = i0 + j * blk;
+        for (let i = a; i < a + blk; i++) s += e.samples[i] * e.samples[i];
+        ss += s;
+        env[j] = Math.sqrt(s / blk);
+      }
+      f.rms = 10 * Math.log10(ss / (n * blk) + 1e-20);
+      let m = 0,
+        mx = 0,
+        im = 0,
+        e2 = 0,
+        te2 = 0;
+      for (let j = 0; j < n; j++) {
+        m += env[j];
+        if (env[j] > mx) {
+          mx = env[j];
+          im = j;
+        }
+        e2 += env[j] * env[j];
+        te2 += j * env[j] * env[j];
+      }
+      m /= n;
+      let v = 0;
+      for (let j = 0; j < n; j++) v += (env[j] - m) * (env[j] - m);
+      const sd = Math.sqrt(v / (n - 1));
+      if (m > 0) {
+        f.modd = sd / m;
+        f.crest = 20 * Math.log10(mx / m);
+        f.peak = im / (n - 1);
+        f.cent = e2 > 0 ? te2 / e2 / (n - 1) : NaN;
+      }
+      // Pulse rate: the strongest envelope modulation, 2–500 Hz
+      let N = 1024;
+      while (N < 2 * n) N *= 2;
+      const re = new Float32Array(N);
+      const im2 = new Float32Array(N);
+      for (let j = 0; j < n; j++) re[j] = (env[j] - m) * (0.5 - 0.5 * Math.cos((2 * Math.PI * j) / (n - 1)));
+      fft(re, im2, N);
+      const bLo = Math.ceil((2 * N) / envRate),
+        bHi = Math.min(N / 2, Math.floor((500 * N) / envRate));
+      let best = -1,
+        bp = 0;
+      for (let b = bLo; b <= bHi; b++) {
+        const p = re[b] * re[b] + im2[b] * im2[b];
+        if (p > bp) {
+          bp = p;
+          best = b;
+        }
+      }
+      if (best > 0) f.rate = Math.log10((best * envRate) / N);
+    }
+    r.feat = f;
+    r.featKey = key;
+    return f;
+  }
+
+  const median = (a) => {
+    const v = a.filter((x) => isFinite(x)).sort((x, y) => x - y);
+    if (!v.length) return NaN;
+    const h = v.length >> 1;
+    return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2;
+  };
+
+  // The full feature vector of each row, with the features that depend on
+  // its neighbours: level relative to the loud selections of the same
+  // recording (their 90th percentile, so distance and gain drop out, and the
+  // reference does not move with the mix of classes as long as the loudest
+  // class makes up a tenth of the selections), and the gaps to the previous
+  // and next selection of the same table and recording.
+  function assistFeatures(rows) {
+    const byRec = new Map();
+    const out = new Map();
+    rows.forEach((r) => {
+      const e = rowEntry(r);
+      const f = rowFeat(r, e);
+      out.set(r.id, { ...f, level: NaN, gapb: NaN, gapa: NaN });
+      const k = e.id;
+      if (!byRec.has(k)) byRec.set(k, []);
+      byRec.get(k).push(r);
+    });
+    byRec.forEach((list) => {
+      const lv = list.map((r) => out.get(r.id).rms).filter((x) => isFinite(x)).sort((a, b) => a - b);
+      const ref = lv.length ? lv[Math.min(lv.length - 1, Math.floor(0.9 * (lv.length - 1) + 0.5))] : NaN;
+      list.forEach((r) => (out.get(r.id).level = out.get(r.id).rms - ref));
+      const byTable = new Map();
+      list.forEach((r) => {
+        if (!byTable.has(r.tableId)) byTable.set(r.tableId, []);
+        byTable.get(r.tableId).push(r);
+      });
+      byTable.forEach((tl) => {
+        tl.sort((a, b) => a.t0 - b.t0);
+        tl.forEach((r, i) => {
+          const o = out.get(r.id);
+          if (i > 0) o.gapb = Math.log10(Math.max(0, r.t0 - tl[i - 1].t1) + 0.001);
+          if (i < tl.length - 1) o.gapa = Math.log10(Math.max(0, tl[i + 1].t0 - r.t1) + 0.001);
+        });
+      });
+    });
+    return out;
+  }
+
+  function assistFeatOn() {
+    return AS_FEATS.filter((f) => $("asF_" + f.id)?.checked !== false);
+  }
+
+  function msAssistRun() {
+    const box = $("msAssistOut");
+    const say = (html) => box && (box.innerHTML = html);
+    const rows = liveRows().filter((r) => r.on && !rowProblem(r, rowEntry(r)));
+    const feats = assistFeatOn();
+    if (!feats.length) return say("Tick at least one feature.");
+    const isEx = (r) => (r.label || "").trim() && !(r.assist && r.assist.applied);
+    const ex = rows.filter(isEx);
+    const tg = rows.filter((r) => !isEx(r));
+    const counts = new Map();
+    ex.forEach((r) => counts.set(r.label.trim(), (counts.get(r.label.trim()) || 0) + 1));
+    const classes = [...counts.keys()];
+    const minN = Math.min(...counts.values());
+    if (classes.length < 2 || minN < 2)
+      return say(
+        "Label at least 2 selections (better 5–10) of each of at least 2 classes by hand first." +
+          (classes.length ? `<br>Now: ${classes.map((c) => `${esc(c)} ${counts.get(c)}`).join(", ")}.` : ""),
+      );
+    if (!tg.length) return say("Every included selection is labelled by hand; there is nothing to suggest.");
+
+    // Matrix: impute missing values with the median, z-score every column.
+    const F = assistFeatures(rows);
+    const cols = feats.map((f) => rows.map((r) => F.get(r.id)[f.id]));
+    const keep = [];
+    const Z = rows.map(() => []);
+    cols.forEach((c, j) => {
+      const med = median(c);
+      const v = c.map((x) => (isFinite(x) ? x : med));
+      const m = v.reduce((s, x) => s + x, 0) / v.length;
+      const sd = Math.sqrt(v.reduce((s, x) => s + (x - m) * (x - m), 0) / Math.max(1, v.length - 1));
+      if (!(sd > 1e-12) || !isFinite(med)) return;
+      keep.push(feats[j]);
+      v.forEach((x, i) => Z[i].push((x - m) / sd));
+    });
+    if (!keep.length) return say("The ticked features do not vary between these selections.");
+    const idx = new Map(rows.map((r, i) => [r.id, i]));
+    const exIdx = ex.map((r) => idx.get(r.id));
+    const exLab = ex.map((r) => r.label.trim());
+    // Feature weights: how well each feature separates the examples, as ω²
+    // (the share of its variance between classes, corrected for chance and
+    // set to 0 when negative): features that only add noise get no weight,
+    // and a feature that separates perfectly gets 1, so several good ones
+    // share the say. Computed without example `skip`, so that leave-one-out
+    // stays honest.
+    const nf = keep.length;
+    const weightsWithout = (skip) => {
+      const w = new Float64Array(nf);
+      const use = exIdx.map((i, n) => n).filter((n) => n !== skip);
+      const cls = classes.filter((c) => use.some((n) => exLab[n] === c));
+      const N = use.length,
+        K = cls.length;
+      for (let j = 0; j < nf; j++) {
+        const gm = use.reduce((s, n) => s + Z[exIdx[n]][j], 0) / N;
+        let ssb = 0,
+          ssw = 0;
+        cls.forEach((c) => {
+          const v = use.filter((n) => exLab[n] === c).map((n) => Z[exIdx[n]][j]);
+          const m = v.reduce((s, x) => s + x, 0) / v.length;
+          ssb += v.length * (m - gm) * (m - gm);
+          v.forEach((x) => (ssw += (x - m) * (x - m)));
+        });
+        const msw = N > K ? ssw / (N - K) : 0;
+        const sst = ssb + ssw;
+        w[j] = K > 1 && sst + msw > 0 ? Math.max(0, (ssb - (K - 1) * msw) / (sst + msw)) : 0;
+      }
+      let sum = w.reduce((s, x) => s + x, 0);
+      if (!(sum > 0)) {
+        w.fill(1);
+        sum = nf;
+      }
+      for (let j = 0; j < nf; j++) w[j] /= sum;
+      return w;
+    };
+    const dist = (a, b, w) => {
+      let s = 0;
+      for (let j = 0; j < a.length; j++) s += w[j] * (a[j] - b[j]) * (a[j] - b[j]);
+      return Math.sqrt(s);
+    };
+    const W = weightsWithout(-1);
+    const k = Math.max(1, Math.min(3, minN - 1));
+    // Mean distance to the k nearest examples of each class, leaving out
+    // example `skip`; the best class and the confidence.
+    const predict = (x, skip, w) => {
+      const per = classes.map((c) => {
+        const d = [];
+        exIdx.forEach((i, n) => n !== skip && exLab[n] === c && d.push(dist(x, Z[i], w)));
+        d.sort((a, b) => a - b);
+        const kk = Math.min(k, d.length);
+        return { c, d: d.slice(0, kk).reduce((s, v) => s + v, 0) / kk, d1: d[0] };
+      });
+      per.sort((a, b) => a.d - b.d);
+      const [b1, b2] = per;
+      return { label: b1.c, conf: b1.d + b2.d > 0 ? b2.d / (b1.d + b2.d) : 0.5, dBest: b1.d1 };
+    };
+    // Leave-one-out on the examples
+    let right = 0;
+    const perClass = new Map(classes.map((c) => [c, { n: 0, ok: 0 }]));
+    const nn = [];
+    exIdx.forEach((i, n) => {
+      const p = predict(Z[i], n, weightsWithout(n));
+      const pc = perClass.get(exLab[n]);
+      pc.n++;
+      if (p.label === exLab[n]) {
+        right++;
+        pc.ok++;
+      }
+      let dSame = Infinity;
+      exIdx.forEach((j, m) => m !== n && exLab[m] === exLab[n] && (dSame = Math.min(dSame, dist(Z[i], Z[j], W))));
+      nn.push(dSame);
+    });
+    const typical = median(nn);
+    // How well each feature separates the example classes (η²).
+    const eta = keep.map((f, j) => {
+      const all = exIdx.map((i) => Z[i][j]);
+      const gm = all.reduce((s, x) => s + x, 0) / all.length;
+      let sst = 0,
+        ssb = 0;
+      all.forEach((x) => (sst += (x - gm) * (x - gm)));
+      classes.forEach((c) => {
+        const v = exIdx.filter((i, n) => exLab[n] === c).map((i) => Z[i][j]);
+        const m = v.reduce((s, x) => s + x, 0) / v.length;
+        ssb += v.length * (m - gm) * (m - gm);
+      });
+      return { name: f.name, eta: sst > 0 ? ssb / sst : 0, w: W[j] };
+    });
+    // Suggest
+    const thr = Math.max(0.5, Math.min(1, num("msAssistThr", 0.7)));
+    // Below 80% leave-one-out accuracy nothing is labelled: suggestions only.
+    const trusted = right / ex.length >= 0.8;
+    let applied = 0,
+      unsure = 0,
+      novel = 0;
+    tg.forEach((r) => {
+      const p = predict(Z[idx.get(r.id)], -1, W);
+      const far = isFinite(typical) && typical > 0 && p.dBest > 3 * typical;
+      const ok = trusted && p.conf >= thr && !far;
+      r.assist = { label: p.label, conf: p.conf, applied: ok, novel: far };
+      r.label = ok ? p.label : "";
+      if (ok) applied++;
+      else {
+        unsure++;
+        if (far) novel++;
+      }
+    });
+    const exRecs = new Set(ex.map((r) => rowEntry(r).id)).size;
+    const allRecs = new Set(rows.map((r) => rowEntry(r).id)).size;
+    msAssistInfo = { trusted, exRecs, allRecs, acc: right / ex.length, nEx: ex.length, perClass, eta, k, applied, unsure, novel, thr };
+    renderAssistInfo();
+    msRecompute();
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  }
+
+  function renderAssistInfo() {
+    const box = $("msAssistOut");
+    if (!box) return;
+    const I = msAssistInfo;
+    const btns = ["btnMsAssistNext", "btnMsAssistUndo"];
+    const nUnsure = msRows.filter((r) => r.assist && !r.assist.applied && !(r.label || "").trim()).length;
+    const nApplied = msRows.filter((r) => r.assist && r.assist.applied).length;
+    if ($(btns[0])) $(btns[0]).disabled = !nUnsure;
+    if ($(btns[1])) $(btns[1]).disabled = !(nUnsure || nApplied);
+    if (!I) return;
+    const pct = (x) => Math.round(x * 100) + "%";
+    const acc = I.acc;
+    const verdict = acc >= 0.95 ? "good" : acc >= 0.8 ? "check its labels" : "not reliable: label more examples or change the features";
+    let h =
+      `<div><b>Accuracy ${pct(acc)}</b> (leave-one-out on ${I.nEx} examples, k=${I.k}): ${verdict}.</div>` +
+      `<div style="color:var(--txt3)">${[...I.perClass].map(([c, v]) => `${esc(c)} ${v.ok}/${v.n}`).join(" · ")}</div>` +
+      (I.exRecs < Math.min(3, I.allRecs)
+        ? `<div style="color:#d29922">⚠ The examples come from ${I.exRecs} of ${I.allRecs} recordings. Label a few in other recordings too: the accuracy above only covers recordings it has seen.</div>`
+        : "") +
+      (I.trusted
+        ? ""
+        : `<div style="color:#e5534b">Accuracy below 80%: nothing was labelled. The suggestions are shown in the list (?). Label more examples, change the features, or label by hand: if the classes differ mainly in spectrum, these features cannot tell them apart.</div>`) +
+      `<div>Labelled <b>${I.applied}</b>; left for you: <b>${I.unsure}</b>` +
+      (I.novel ? ` (${I.novel} unlike any example)` : "") +
+      `.</div><div style="margin-top:4px;color:var(--txt3)">How well each feature separates the examples (η²):</div>`;
+    I.eta
+      .slice()
+      .sort((a, b) => b.eta - a.eta)
+      .forEach((f) => {
+        h +=
+          `<div style="display:flex;align-items:center;gap:4px"><span style="width:96px">${f.name}</span>` +
+          `<span style="flex:1;height:7px;background:var(--bg3,#ddd);border-radius:2px;overflow:hidden">` +
+          `<span style="display:block;height:100%;width:${Math.round(f.eta * 100)}%;background:var(--accent,#2d6cdf)"></span></span>` +
+          `<span style="width:28px;text-align:right">${f.eta.toFixed(2)}</span></div>`;
+      });
+    box.innerHTML = h;
+  }
+
+  // Pick the next selection left unlabelled with a suggestion.
+  function msAssistNext() {
+    const ids = liveRows()
+      .filter((r) => r.assist && !r.assist.applied && !(r.label || "").trim())
+      .map((r) => r.id);
+    if (!ids.length) return renderAssistInfo();
+    const all = liveRows().map((r) => r.id);
+    const at = all.indexOf(msFocusId);
+    const next = ids.find((id) => all.indexOf(id) > at) ?? ids[0];
+    msPick(next, {}, { fromViewer: true });
+    $("msRowList")?.focus();
+  }
+
+  function msAssistUndo() {
+    msRows.forEach((r) => {
+      if (!r.assist) return;
+      if (r.assist.applied) r.label = "";
+      r.assist = null;
+    });
+    msAssistInfo = null;
+    const box = $("msAssistOut");
+    if (box) box.innerHTML = "";
+    renderAssistInfo();
+    msRecompute();
+  }
+
   // ── Table-mode exports ──
   async function msExportClassCsv() {
-    if (!msClassSpecs.length) return;
+    if (!msPlotSpecs.length) return;
     const safe = (s) => s.replace(/[^\w.-]+/g, "_");
     const cols = ["frequency_khz"];
-    msClassSpecs.forEach((c) => cols.push(`${safe(c.label)}_mean`, `${safe(c.label)}_sd`, `${safe(c.label)}_n`));
+    msPlotSpecs.forEach((c) => cols.push(`${safe(c.label)}_mean`, `${safe(c.label)}_sd`, `${safe(c.label)}_n`));
     const f = (v, d) => (isFinite(v) ? v.toFixed(d) : "");
     let csv = cols.join(",") + "\n";
-    const grid = msClassSpecs[0].freqs;
+    const grid = msPlotSpecs[0].freqs;
     for (let b = 0; b < grid.length; b++) {
       const row = [grid[b].toFixed(5)];
-      msClassSpecs.forEach((c) => row.push(f(c.amp[b], 6), f(c.sd[b], 6), c.cnt[b]));
+      msPlotSpecs.forEach((c) => row.push(f(c.amp[b], 6), f(c.sd[b], 6), c.cnt[b]));
       csv += row.join(",") + "\n";
     }
     await dlFile(baseName() + suffix() + ".csv", csv, "text/csv", { exactName: true });
@@ -3031,7 +4686,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     if (!msRows.length) return;
     const clean = (s) => String(s).replace(/[\t\r\n]+/g, " ");
     let txt =
-      "Selection\tView\tChannel\tBegin Time (s)\tEnd Time (s)\tLow Freq (Hz)\tHigh Freq (Hz)\tBegin File\tFile Offset (s)\tSource Table\tIncluded\tAnnotation\n";
+      "Selection\tView\tChannel\tBegin Time (s)\tEnd Time (s)\tLow Freq (Hz)\tHigh Freq (Hz)\tBegin File\tFile Offset (s)\tSource Table\tIncluded\tAnnotation\tLabel Source\tAssistant Confidence\n";
     msRows.forEach((r, i) => {
       const e = rowEntry(r);
       txt +=
@@ -3048,14 +4703,16 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
           clean(tableOf(r.tableId)?.name || ""),
           r.on && rowLive(r) ? "yes" : "no",
           clean((r.label || "").trim()),
+          !(r.label || "").trim() ? "" : r.assist && r.assist.applied ? "assistant" : r.edited ? "hand" : "table",
+          r.assist ? r.assist.conf.toFixed(3) : "",
         ].join("\t") + "\n";
     });
     await dlFile(baseName() + "_labelled.selections.txt", txt, "text/plain", { exactName: true });
   }
 
   // ── Export ────────────────────────────────────────────────────────
-  function serialize() {
-    const clone = msSvgEl.cloneNode(true);
+  function serialize(svgNode) {
+    const clone = (svgNode || msSvgEl).cloneNode(true);
     clone.querySelectorAll(".ms-ui, .ms-brush").forEach((e) => e.remove());
     return new XMLSerializer().serializeToString(clone);
   }
@@ -3070,16 +4727,67 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
     return msMode === "tables" ? "_class_meanspectra" : "_meanspectra";
   }
 
-  async function msExportSvg() {
-    if (!msSvgEl) return;
-    await dlFile(baseName() + suffix() + ".svg", serialize(), "image/svg+xml", { exactName: true });
+  // One Download for everything: the ticked figures (the spectra, and the
+  // Difference PSD when it is shown) in the ticked formats, as one file per
+  // figure or, with Single figure, stacked into one file; CSVs are always
+  // one per figure.
+  async function msExport() {
+    const figs = [];
+    if ($("msExSpec")?.checked && msSvgEl) figs.push({ node: msSvgEl, name: baseName() + suffix(), csv: msExportCsv });
+    if ($("msExDiff")?.checked && msDiffSvg) figs.push({ node: msDiffSvg, name: diffBase(), csv: msExportDiffCsv });
+    if (!figs.length) {
+      alert($("msExDiff")?.checked && !msDiffSvg && !$("msExSpec")?.checked
+        ? "The Difference PSD is not shown: tick Show A − B in the Difference PSD panel."
+        : "Tick a figure to download.");
+      return;
+    }
+    const png = $("msExPng")?.checked,
+      svg = $("msExSvg")?.checked,
+      csv = $("msExCsv")?.checked;
+    if (!png && !svg && !csv) return alert("Tick PNG, SVG or CSV.");
+    if ((png || svg) && $("msExSingle")?.checked && figs.length > 1) {
+      const node = stackSvgs(figs.map((f) => f.node));
+      const name = baseName() + "_figures";
+      if (svg) await dlFile(name + ".svg", serialize(node), "image/svg+xml", { exactName: true });
+      if (png) await exportPng(node, name + ".png");
+    } else
+      for (const f of figs) {
+        if (svg) await dlFile(f.name + ".svg", serialize(f.node), "image/svg+xml", { exactName: true });
+        if (png) await exportPng(f.node, f.name + ".png");
+      }
+    if (csv) for (const f of figs) await f.csv();
   }
 
-  async function msExportPng() {
-    if (!msSvgEl) return;
-    const vb = msSvgEl.viewBox.baseVal;
+  // The figures one above the other, each at its own size, in one SVG.
+  function stackSvgs(nodes) {
+    const sizes = nodes.map((n) => vbOf(n));
+    const W = Math.max(...sizes.map((s) => s.w));
+    const H = sizes.reduce((a, s) => a + s.h, 0);
+    const out = svgEl("svg", { xmlns: NS, viewBox: `0 0 ${W} ${H}`, width: W, height: H, "font-family": "Arial,sans-serif" });
+    out.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }));
+    let y = 0;
+    nodes.forEach((n, i) => {
+      const c = n.cloneNode(true);
+      c.removeAttribute("style");
+      c.setAttribute("x", 0);
+      c.setAttribute("y", y);
+      c.setAttribute("width", sizes[i].w);
+      c.setAttribute("height", sizes[i].h);
+      out.appendChild(c);
+      y += sizes[i].h;
+    });
+    return out;
+  }
+
+  function vbOf(node) {
+    const v = (node.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+    return { w: v[2] || 0, h: v[3] || 0 };
+  }
+
+  async function exportPng(svgNode, fileName) {
+    const vb = { width: vbOf(svgNode).w, height: vbOf(svgNode).h };
     const scale = 3;
-    const url = URL.createObjectURL(new Blob([serialize()], { type: "image/svg+xml" }));
+    const url = URL.createObjectURL(new Blob([serialize(svgNode)], { type: "image/svg+xml" }));
     const img = new Image();
     img.onload = async () => {
       const c = document.createElement("canvas");
@@ -3092,7 +4800,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
       URL.revokeObjectURL(url);
       c.toBlob(async (blob) => {
         const bytes = new Uint8Array(await blob.arrayBuffer());
-        await dlFile(baseName() + suffix() + ".png", bytes, "image/png", { exactName: true });
+        await dlFile(fileName, bytes, "image/png", { exactName: true });
       }, "image/png");
     };
     img.src = url;
@@ -3131,9 +4839,7 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
   window.msOnWlChange = msOnWlChange;
   window.msAddSelection = msAddSelection;
   window.msClearSelections = msClearSelections;
-  window.msExportSvg = msExportSvg;
-  window.msExportPng = msExportPng;
-  window.msExportCsv = msExportCsv;
+  window.msExport = msExport;
   window.msOnModeChange = msOnModeChange;
   window.msImportTables = msImportTables;
   window.msClearTables = msClearTables;
@@ -3142,4 +4848,17 @@ ${r.t0.toFixed(3)}–${r.t1.toFixed(3)} s (${((r.t1 - r.t0) * 1000).toFixed(0)} 
   window.msPickAll = msPickAll;
   window.msIncludePicked = msIncludePicked;
   window.msExportLabelledTable = msExportLabelledTable;
+  window.msDrawDiff = msDrawDiff;
+  window.msSaveAnnotations = msSaveAnnotations;
+  window.msLayerSplit = msLayerSplit;
+  window.msLayerAdd = msLayerAdd;
+  window.msGroupSuggest = msGroupSuggest;
+  window.msOnGroupToggle = () => {
+    renderGroups(true);
+    msDraw();
+  };
+  window.msAssistRun = msAssistRun;
+  window.msAssistNext = msAssistNext;
+  window.msAssistUndo = msAssistUndo;
+
 })();

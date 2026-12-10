@@ -890,6 +890,13 @@
   // ── Which variables separate the species? (one-way ANOVA) ──────────
   // eta-squared = between-species sum of squares / total, the share of a
   // variable's variance that species explains; F is the usual ratio.
+  // omega-squared = (SSB - (k-1) MSW) / (SST + MSW): the same share with the
+  // small-sample bias of eta-squared removed (eta-squared averages about
+  // (k-1)/(N-1) even when species do not differ); a negative estimate is
+  // shown as 0. p = P(F(k-1, N-k) >= F); p_holm corrects the p-values of all
+  // the variables ranked together (Holm 1979), which controls the chance of
+  // ANY false positive among them.
+  // Each row also carries N and k, the observations and species it used.
   function relevance(cols, keep) {
     const groups = new Map();
     let N = 0;
@@ -900,7 +907,7 @@
       N++;
     });
     const k = groups.size;
-    return cols
+    const rows = cols
       .map((c) => {
         const x = c.raw;
         const gm = mean([...groups.values()].flat().map((i) => x[i]));
@@ -913,10 +920,31 @@
         });
         const sst = ssb + ssw;
         const eta = sst > 0 ? ssb / sst : 0;
-        const F = N > k && k > 1 && ssw > 0 ? ssb / (k - 1) / (ssw / (N - k)) : null;
-        return { id: c.f.id, label: c.f.label, eta2: eta, F };
+        const ok = N > k && k > 1;
+        const msw = ok ? ssw / (N - k) : null;
+        const F = ok && ssw > 0 ? ssb / (k - 1) / msw : null;
+        const omega = ok && sst + msw > 0 ? Math.max(0, (ssb - (k - 1) * msw) / (sst + msw)) : null;
+        const d1 = k - 1,
+          d2 = N - k;
+        const p = F == null ? null : ibeta(d2 / 2, d1 / 2, d2 / (d2 + d1 * F));
+        return { id: c.f.id, label: c.f.label, eta2: eta, omega2: omega, F, p, padj: null, N, k };
       })
       .sort((a, b) => b.eta2 - a.eta2);
+    const adj = holmAdjust(rows.map((r) => r.p));
+    rows.forEach((r, i) => (r.padj = adj[i]));
+    return rows;
+  }
+  // Holm step-down adjustment; null p-values stay null and do not count.
+  function holmAdjust(ps) {
+    const idx = ps.map((p, i) => [p, i]).filter(([p]) => p != null).sort((a, b) => a[0] - b[0]);
+    const m = idx.length;
+    const out = ps.map(() => null);
+    let run = 0;
+    idx.forEach(([p, i], r) => {
+      run = Math.max(run, Math.min(1, (m - r) * p));
+      out[i] = run;
+    });
+    return out;
   }
 
   // ── Drawing ───────────────────────────────────────────────────────
@@ -1990,6 +2018,15 @@
     const star = f.p < 0.05 ? "*" : "";
     return "<td" + (f.p < 0.05 ? ' style="font-weight:600"' : "") + ">" + f.r2.toFixed(2) + star + "</td><td>" + (+f.b.toPrecision(3)) + "</td>";
   }
+  // One-line explanations, shown as column tooltips and under the table.
+  const REL_TIPS = {
+    eta2: "Share of the variable’s variance explained by species (0–1). Overestimates with few observations: about (k−1)/(N−1) even when species do not differ.",
+    omega2: "The same share with that small-sample bias removed; the better estimate to report. Shown as 0 when the estimate is negative.",
+    F: "Between-species variance divided by within-species variance (one-way ANOVA).",
+    p: "Chance of an F this large if the species did not differ in this variable. Assumes independent observations and similar spread in every species.",
+    padj: "p corrected (Holm) for testing all the listed variables at once. Use this one to call a variable significant.",
+  };
+  const fmtP = (p) => (p == null ? "—" : p < 0.001 ? "<0.001" : p.toFixed(3));
   function drawRelevance() {
     const host = $("saRelFig");
     if (!host) return;
@@ -2000,20 +2037,30 @@
       return;
     }
     const maxEta = Math.max(...rel.map((r) => r.eta2), 1e-9);
+    const num3 = (v) => (v == null ? "—" : v.toFixed(3));
+    const th = (t, tip) => '<th title="' + tip + '">' + t + "</th>";
     host.innerHTML =
-      '<table class="dtable" style="width:100%"><thead><tr><th>#</th><th>Variable</th><th>η² (species)</th><th></th><th>F</th>' + (sa.temp.fit ? '<th title="Share of the variance, within species, explained by temperature (and the slope per °C)">Temp. R²</th><th>slope /°C</th>' : "") + '</tr></thead><tbody>' +
+      '<table class="dtable" style="width:100%"><thead><tr><th>#</th><th>Variable</th>' +
+      th("η² (species)", REL_TIPS.eta2) + "<th></th>" +
+      th("ω²", REL_TIPS.omega2) + th("F", REL_TIPS.F) + th("p", REL_TIPS.p) + th("p (Holm)", REL_TIPS.padj) +
+      (sa.temp.fit ? '<th title="Share of the variance, within species, explained by temperature (and the slope per °C)">Temp. R²</th><th>slope /°C</th>' : "") + '</tr></thead><tbody>' +
       rel
         .map(
           (r, i) =>
-            "<tr><td>" + (i + 1) + "</td><td>" + r.label + "</td><td>" + r.eta2.toFixed(3) + '</td><td style="width:40%"><div style="height:8px;border-radius:3px;background:#2d6cdf;width:' + ((r.eta2 / maxEta) * 100).toFixed(0) + '%"></div></td><td>' + (r.F == null ? "—" : r.F.toFixed(1)) + "</td>" + tempCells(r.id) + "</tr>",
+            "<tr><td>" + (i + 1) + "</td><td>" + r.label + "</td><td>" + r.eta2.toFixed(3) + '</td><td style="width:30%"><div style="height:8px;border-radius:3px;background:#2d6cdf;width:' + ((r.eta2 / maxEta) * 100).toFixed(0) + '%"></div></td><td>' +
+            num3(r.omega2) + "</td><td>" + (r.F == null ? "—" : r.F.toFixed(1)) + "</td><td>" + fmtP(r.p) + "</td><td>" + fmtP(r.padj) + "</td>" + tempCells(r.id) + "</tr>",
         )
         .join("") +
-      "</tbody></table>";
+      "</tbody></table>" +
+      '<div style="font-size:10px;color:var(--txt3);margin-top:4px;line-height:1.4">' +
+      (rel.length ? rel[0].N + " observations, " + rel[0].k + " species. " : "") +
+      "<b>η²</b> " + REL_TIPS.eta2 + " <b>ω²</b> " + REL_TIPS.omega2 + " <b>F</b> " + REL_TIPS.F + " <b>p</b> " + REL_TIPS.p + " <b>p (Holm)</b> " + REL_TIPS.padj +
+      "</div>";
   }
 
   // The ranking as a figure for a paper: one horizontal bar per variable on
   // an absolute η² axis (0–1, so figures from different analyses compare),
-  // with η² and F printed at the bar's end. Drawn into a hidden host only
+  // with η², ω², F and Holm-corrected p printed at the bar's end. Drawn into a hidden host only
   // when saved, so the on-screen table stays as it is.
   function relFigureHost() {
     const rel = sa.rel || [];
@@ -2032,27 +2079,30 @@
     const k = new Set(sa.samples.map((s) => s.species)).size;
     const LW = Math.ceil(6.3 * Math.max(...rel.map((r) => r.label.length))) + 30,
       BW = 360,
-      VW = 120,
+      VW = 270,
       ROW = 20,
       TOP = 62,
       W = LW + BW + VW,
-      H = TOP + rel.length * ROW + 40;
+      H = TOP + rel.length * ROW + 58;
     const X = (v) => LW + v * BW;
     const svg = svgEl("svg", { xmlns: NS, viewBox: `0 0 ${W} ${H}`, width: W, height: H, "font-family": "Arial,sans-serif" });
     svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "#fff" }));
     svg.appendChild(svgEl("text", { x: 14, y: 24, "font-size": 14, "font-weight": 600, fill: "#111" }, "Which variables separate the species?"));
-    svg.appendChild(svgEl("text", { x: 14, y: 42, "font-size": 11, fill: "#555" }, "η² from a one-way ANOVA per variable (species as groups) · " + sa.samples.length + " observations, " + k + " species"));
+    svg.appendChild(svgEl("text", { x: 14, y: 42, "font-size": 11, fill: "#555" }, "η² from a one-way ANOVA per variable (species as groups) · " + rel[0].N + " observations, " + rel[0].k + " species"));
     [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
       svg.appendChild(svgEl("line", { x1: X(t), y1: TOP - 4, x2: X(t), y2: TOP + rel.length * ROW, stroke: t ? "#e4e4e4" : "#888" }));
       svg.appendChild(svgEl("text", { x: X(t), y: TOP + rel.length * ROW + 14, "text-anchor": "middle", "font-size": 10, fill: "#444" }, String(t)));
     });
     svg.appendChild(svgEl("text", { x: X(0.5), y: TOP + rel.length * ROW + 32, "text-anchor": "middle", "font-size": 11, fill: "#111" }, "η² (share of the variance explained by species)"));
+    svg.appendChild(svgEl("text", { x: 14, y: TOP + rel.length * ROW + 50, "font-size": 9.5, fill: "#666" }, "ω²: η² without its small-sample bias · p(Holm): ANOVA p-value corrected for testing all the variables shown"));
     rel.forEach((r, i) => {
       const y = TOP + i * ROW;
       svg.appendChild(svgEl("text", { x: LW - 8, y: y + 14, "text-anchor": "end", "font-size": 11, fill: "#111" }, i + 1 + ". " + r.label));
       svg.appendChild(svgEl("rect", { x: X(0), y: y + 4, width: Math.max(1, r.eta2 * BW), height: ROW - 8, fill: "#2d6cdf" }));
       svg.appendChild(svgEl("text", { x: X(1) + 8, y: y + 14, "font-size": 10, fill: "#333" }, r.eta2.toFixed(3)));
-      if (r.F != null) svg.appendChild(svgEl("text", { x: X(1) + 48, y: y + 14, "font-size": 10, fill: "#666" }, "F = " + r.F.toFixed(1)));
+      if (r.omega2 != null) svg.appendChild(svgEl("text", { x: X(1) + 48, y: y + 14, "font-size": 10, fill: "#333" }, "ω² " + r.omega2.toFixed(3)));
+      if (r.F != null) svg.appendChild(svgEl("text", { x: X(1) + 108, y: y + 14, "font-size": 10, fill: "#666" }, "F = " + r.F.toFixed(1)));
+      if (r.padj != null) svg.appendChild(svgEl("text", { x: X(1) + 170, y: y + 14, "font-size": 10, fill: "#666" }, "p(Holm) " + fmtP(r.padj)));
     });
     host.appendChild(svg);
     return host;
@@ -2166,13 +2216,17 @@
         .concat(P.cols.map((c) => c.raw[i].toFixed(6)))
         .join(",") + "\n";
     });
-    csv += "\n" + ["variable", "loading_PC1", "loading_PC2", "loading_PC3", "eta2", "F"].map(q).join(",") + "\n";
+    csv += "\n" + ["variable", "loading_PC1", "loading_PC2", "loading_PC3", "eta2", "omega2", "F", "p", "p_holm"].map(q).join(",") + "\n";
     const relBy = new Map((sa.rel || []).map((r) => [r.label, r]));
     P.cols.forEach((c, j) => {
       const r = relBy.get(c.f.label);
       csv += [q(c.f.label)]
         .concat(P.loadings[j].map((v) => v.toFixed(5)))
-        .concat(r ? [r.eta2.toFixed(5), r.F == null ? "" : r.F.toFixed(3)] : ["", ""])
+        .concat(
+          r
+            ? [r.eta2.toFixed(5), r.omega2 == null ? "" : r.omega2.toFixed(5), r.F == null ? "" : r.F.toFixed(3), r.p == null ? "" : r.p.toPrecision(4), r.padj == null ? "" : r.padj.toPrecision(4)]
+            : ["", "", "", "", ""],
+        )
         .join(",") + "\n";
     });
     await dlFile("summary_analysis.csv", csv, "text/csv", { exactName: true });

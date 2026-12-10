@@ -7614,6 +7614,34 @@
                     </select>
                   </div>
                   <div class="row">
+                    <span style="color: var(--txt2); font-size: 11px; width: 110px" title="Welch power spectral density: Hann windows overlapping by half. The mean of the windows, or their median, which a click or a gust in a few windows does not pull up.">Average windows</span>
+                    <select id="msAvg" onchange="msOnWlChange()" style="width: 70px">
+                      <option value="mean" selected>Mean</option>
+                      <option value="median">Median</option>
+                    </select>
+                  </div>
+                  <div class="row">
+                    <span style="color: var(--txt2); font-size: 11px; width: 110px" title="Each selection's spectrum is scaled over the frequency range shown before averaging: to unit area (same total energy, so only spectral shape is compared) or to a peak of 1. Set the frequency range to leave out e.g. low-frequency wind noise.">Normalise</span>
+                    <select id="msNorm" onchange="msDraw()" style="width: 70px">
+                      <option value="area" selected>Area</option>
+                      <option value="peak">Peak</option>
+                    </select>
+                  </div>
+                  <div class="row" id="msUnitsRow" style="display: none">
+                    <span style="color: var(--txt2); font-size: 11px; width: 110px" title="Recordings: each recording's selections are averaged first, so many selections from one animal count once. Column: the same by the value of a table column, e.g. a specimen ID, so that two recordings of one animal count once too (rows with that cell empty count by their recording). Selections: every selection counts as an independent unit.">Average over</span>
+                    <select id="msUnits" onchange="msDraw()" style="width: 120px">
+                      <option value="rec" selected>Recordings</option>
+                      <option value="sel">Selections</option>
+                    </select>
+                  </div>
+                  <div class="row">
+                    <span style="color: var(--txt2); font-size: 11px; width: 110px">Scale</span>
+                    <select id="msScale" onchange="msDraw()" style="width: 70px">
+                      <option value="lin" selected>Linear</option>
+                      <option value="db">dB</option>
+                    </select>
+                  </div>
+                  <div class="row">
                     <span style="color: var(--txt2); font-size: 11px; width: 110px">Opacity</span>
                     <input type="number" id="msAlpha" value="0.9" min="0.1" max="1" step="0.1" style="width: 60px" oninput="msDraw()" />
                   </div>
@@ -7630,6 +7658,9 @@
                       <option value="fill">Filled areas</option>
                     </select>
                   </div>
+                  <label class="row" id="msOscLegendRow" style="font-size: 11px; color: var(--txt2); gap: 4px" title="A legend of the labels coloured on the oscillogram, above it, in the figure and its export">
+                    <input type="checkbox" id="msOscLegend" onchange="msDraw()" /> Legend on the waveform
+                  </label>
                   <label class="row" id="msFigWaveRow" style="display: none; font-size: 11px; color: var(--txt2); gap: 4px" title="Put the recording and time range shown in the selection viewer above the spectra, coloured by class, in the figure and in its PNG/SVG export">
                     <input type="checkbox" id="msFigWave" onchange="msDraw()" /> Waveform above the spectra
                   </label>
@@ -7692,6 +7723,34 @@
                 </div>
               </div>
 
+              <div class="panel" id="msPanelAssist" style="display: none">
+                <h2 data-i18n>Label assistant</h2>
+                <div style="display: flex; flex-direction: column; gap: 5px; font-size: 11px">
+                  <div style="font-size: 10px; color: var(--txt3)">Label a few selections of each class by hand (5–10 each), then press Suggest. Unlabelled selections get the class they resemble most in timing and envelope. Their spectra are never used, so the class spectra can still be compared fairly.</div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px; color: var(--txt2)">
+                    <label style="display: flex; gap: 3px; align-items: center" title="Length of the selection (log)."><input type="checkbox" id="asF_dur" checked style="margin: 0" />Duration</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="RMS level relative to the median selection of the same recording, in dB, so distance and gain drop out."><input type="checkbox" id="asF_level" checked style="margin: 0" />Level</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="The strongest modulation of the amplitude envelope between 2 and 500 Hz (log): the pulse or syllable rate."><input type="checkbox" id="asF_rate" checked style="margin: 0" />Pulse rate</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="How strongly the envelope fluctuates (its coefficient of variation): high for distinct pulses, low for a continuous sound."><input type="checkbox" id="asF_modd" checked style="margin: 0" />Modulation depth</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="Where the loudest moment falls: 0 at the start, 1 at the end (crescendo or decrescendo)."><input type="checkbox" id="asF_peak" checked style="margin: 0" />Peak position</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="Where the energy is centred in time, 0 to 1."><input type="checkbox" id="asF_cent" checked style="margin: 0" />Temporal centroid</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="Envelope peak over its mean, in dB: high for a few sharp pulses."><input type="checkbox" id="asF_crest" checked style="margin: 0" />Envelope crest</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="Silence since the previous selection of the same table and recording (log)."><input type="checkbox" id="asF_gapb" checked style="margin: 0" />Gap before</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="Silence until the next selection of the same table and recording (log)."><input type="checkbox" id="asF_gapa" checked style="margin: 0" />Gap after</label>
+                  </div>
+                  <div class="row">
+                    <span style="color: var(--txt2); width: 110px" title="From 0.5 (a tie between two classes) to 1. Below it, a selection is left unlabelled with the suggestion shown, for you to decide.">Min. confidence</span>
+                    <input type="number" id="msAssistThr" value="0.7" min="0.5" max="1" step="0.05" style="width: 60px" />
+                  </div>
+                  <button class="pri" onclick="msAssistRun()" title="Label the unlabelled selections (and re-label those the assistant labelled before) from the examples labelled by hand">Suggest labels</button>
+                  <div class="row" style="gap: 4px">
+                    <button id="btnMsAssistNext" onclick="msAssistNext()" disabled style="flex: 1; font-size: 10px" title="Pick the next selection left for you (key U in the list or viewer)">Next uncertain</button>
+                    <button id="btnMsAssistUndo" onclick="msAssistUndo()" disabled style="flex: 1; font-size: 10px" title="Remove every label the assistant set and its suggestions; labels set by hand stay">Undo assistant</button>
+                  </div>
+                  <div id="msAssistOut" style="display: flex; flex-direction: column; gap: 2px; color: var(--txt2)"></div>
+                </div>
+              </div>
+
               <div class="panel" id="msPanelBrush">
                 <h2 data-i18n>Selections</h2>
                 <div style="display: flex; flex-direction: column; gap: 5px">
@@ -7711,12 +7770,61 @@
                     <option>female</option>
                     <option>Custom...</option>
                   </select>
-                  <input type="text" id="msSelNameCustom" placeholder="custom name" style="display: none" />
+                  <input type="text" id="msSelNameCustom" placeholder="custom name" style="display: none" onkeydown="if (event.key === 'Enter') msAddSelection()" title="Enter adds the brushed stretch with this label" />
                   <div class="row" style="gap: 4px">
                     <button id="btnMsAdd" class="pri" onclick="msAddSelection()" disabled style="flex: 1">Add selection</button>
                     <button id="btnMsClear" onclick="msClearSelections()" disabled>Clear</button>
                   </div>
                   <div id="msSelList" style="display: flex; flex-direction: column; max-height: 180px; overflow-y: auto"></div>
+                  <button id="btnMsSaveAnnot" onclick="msSaveAnnotations()" disabled title="Save the brushed stretches with their labels as a Raven selection table (&lt;recording&gt;_annotations_raven.selections.txt), the same file Annotate exports. Open it in Raven, in Annotate, or import it in table mode to pool these stretches with those of other recordings.">Save as annotations</button>
+                  <details id="msLayerBox" style="font-size: 11px">
+                    <summary style="cursor: pointer; color: var(--txt2)" title="Extra columns in the saved file, e.g. the specimen and the section type of each label">Label layers</summary>
+                    <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px">
+                      <div style="font-size: 10px; color: var(--txt3)">Each layer is an extra column of the saved file, with a value for each label, e.g. S1A → Specimen S1, Type A. In table mode, a layer can be the label column or the unit to average over.</div>
+                      <div class="row" style="gap: 4px">
+                        <button onclick="msLayerSplit()" style="flex: 1; font-size: 10px" title="Fill the layers Specimen and Type by splitting each label after its last digit (S1A → S1 and A; M3_closing → M3 and closing). Only empty values are filled; edit any of them.">Split labels</button>
+                        <button onclick="msLayerAdd()" style="flex: 1; font-size: 10px" title="Add an empty layer and type its values">+ Layer</button>
+                      </div>
+                      <div id="msLayerList" style="display: flex; flex-direction: column; gap: 2px; max-height: 200px; overflow: auto"></div>
+                    </div>
+                  </details>
+                </div>
+              </div>
+
+              <div class="panel" id="msPanelGroups">
+                <h2 data-i18n>Order and groups</h2>
+                <div style="display: flex; flex-direction: column; gap: 5px">
+                  <label class="row" style="font-size: 11px; color: var(--txt2); gap: 4px" title="Draw one curve per group instead of one per label: labels with the same group name are pooled, as if they had one label. The Difference PSD then picks groups.">
+                    <input type="checkbox" id="msGroupOn" onchange="msOnGroupToggle()" /> Plot groups instead of labels
+                  </label>
+                  <div style="font-size: 10px; color: var(--txt3)">▲ ▼ set the plotting order: the first is drawn underneath, the last on top. Give labels the same group name to pool them, e.g. S1A, S2A, S3A → A.</div>
+                  <button onclick="msGroupSuggest()" style="font-size: 10px" title="Fill empty group names with what follows the last digit of each label (S1A → A, M3_closing → closing), and switch grouping on">Suggest from label names</button>
+                  <div id="msGroupList" style="display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto"></div>
+                  <datalist id="msGroupNames"></datalist>
+                </div>
+              </div>
+
+              <div class="panel" id="msPanelDiff">
+                <h2 data-i18n>Difference PSD</h2>
+                <div style="display: flex; flex-direction: column; gap: 5px">
+                  <label class="row" style="font-size: 11px; color: var(--txt2); gap: 4px" title="Plot group A minus group B, frequency bin by frequency bin, below the spectra. Coloured only where the 95% interval excludes zero: A's colour where A is higher, B's where B is.">
+                    <input type="checkbox" id="msDiffOn" onchange="msDrawDiff()" /> Show A − B below the spectra
+                  </label>
+                  <div id="msDiffGroups" style="display: flex; flex-direction: column; gap: 2px; max-height: 160px; overflow-y: auto"></div>
+                  <label class="row" id="msDiffPairedRow" style="display: none; font-size: 11px; color: var(--txt2); gap: 4px" title="When A and B come from the same recordings (or specimens, with Average over set to a column): take A − B within each one, from its own selections, then average those differences, with a one-sample t interval. Each animal is its own control, so differences between animals do not widen the interval. Needs at least 2 recordings or specimens with both groups; those with only one group are left out.">
+                    <input type="checkbox" id="msDiffPaired" checked onchange="msDrawDiff()" /> Paired (A and B within each unit)
+                  </label>
+                  <div class="row">
+                    <span style="color: var(--txt2); font-size: 11px; width: 110px" title="dB: 10·log10(A / B), how many dB stronger A is than B at each frequency. Linear: A − B in relative power, which shows mostly the strongest band.">Difference in</span>
+                    <select id="msDiffScale" onchange="msDrawDiff()" style="width: 70px">
+                      <option value="db" selected>dB</option>
+                      <option value="lin">Linear</option>
+                    </select>
+                  </div>
+                  <div class="row">
+                    <span style="color: var(--txt2); font-size: 11px; width: 110px" title="In dB, bins where both groups are this far below the peak are left blank: there the ratio is mostly background noise.">Floor (dB)</span>
+                    <input type="number" id="msDiffFloor" value="40" min="10" max="120" step="5" style="width: 60px" oninput="msDrawDiff()" />
+                  </div>
                 </div>
               </div>
 
@@ -7727,9 +7835,21 @@
                     <span style="color: var(--txt2); font-size: 11px; width: 80px">File prefix</span>
                     <input type="text" id="msFilePrefix" style="width: 120px" />
                   </div>
-                  <button id="btnMsPng" onclick="msExportPng()" disabled>Download PNG</button>
-                  <button id="btnMsSvg" onclick="msExportSvg()" disabled>Download SVG</button>
-                  <button id="btnMsCsv" onclick="msExportCsv()" disabled>Download spectra (CSV)</button>
+                  <div class="row" style="gap: 8px; font-size: 11px; color: var(--txt2)">
+                    <span style="width: 52px">Figures</span>
+                    <label style="display: flex; gap: 3px; align-items: center"><input type="checkbox" id="msExSpec" checked style="margin: 0" />Spectra</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="Tick Show A − B in the Difference PSD panel first"><input type="checkbox" id="msExDiff" checked style="margin: 0" />Difference</label>
+                  </div>
+                  <div class="row" style="gap: 8px; font-size: 11px; color: var(--txt2)">
+                    <span style="width: 52px">Formats</span>
+                    <label style="display: flex; gap: 3px; align-items: center"><input type="checkbox" id="msExPng" checked style="margin: 0" />PNG</label>
+                    <label style="display: flex; gap: 3px; align-items: center"><input type="checkbox" id="msExSvg" style="margin: 0" />SVG</label>
+                    <label style="display: flex; gap: 3px; align-items: center" title="The numbers behind each ticked figure; always one file per figure"><input type="checkbox" id="msExCsv" style="margin: 0" />CSV</label>
+                  </div>
+                  <label class="row" style="gap: 4px; font-size: 11px; color: var(--txt2)" title="Ticked: the ticked figures one above the other in one PNG or SVG. Unticked: one file per figure.">
+                    <input type="checkbox" id="msExSingle" style="margin: 0" /> Single figure
+                  </label>
+                  <button id="btnMsExport" class="pri" onclick="msExport()" disabled>Download</button>
                   <button id="btnMsTableOut" onclick="msExportLabelledTable()" disabled style="display: none" title="The imported selections with their current labels, as one Raven selection table with Begin File and File Offset columns">Download labelled table</button>
                 </div>
               </div>
@@ -7740,6 +7860,7 @@
                    selection boxed in its class colour (not part of the export). -->
               <div id="msViewer" style="display: none; margin-bottom: 10px"></div>
               <div id="msFigure"></div>
+              <div id="msDiffFigure" style="display: none"></div>
             </div>
           </div>
         </div>
